@@ -1,5 +1,12 @@
 # Prebuilt native libraries (AAR)
 
+## Luna native decoder builds
+
+Use `scripts/build-decoders.sh` with Android SDK/NDK on Linux to build new AARs from pinned upstream sources rather than reuse inherited binaries. The `Native decoders` GitHub Actions workflow builds and validates these libraries separately and assembles Luna with `-PlunaDecoderDir=<absolute path>`; it never signs or publishes a release. The normal build keeps using the checked-in AARs until a verified replacement is installed.
+
+The FFmpeg build enables additional native video codecs as preparation for a real video backend, but Media3 1.9.0's `ExperimentalFfmpegVideoRenderer` is a stub. This AAR currently provides working audio decoding only; compiling H.264/HEVC/AV1 into libavcodec is not equivalent to integrating a video renderer. Luna explicitly excludes that stub. AV1 continues through device MediaCodec or the freshly built dav1d extension. Hardware decoding remains preferred by default.
+
+
 This folder contains prebuilt AARs that `app/build.gradle.kts` picks up automatically (`fileTree("libs") { include("*.aar") }`):
 
 | File | Module | Purpose |

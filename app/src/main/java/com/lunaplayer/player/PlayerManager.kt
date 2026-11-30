@@ -23,6 +23,8 @@ import androidx.media3.common.util.Util
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.decoder.av1.Dav1dLibrary
+import androidx.media3.decoder.av1.Libdav1dVideoRenderer
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
@@ -123,6 +125,9 @@ class PlayerManager(
     var onMetadataAvailable: (() -> Unit)? = null
     var onPlayerCreated: ((ExoPlayer) -> Unit)? = null
     var onVideoFormatChanged: ((Format) -> Unit)? = null
+    private val videoFrameMonitor = VideoFrameMonitor()
+    private var videoDecoderName: String? = null
+    private var nextVideoSampleMs = 0L
     var onAudioOutputFormatChanged: ((String) -> Unit)? = null
     // Туннельный режим реально включился (декодеры и аудиовыход его поддержали)
     var onTunnelingChanged: ((Boolean) -> Unit)? = null
@@ -393,11 +398,23 @@ class PlayerManager(
                 out: ArrayList<Renderer>
             ) {
                 val start = out.size
-                // Приоритет встроенного AV1 (dav1d) - своя настройка видео, общий режим фабрики не используется
+                // Media3 1.9.0 рефлексивно добавляет незавершенный ExperimentalFfmpegVideoRenderer.
+                // Подключаем только реально работающие видеорендереры; аудио FFmpeg не затрагиваем.
+                val mode = settingsRepo.getVideoDecoderPriority()
                 super.buildVideoRenderers(
-                    context, settingsRepo.getVideoDecoderPriority(), mediaCodecSelector, enableDecoderFallback,
+                    context, EXTENSION_RENDERER_MODE_OFF, mediaCodecSelector, enableDecoderFallback,
                     eventHandler, eventListener, allowedVideoJoiningTimeMs, out
                 )
+                if (mode != EXTENSION_RENDERER_MODE_OFF &&
+                    runCatching { Dav1dLibrary.isAvailable() }.getOrDefault(false)) {
+                    val av1 = Libdav1dVideoRenderer(
+                        allowedVideoJoiningTimeMs, eventHandler, eventListener,
+                        DefaultRenderersFactory.MAX_DROPPED_VIDEO_FRAME_COUNT_TO_NOTIFY
+                    )
+                    val index = if (mode == EXTENSION_RENDERER_MODE_PREFER) start else out.size
+                    out.add(index, av1)
+                    Log.i("LunaCodec", "AV1 extension=dav1d, priority=$mode")
+                }
                 if (!mapDvToHevc) return
                 // При подмене DV на HEVC стандартный рендерер заменяем на тот, что не подменяет декодер
                 // для профилей без совместимого слоя HEVC (профиль 5 и др.). Параметры - как в DefaultRenderersFactory
@@ -546,6 +563,7 @@ class PlayerManager(
             override fun onMediaItemTransition(mediaItem: Media3MediaItem?, reason: Int) {
                 // Новое видео снова может идти через несущую, даже если прошлое не подошло
                 iecSink?.beginMediaItem()
+                resetVideoFrameSample()
             }
         })
         if (player.audioSessionId != C.AUDIO_SESSION_ID_UNSET) {
@@ -580,7 +598,16 @@ class PlayerManager(
                 initializedTimestampMs: Long,
                 initializationDurationMs: Long
             ) {
+                videoDecoderName = decoderName
+                resetVideoFrameSample()
                 Log.i("LunaCodec", "video decoder=$decoderName initMs=$initializationDurationMs")
+            }
+
+            override fun onVideoDecoderReleased(eventTime: AnalyticsListener.EventTime, decoderName: String) {
+                if (videoDecoderName == decoderName) {
+                    videoDecoderName = null
+                    resetVideoFrameSample()
+                }
             }
 
             override fun onAudioDecoderInitialized(
@@ -631,6 +658,7 @@ class PlayerManager(
                 decoderReuseEvaluation: androidx.media3.exoplayer.DecoderReuseEvaluation?
             ) {
                 Log.i("LunaCodec", "video format=${format.sampleMimeType}, codecs=${format.codecs}, size=${format.width}x${format.height}, fps=${format.frameRate}, hdr=${MediaFormatHelper.getHdrInfo(format)}, bitrate=${format.bitrate}")
+                resetVideoFrameSample()
                 onVideoFormatChanged?.invoke(format)
             }
 
@@ -980,6 +1008,8 @@ class PlayerManager(
     }
 
     fun releasePlayer(isFinalRelease: Boolean = false, saveState: Boolean = true) {
+        videoDecoderName = null
+        resetVideoFrameSample()
         exoPlayer?.let { player ->
             if (saveState) {
                 currentWindowIndex = player.currentMediaItemIndex
@@ -1027,6 +1057,32 @@ class PlayerManager(
     }
 
     // Оценка пропускной способности только после реального сетевого измерения.
+    fun resetVideoFrameSample() {
+        videoFrameMonitor.reset()
+        nextVideoSampleMs = 0L
+    }
+
+    /** Выводим измеренные FPS по счетчикам кадров, не по частоте строк gralloc. */
+    fun sampleVideoPerformance(p: ExoPlayer) {
+        if (p !== exoPlayer || !p.isPlaying || p.playbackState != Player.STATE_READY) {
+            resetVideoFrameSample()
+            return
+        }
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now < nextVideoSampleMs) return
+        nextVideoSampleMs = now + VideoFrameMonitor.INTERVAL_MS
+        val counters = p.videoDecoderCounters ?: return
+        counters.ensureUpdated()
+        val format = p.videoFormat ?: return
+        val report = videoFrameMonitor.sample(now, counters.renderedOutputBufferCount,
+            counters.droppedBufferCount, format.frameRate, p.playbackParameters.speed) ?: return
+        val ahead = (p.bufferedPosition - p.currentPosition).coerceAtLeast(0L)
+        Log.i("LunaCodec", "video sample: decoder=${videoDecoderName ?: "unknown"}, " +
+            "format=${format.sampleMimeType}, size=${format.width}x${format.height}, " +
+            "rendered=${report.rendered}, dropped=${report.dropped}, elapsedMs=${report.elapsedMs}, " +
+            "renderedFps=${report.renderedFps}, expectedFps=${report.expectedFps}, bufferMs=$ahead")
+    }
+
     fun getMeasuredBandwidthBps(): Long? =
         measuredBandwidthBps?.takeIf { android.os.SystemClock.elapsedRealtime() - bandwidthSampleTimeMs <= 60_000L }
 

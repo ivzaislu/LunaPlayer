@@ -754,6 +754,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         override fun run() {
             val p = playerManager.exoPlayer ?: return
             retryBudget.onPlaying(p.isPlaying, android.os.SystemClock.elapsedRealtime())
+            playerManager.sampleVideoPerformance(p)
             if (p.isPlaying || p.isLoading) {
                 if (!isUserInteracting) {
                     _currentPosition.value = p.currentPosition
@@ -795,6 +796,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            playerManager.resetVideoFrameSample()
             retryBudget.onPlaying(isPlaying, android.os.SystemClock.elapsedRealtime())
             _isPlaying.value = isPlaying
             captureJustPlusProgress()
@@ -884,6 +886,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             newPosition: Player.PositionInfo,
             reason: Int
         ) {
+            playerManager.resetVideoFrameSample()
             val oldId = oldPosition.mediaItem?.mediaId
             val newId = newPosition.mediaItem?.mediaId
             if (oldId != newId || reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {

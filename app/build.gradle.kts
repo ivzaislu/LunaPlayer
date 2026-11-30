@@ -140,8 +140,15 @@ dependencies {
     implementation(libs.media3.exoplayer.dash)
     implementation(libs.media3.exoplayer.smoothstreaming)
     implementation(libs.media3.exoplayer.rtsp)
-    // Локальные AAR (Декодеры audio и AV1)
-    implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar"))))
+    // Сборка из проверенных исходников может подменить только декодеры FFmpeg/dav1d.
+    // Остальные AAR (в частности libdovi с собственным JNI) остаются неизменными.
+    val decoderNames = listOf("lib-decoder-ffmpeg-release.aar", "lib-decoder-av1-release.aar")
+    val decoderDir = providers.gradleProperty("lunaDecoderDir")
+        .map { rootProject.file(it) }.getOrElse(file("libs"))
+    val decoderFiles = decoderNames.map { decoderDir.resolve(it) }
+    require(decoderFiles.all { it.isFile }) { "Missing decoder AAR(s) in $decoderDir" }
+    implementation(files(decoderFiles))
+    implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar"), "exclude" to decoderNames)))
 
     // Room Database
     implementation(libs.androidx.room.runtime)
