@@ -9,7 +9,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import top.rootu.dddplayer.model.AnaglyphCalibration
-import top.rootu.dddplayer.renderer.StereoRenderer.AnaglyphType
+import top.rootu.dddplayer.model.AnaglyphType
 import top.rootu.dddplayer.utils.DuboisMath
 import top.rootu.dddplayer.viewmodel.GlassesGroup
 

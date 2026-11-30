@@ -4,7 +4,7 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 import top.rootu.dddplayer.model.StereoInputType
 import top.rootu.dddplayer.model.StereoOutputMode
-import top.rootu.dddplayer.renderer.StereoRenderer
+import top.rootu.dddplayer.model.AnaglyphType
 
 @Entity(tableName = "video_settings")
 data class VideoSettings(
@@ -12,7 +12,7 @@ data class VideoSettings(
     val lastUpdated: Long,
     val inputType: StereoInputType,
     val outputMode: StereoOutputMode,
-    val anaglyphType: StereoRenderer.AnaglyphType,
+    val anaglyphType: AnaglyphType,
     val swapEyes: Boolean,
     val depth: Int,
     val lastPosition: Long = 0L,

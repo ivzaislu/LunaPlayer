@@ -17,7 +17,7 @@ import top.rootu.dddplayer.model.SmbServer
 import top.rootu.dddplayer.model.StereoOutputMode
 import top.rootu.dddplayer.model.SubtitleStyle
 import top.rootu.dddplayer.player.NetworkBufferLoadControl
-import top.rootu.dddplayer.renderer.StereoRenderer
+import top.rootu.dddplayer.model.AnaglyphType
 import top.rootu.dddplayer.viewmodel.GlassesGroup
 import java.util.UUID
 
@@ -563,7 +563,7 @@ class SettingsRepository private constructor(context: Context) {
             }
             remove("anaglyph_lens_swap")
             // Выбранный фильтр "Калибровка" заменяем встроенным фильтром группы
-            val types = StereoRenderer.AnaglyphType.entries
+            val types = AnaglyphType.entries
             fun reset(key: String) {
                 val type = types.getOrNull(prefs.getInt(key, -1)) ?: return
                 if (AnaglyphLogic.isCalibratedType(type)) {
@@ -710,7 +710,7 @@ class SettingsRepository private constructor(context: Context) {
 
     fun saveGlobalDefaults(
         outputMode: StereoOutputMode,
-        anaglyphType: StereoRenderer.AnaglyphType
+        anaglyphType: AnaglyphType
     ) {
         prefs.edit {
             putInt("def_output_mode", outputMode.ordinal)

@@ -4,7 +4,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import top.rootu.dddplayer.data.SettingsRepository
 import top.rootu.dddplayer.logic.AnaglyphLogic
-import top.rootu.dddplayer.renderer.StereoRenderer
+import top.rootu.dddplayer.model.AnaglyphType
 
 /**
  * Делегат для управления состоянием рендеринга (Анаглиф, VR, Матрицы).
@@ -54,7 +54,7 @@ class AnaglyphDelegate(private val repository: SettingsRepository) {
         repository.putGlobalFloat("vr_scale", _vrScale.value!!)
     }
 
-    fun loadCustomSettings(anaglyphType: StereoRenderer.AnaglyphType) {
+    fun loadCustomSettings(anaglyphType: AnaglyphType) {
         val prefix = AnaglyphLogic.getCustomPrefix(anaglyphType)
         _customHueOffsetL.value = repository.getGlobalInt("${prefix}hue_l", 0)
         _customHueOffsetR.value = repository.getGlobalInt("${prefix}hue_r", 0)
@@ -64,7 +64,7 @@ class AnaglyphDelegate(private val repository: SettingsRepository) {
         updateCalculatedColors(anaglyphType)
     }
 
-    fun saveCustomSettings(anaglyphType: StereoRenderer.AnaglyphType) {
+    fun saveCustomSettings(anaglyphType: AnaglyphType) {
         val prefix = AnaglyphLogic.getCustomPrefix(anaglyphType)
         repository.putGlobalInt("${prefix}hue_l", _customHueOffsetL.value!!)
         repository.putGlobalInt("${prefix}hue_r", _customHueOffsetR.value!!)
@@ -76,13 +76,13 @@ class AnaglyphDelegate(private val repository: SettingsRepository) {
         updateAnaglyphMatrix(anaglyphType)
     }
 
-    fun updateCalculatedColors(anaglyphType: StereoRenderer.AnaglyphType) {
+    fun updateCalculatedColors(anaglyphType: AnaglyphType) {
         val (baseL, baseR) = AnaglyphLogic.getBaseColors(anaglyphType)
         _calculatedColorL.value = AnaglyphLogic.applyHueOffset(baseL, _customHueOffsetL.value ?: 0)
         _calculatedColorR.value = AnaglyphLogic.applyHueOffset(baseR, _customHueOffsetR.value ?: 0)
     }
 
-    fun updateAnaglyphMatrix(anaglyphType: StereoRenderer.AnaglyphType) {
+    fun updateAnaglyphMatrix(anaglyphType: AnaglyphType) {
         // Фильтр "Калибровка": матрицы по калибровке из визарда, а если ее сбросили - встроенный фильтр группы
         if (AnaglyphLogic.isCalibratedType(anaglyphType)) {
             val group = AnaglyphLogic.getGlassesGroup(anaglyphType)

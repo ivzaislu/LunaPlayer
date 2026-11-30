@@ -46,7 +46,7 @@ import top.rootu.dddplayer.model.StereoInputType
 import top.rootu.dddplayer.model.StereoOutputMode
 import top.rootu.dddplayer.model.SubtitleItem
 import top.rootu.dddplayer.player.PlayerManager
-import top.rootu.dddplayer.renderer.StereoRenderer
+import top.rootu.dddplayer.model.AnaglyphType
 import top.rootu.dddplayer.utils.MediaFormatHelper
 import top.rootu.dddplayer.utils.afr.RuntimeFpsDetector
 import top.rootu.dddplayer.utils.getString
@@ -209,8 +209,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     val inputType: LiveData<StereoInputType> = _inputType
     private val _outputMode = MutableLiveData(StereoOutputMode.ANAGLYPH)
     val outputMode: LiveData<StereoOutputMode> = _outputMode
-    private val _anaglyphType = MutableLiveData(StereoRenderer.AnaglyphType.RC_DUBOIS)
-    val anaglyphType: LiveData<StereoRenderer.AnaglyphType> = _anaglyphType
+    private val _anaglyphType = MutableLiveData(AnaglyphType.RC_DUBOIS)
+    val anaglyphType: LiveData<AnaglyphType> = _anaglyphType
     private val _swapEyes = MutableLiveData(false)
     val swapEyes: LiveData<Boolean> = _swapEyes
 
@@ -1210,8 +1210,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private fun loadGlobalDefaults() {
         _outputMode.value = repository.getDefaultOutputMode()
 
-        val anaTypeOrd = repository.getGlobalInt("def_anaglyph_type", StereoRenderer.AnaglyphType.RC_DUBOIS.ordinal)
-        val anaglyphType = StereoRenderer.AnaglyphType.entries.getOrNull(anaTypeOrd) ?: StereoRenderer.AnaglyphType.RC_DUBOIS
+        val anaTypeOrd = repository.getGlobalInt("def_anaglyph_type", AnaglyphType.RC_DUBOIS.ordinal)
+        val anaglyphType = AnaglyphType.entries.getOrNull(anaTypeOrd) ?: AnaglyphType.RC_DUBOIS
         _anaglyphType.value = anaglyphType
 
         _screenSeparation.value = repository.getGlobalFloat("global_screen_separation_pct", 0f)
@@ -1853,15 +1853,15 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         _singleFrameSize.value = Pair(videoSize.width.toFloat(), videoSize.height.toFloat())
     }
 
-    private fun savePreferredFilter(type: StereoRenderer.AnaglyphType) {
+    private fun savePreferredFilter(type: AnaglyphType) {
         val group = AnaglyphLogic.getGlassesGroup(type)
         repository.putGlobalInt("pref_filter_${group.name}", type.ordinal)
     }
 
-    private fun getPreferredFilter(group: GlassesGroup): StereoRenderer.AnaglyphType {
+    private fun getPreferredFilter(group: GlassesGroup): AnaglyphType {
         val savedOrdinal = repository.getGlobalInt("pref_filter_${group.name}", -1)
         if (savedOrdinal != -1) {
-            val values = StereoRenderer.AnaglyphType.entries.toTypedArray()
+            val values = AnaglyphType.entries.toTypedArray()
             if (savedOrdinal in values.indices) {
                 val savedType = values[savedOrdinal]
                 if (AnaglyphLogic.getGlassesGroup(savedType) == group) return savedType
