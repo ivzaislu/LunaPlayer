@@ -13,8 +13,13 @@ sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 ndk="${ANDROID_NDK_HOME:-$sdk/ndk/27.0.12077973}"
 [[ -d "$ndk/toolchains/llvm/prebuilt/linux-x86_64" ]] || { echo "Android NDK r27 not found: $ndk" >&2; exit 1; }
 
-# Refuse to silently build AARs against a different version of Media3.
-grep -Eq '^media3[[:space:]]*=[[:space:]]*"1\.9\.0"' "$root/gradle/libs.versions.toml"
+# Только проверенные ревизии; обе нативные библиотеки собираются из одной версии.
+version="${2:-1.9.0}"
+case "$version" in
+    1.9.0) media_sha=7cc1056f840ce226598d3b990d4a6f7cd17e2831 ;;
+    1.11.1) media_sha=8c6678b657ede1e7883fc164ef73ed483c7796c3 ;;
+    *) echo "Unsupported Media3 version: $version" >&2; exit 1 ;;
+esac
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
@@ -27,7 +32,6 @@ clone_at() {
     [[ "$(git -C "$dest" rev-parse HEAD)" == "$sha" ]]
 }
 
-media_sha=7cc1056f840ce226598d3b990d4a6f7cd17e2831
 ffmpeg_sha=c41ff724ede7da657762d61097e26fac296c53bf
 dav1d_sha=42b2b24fb8819f1ed3643aa9cf2a62f03868e3aa
 cpu_sha=ba4bffa86cbb5456bdb34426ad22b9551278e2c0
@@ -46,6 +50,14 @@ codecs=(vorbis opus flac alac pcm_mulaw pcm_alaw mp3 amrnb amrwb aac ac3 eac3 dc
 bash "$ff/jni/build_ffmpeg.sh" "$ff" "$ndk" linux-x86_64 21 "${codecs[@]}"
 bash "$av1/jni/build_dav1d.sh" "$av1" "$ndk" linux-x86_64
 
+# JNI и статические библиотеки должны использовать тот же NDK.
+for module in decoder_ffmpeg decoder_av1; do
+    if [[ -f "$media/libraries/$module/build.gradle.kts" ]]; then
+        printf '\nandroid.ndkVersion = "%s"\n' "$(basename "$ndk")" >> "$media/libraries/$module/build.gradle.kts"
+    else
+        printf '\nandroid.ndkVersion = "%s"\n' "$(basename "$ndk")" >> "$media/libraries/$module/build.gradle"
+    fi
+done
 printf 'sdk.dir=%s\nndk.dir=%s\n' "$sdk" "$ndk" > "$media/local.properties"
 (
     cd "$media"
@@ -76,7 +88,7 @@ cp "$media/LICENSE" "$out/LICENSE-media3"
 cp "$ff/jni/ffmpeg/COPYING.LGPLv2.1" "$out/LICENSE-ffmpeg"
 cp "$av1/jni/dav1d/COPYING" "$out/LICENSE-dav1d"
 cp "$av1/jni/cpu_features/LICENSE" "$out/LICENSE-cpu-features"
-printf 'media3=%s\nffmpeg=%s\ndav1d=%s\ncpu_features=%s\nndk=%s\ncodecs=%s\n' \
-    "$media_sha" "$ffmpeg_sha" "$dav1d_sha" "$cpu_sha" "$(basename "$ndk")" "${codecs[*]}" > "$out/sources.txt"
+printf 'media3=%s\nmedia3_version=%s\nffmpeg=%s\ndav1d=%s\ncpu_features=%s\nndk=%s\ncodecs=%s\n' \
+    "$media_sha" "$version" "$ffmpeg_sha" "$dav1d_sha" "$cpu_sha" "$(basename "$ndk")" "${codecs[*]}" > "$out/sources.txt"
 (cd "$out" && sha256sum ./*.aar > SHA256SUMS)
 echo "Built decoder AARs in $out"

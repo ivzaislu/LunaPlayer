@@ -2,7 +2,9 @@
 
 ## Luna native decoder builds
 
-Use `scripts/build-decoders.sh` with Android SDK/NDK on Linux to build new AARs from pinned upstream sources rather than reuse inherited binaries. The `Native decoders` GitHub Actions workflow builds and validates these libraries separately and assembles Luna with `-PlunaDecoderDir=<absolute path>`; it never signs or publishes a release. The normal build keeps using the checked-in AARs until a verified replacement is installed.
+Use `scripts/build-decoders.sh` with Android SDK/NDK on Linux to build new AARs from pinned upstream sources rather than reuse inherited binaries. The `Native decoders` GitHub Actions workflow builds and validates these libraries separately and assembles Luna with `-PlunaDecoderDir=<absolute path>`; it never signs or publishes a release. The normal build keeps using Media3 1.9.0 and the checked-in AARs until a verified replacement is installed.
+
+For an experimental comparison with the newer decoder integration (including the upstream dav1d JNI buffer-management changes), select Media3 1.11.1 in the Native decoders workflow. It builds both AARs from the matching upstream revision, compiles Luna and runs unit tests. Locally: `bash scripts/build-decoders.sh /tmp/luna-decoders 1.11.1`, then `./gradlew -PlunaMedia3Version=1.11.1 -PlunaDecoderDir=/tmp/luna-decoders assembleDebug`. Gradle rejects a mismatched sources.txt. This test APK retains the same application ID, so use a compatible signing key to install over the normal build; no playback quality downgrade is applied. The newer renderer does not guarantee smoother 4K AV1 until tested on the device.
 
 The FFmpeg build enables additional native video codecs as preparation for a real video backend, but Media3 1.9.0's `ExperimentalFfmpegVideoRenderer` is a stub. This AAR currently provides working audio decoding only; compiling H.264/HEVC/AV1 into libavcodec is not equivalent to integrating a video renderer. Luna explicitly excludes that stub. AV1 continues through device MediaCodec or the freshly built dav1d extension. Hardware decoding remains preferred by default.
 

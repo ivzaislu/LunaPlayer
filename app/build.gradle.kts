@@ -116,6 +116,33 @@ kotlin {
     }
 }
 
+// Отдельный APK для сравнения нового движка; обычная сборка не меняет версию.
+val defaultMedia3Version = libs.versions.media3.get()
+val selectedMedia3Version = providers.gradleProperty("lunaMedia3Version").getOrElse(defaultMedia3Version)
+val customDecoderDir = providers.gradleProperty("lunaDecoderDir").orNull
+require(selectedMedia3Version in setOf(defaultMedia3Version, "1.11.1")) {
+    "Unsupported experimental Media3 version: $selectedMedia3Version"
+}
+if (selectedMedia3Version != defaultMedia3Version) {
+    require(customDecoderDir != null) { "Experimental Media3 requires matching rebuilt decoder AARs" }
+}
+if (customDecoderDir != null) {
+    val provenance = rootProject.file(customDecoderDir).resolve("sources.txt")
+    val expectedCommit = when (selectedMedia3Version) {
+        "1.9.0" -> "7cc1056f840ce226598d3b990d4a6f7cd17e2831"
+        "1.11.1" -> "8c6678b657ede1e7883fc164ef73ed483c7796c3"
+        else -> error("Unknown Media3 source revision")
+    }
+    require(provenance.isFile && provenance.readLines().contains("media3=$expectedCommit")) {
+        "Decoder sources.txt must match Media3 $selectedMedia3Version"
+    }
+}
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "androidx.media3") useVersion(selectedMedia3Version)
+    }
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.leanback)

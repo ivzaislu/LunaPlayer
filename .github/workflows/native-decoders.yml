@@ -2,6 +2,14 @@ name: Native decoders
 
 on:
   workflow_dispatch:
+    inputs:
+      media3_version:
+        description: Media3 version for decoder comparison
+        type: choice
+        options:
+          - '1.11.1'
+          - '1.9.0'
+        default: '1.11.1'
   push:
     branches:
       - dev/chatgpt
@@ -16,6 +24,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      MEDIA3_VERSION: ${{ inputs.media3_version || '1.11.1' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,24 +36,31 @@ jobs:
           java-version: 17
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
       - name: Install native build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y nasm meson ninja-build
           sdkmanager "platforms;android-35" "platforms;android-36" "ndk;27.0.12077973" "cmake;3.22.1"
       - name: Build fresh native libraries
-        run: bash scripts/build-decoders.sh "$RUNNER_TEMP/luna-decoders"
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.0.12077973"
+          bash scripts/build-decoders.sh "$RUNNER_TEMP/luna-decoders" "$MEDIA3_VERSION"
       - name: Verify Luna compiles with rebuilt AARs
-        run: bash ./gradlew --no-daemon -PlunaDecoderDir="$RUNNER_TEMP/luna-decoders" assembleDebug
+        run: bash ./gradlew --no-daemon -PlunaMedia3Version="$MEDIA3_VERSION" -PlunaDecoderDir="$RUNNER_TEMP/luna-decoders" assembleDebug
+      - name: Test matching Media3 and decoder integration
+        run: bash ./gradlew --no-daemon -PlunaMedia3Version="$MEDIA3_VERSION" -PlunaDecoderDir="$RUNNER_TEMP/luna-decoders" testDebugUnitTest
       - name: Upload native libraries and provenance
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: luna-native-decoders
+          name: luna-native-decoders-${{ env.MEDIA3_VERSION }}
           path: ${{ runner.temp }}/luna-decoders/
           if-no-files-found: warn
       - name: Upload test APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: luna-fresh-decoders-debug-apk
+          name: luna-media3-${{ env.MEDIA3_VERSION }}-debug-apk
           path: app/build/outputs/apk/debug/*.apk
