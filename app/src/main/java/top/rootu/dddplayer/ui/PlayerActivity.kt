@@ -126,9 +126,7 @@ class PlayerActivity : AppCompatActivity() {
 
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.O)
     private fun buildPictureInPictureParams(): PictureInPictureParams {
-        val stereoView = findViewById<View>(R.id.gl_surface_view)
-        val frame = if (stereoView?.visibility == View.VISIBLE) stereoView
-            else findViewById<View>(R.id.aspect_ratio_frame)
+        val frame = findViewById<View>(R.id.aspect_ratio_frame)
         val rect = Rect()
         val builder = PictureInPictureParams.Builder()
         if (frame != null && frame.getGlobalVisibleRect(rect) && rect.width() > 0 && rect.height() > 0) {
@@ -172,9 +170,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun onVideoLayoutChanged() {
-        val stereoView = findViewById<View>(R.id.gl_surface_view)
-        val frame = if (stereoView?.visibility == View.VISIBLE) stereoView
-            else findViewById<View>(R.id.aspect_ratio_frame)
+        val frame = findViewById<View>(R.id.aspect_ratio_frame)
         val rect = Rect()
         if (frame == null || !frame.getGlobalVisibleRect(rect) || rect == lastPipSourceRect) return
         lastPipSourceRect.set(rect)
@@ -328,10 +324,8 @@ class PlayerActivity : AppCompatActivity() {
             )
             pipReceiverRegistered = true
         }
-        listOf(R.id.aspect_ratio_frame, R.id.gl_surface_view).forEach { id ->
-            findViewById<View>(id)?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-                onVideoLayoutChanged()
-            }
+        findViewById<View>(R.id.aspect_ratio_frame)?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            onVideoLayoutChanged()
         }
         updatePictureInPictureParams()
     }
