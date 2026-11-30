@@ -65,8 +65,6 @@ import com.lunaplayer.utils.getString
 import androidx.media3.common.MediaItem as Media3MediaItem
 
 // --- Enums & Data Classes ---
-enum class SettingType { AUDIO_TRACK, SUBTITLES }
-
 data class TrackOption(
     val format: Format?, // null для пункта "Off"
     val nameFromMeta: String?,
@@ -125,8 +123,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private var recoveringMediaId: String? = null
 
     private val repository = SettingsRepository.getInstance(application)
-
-    // Делегат для 3D/VR настроек
 
     // --- LiveData ---
     private val _isPlaying = MutableLiveData<Boolean>()
@@ -217,10 +213,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     val trackCounts: LiveData<TrackCounts> = _trackCounts
     private val _currentQualityName = MutableLiveData("Auto")
     val currentQualityName: LiveData<String> = _currentQualityName
-
-    // Список доступных настроек для OSD (вычисляется здесь, передается в SettingsViewModel)
-    private val _availableSettings = MutableLiveData<List<SettingType>>()
-    val availableSettings: LiveData<List<SettingType>> = _availableSettings
 
     // Tracks & Nav
     private val _audioOutputInfo = MutableLiveData<String>()
@@ -1505,7 +1497,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             )
         }
 
-        updateAvailableSettings()
     }
 
     // --- Player Controls ---
@@ -1857,10 +1848,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             audioChoicePendingStat = false
         }
 
-    }
-
-    fun prepareSettingsPanel() {
-        updateAvailableSettings()
     }
 
     // --- Menu Generation ---
@@ -2296,49 +2283,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    // Логика изменения настроек (вызывается из Fragment по команде SettingsViewModel)
-    fun changeSettingValue(settingType: SettingType, direction: Int) {
-        when (settingType) {
-            SettingType.AUDIO_TRACK -> {
-                val options = audioOptions
-                if (options.isNotEmpty()) {
-                    val nextIndex = (currentAudioIndex + direction + options.size) % options.size
-                    selectTrackByIndex(C.TRACK_TYPE_AUDIO, nextIndex, fromUser = true)
-                }
-            }
-            SettingType.SUBTITLES -> {
-                val options = subtitleOptions
-                if (options.isNotEmpty()) {
-                    val nextIndex = (currentSubtitleIndex + direction + options.size) % options.size
-                    selectTrackByIndex(C.TRACK_TYPE_TEXT, nextIndex, fromUser = true)
-                }
-            }
-        }
-    }
-
-    /**
-     * Возвращает список ID ресурсов (Int) или нелокализованные строки.
-     * Локализация должна происходить во Fragment.
-     */
-    fun getOptionsForSetting(type: SettingType, context: Context): Pair<List<String>, Int>? {
-        return when (type) {
-            SettingType.AUDIO_TRACK -> {
-                if (audioOptions.isNotEmpty()) {
-                    // Генерируем строки "здесь и сейчас" используя актуальный контекст
-                    val list = audioOptions.map { TrackLogic.buildTrackLabel(it, context) }
-                    Pair(list, currentAudioIndex)
-                } else null
-            }
-            SettingType.SUBTITLES -> {
-                if (subtitleOptions.isNotEmpty()) {
-                    // Генерируем строки "здесь и сейчас"
-                    val list = subtitleOptions.map { TrackLogic.buildTrackLabel(it, context) }
-                    Pair(list, currentSubtitleIndex)
-                } else null
-            }
-        }
-    }
-
     fun setVideoQuality(option: VideoQualityOption) {
         option.externalLabel?.let { label ->
             preferredExternalQuality = label
@@ -2361,14 +2305,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             p.trackSelectionParameters = builder.build()
             _currentQualityName.value = option.name
         }
-    }
-
-    private fun updateAvailableSettings() {
-        val list = mutableListOf<SettingType>()
-        if (audioOptions.size > 1) list.add(SettingType.AUDIO_TRACK)
-        if (subtitleOptions.size > 1) list.add(SettingType.SUBTITLES)
-
-        _availableSettings.value = list
     }
 
     // --- Hot Restart Logic ---

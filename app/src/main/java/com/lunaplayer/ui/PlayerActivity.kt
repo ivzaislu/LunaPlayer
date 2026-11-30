@@ -41,7 +41,7 @@ import com.lunaplayer.utils.isLunaTv
 import com.lunaplayer.viewmodel.PlayerViewModel
 import java.lang.ref.WeakReference
 
-private const val ACTION_PIP_PLAY_PAUSE = "top.rootu.dddplayer.action.PIP_PLAY_PAUSE"
+private const val ACTION_PIP_PLAY_PAUSE = "com.justplus.player.luna.action.PIP_PLAY_PAUSE"
 
 @UnstableApi
 class PlayerActivity : AppCompatActivity() {
@@ -51,7 +51,7 @@ class PlayerActivity : AppCompatActivity() {
         private const val PIP_TAG = "PlayerPip"
 
         // Пометка интента, которым разворачиваем окно PiP (не новое видео)
-        private const val EXTRA_RESTORE_PIP = "top.rootu.dddplayer.extra.RESTORE_PIP"
+        private const val EXTRA_RESTORE_PIP = "com.justplus.player.luna.extra.RESTORE_PIP"
 
         // Плеер в окне PiP. При входе в PiP система переносит его в отдельную задачу,
         // поэтому новый запуск видео создает второй плеер, а открытие приложения не возвращает в видео
@@ -517,6 +517,7 @@ class PlayerActivity : AppCompatActivity() {
             return
         }
         if (shouldReturnResult) {
+            // Публичный action старого Intent API сохраняется для совместимости вызывающих приложений.
             val resultIntent = Intent("top.rootu.dddplayer.intent.result.VIEW")
 
             // Возвращаем URI текущего видео (полезно, если это был плейлист)

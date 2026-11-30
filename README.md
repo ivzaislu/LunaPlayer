@@ -23,7 +23,7 @@
 
 ---
 
-**Luna Player** is an Android TV and mobile video player forked from DDD Video Player. Its priorities are 2D/HDR playback and LAMPA compatibility through the Just+ API (in development).
+**Luna Player** is an Android TV and mobile video player. Its priorities are 2D/HDR playback and LAMPA compatibility through the Just+ API (in development).
 
 ### Key Features
 
@@ -39,18 +39,14 @@
     *   Resume playback (ask / always / never), optional prompt for a position passed by another app.
     *   Configurable network buffer size in MB (limited to the available memory), buffer indicator.
     *   Auto Frame Rate (AFR): switches the display refresh rate (and optionally resolution) to match the video.
-    *   Picture-in-Picture (optional auto PiP).
+    *   Picture-in-Picture on supported mobile devices (optional auto PiP).
     *   Forced aspect ratio (4:3, 16:9, 1.85, 2.35, 2.39), fit / crop / stretch / custom zoom modes.
     *   Playback speed, audio and subtitle track selection with preferred languages.
 *   **TV-friendly UI**: remote-control navigation, configurable OK/Up buttons, on-screen clock, exit confirmation, pause dimming for OLED screens; touch gestures on phones (seek, volume, brightness, playlist swipe, pinch to zoom and move the picture).
 *   **Languages**: English, Russian, Ukrainian, Belarusian, Chinese (Simplified).
 
-### Screenshots
-
-![Player](screenshots/player.png)
-
 ### Releases
-Luna Player's own release channel is not configured yet. Upstream project: [DDD Video Player](https://github.com/usmanec/dddplayer).
+Luna Player's own release channel is not configured yet.
 
 ### Intent API (Integration)
 
@@ -188,4 +184,4 @@ We welcome contributions from the community! Don't be shy to improve the code, f
 
 This project is licensed under the **GNU General Public License v3.0 (GPLv3)**.
 
-See the [LICENSE](LICENSE) file for details.
+See the [LICENSE](LICENSE) file for details. Luna Player is a modified version of [DDD Video Player](https://github.com/usmanec/dddplayer) by usmanec. Original attribution and third-party license notices remain applicable. The software is provided without warranty as specified in the GPL.

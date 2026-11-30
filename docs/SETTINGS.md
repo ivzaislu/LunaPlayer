@@ -85,9 +85,10 @@
 
 ## OSD-настройки плеера
 
-Панель сверху (кнопка «Вверх» в режиме OSD или пункт меню) показывает настройки текущего видео
-(`SettingType`): аудиодорожки и субтитры. Список доступных пунктов вычисляет `updateAvailableSettings`.
-Влево/Вправо меняют дорожку, OK сохраняет текущие настройки (`saveCurrentSettings`), Назад закрывает панель.
+Настройки текущего видео открываются в правом боковом меню: аудио, субтитры, качество,
+скорость, соотношение сторон и масштаб. Вверх/Вниз перемещают фокус, OK выбирает пункт,
+Назад закрывает меню. Старое сохранённое значение `UP_ACTION_OSD` обрабатывается как открытие меню.
+Верхняя информационная панель не содержит настроек.
 
 ## Как добавить глобальную настройку
 
@@ -96,7 +97,7 @@
 2. Если старый ключ поменял смысл, напишите миграцию (пример — `getClockTransparency`).
 3. `GlobalSettingsViewModel`: добавьте `MutableLiveData` с начальным значением из репозитория и метод изменения.
 4. `activity_global_settings.xml`: добавьте пункт в контейнер нужной категории (`section_playback`, `section_ui`,
-    `section_video`, `section_audio`, `section_subtitles`, `section_control`, `section_app`) по образцу
+    `section_video`, `section_audio`, `section_subtitles`, `section_network`, `section_control`, `section_app`) по образцу
    соседних. Пункты фокусируемые: навигация идет с пульта. Новая категория — это новый контейнер `section_*`
    плюс запись в `GlobalSettingsActivity.categories`.
 5. `GlobalSettingsActivity`: `lateinit` поля, `bindViews`, обработчик в `setupListeners` и подписка

@@ -136,8 +136,7 @@ ParsingDataSource → PrefetchingDataSource → DefaultDataSource (file/content/
 
 ## Обновления
 
-`UpdateManager` читает `https://api.github.com/repos/usmanec/dddplayer/releases`, сравнивает версии,
-скачивает APK и запускает установку (`REQUEST_INSTALL_PACKAGES`, `FileProvider`).
+`UpdateManager` поддерживает сравнение версий, загрузку APK и установку (`REQUEST_INSTALL_PACKAGES`, `FileProvider`). Канал Luna Player ещё не настроен (`repoUrl = null`); автоматическое получение APK исходного проекта отключено.
 
 ### Сетевой буфер и предзагрузка
 

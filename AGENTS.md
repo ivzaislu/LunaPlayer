@@ -6,7 +6,7 @@
 ## Что это за проект
 
 Luna Player (`com.justplus.player.luna`) — видеоплеер для Android TV и телефонов (minSdk 23, targetSdk 34,
-compileSdk 36), форк DDD Video Player. Приоритет — 2D/HDR и совместимость с LAMPA через Just+ Playlist API.
+compileSdk 36). Происхождение и условия лицензирования указаны в [README](README.md#license). Приоритет — 2D/HDR и совместимость с LAMPA через Just+ Playlist API.
 3D/VR удалены. Поддерживаются Intent, M3U/IPTV, PiP, AFR и микшер аудиодаунмикса. Namespace `com.lunaplayer`.
 
 Модуль один — `:app`. Kotlin, Android Views (без Compose UI), MVVM на LiveData и корутинах.
@@ -54,7 +54,7 @@ app/src/main/java/com/lunaplayer/
 ├── logic/                      Чистая логика: M3uParser, TrackLogic, AudioMixerLogic,
 │                               Matroska/Mp4/UnifiedMetadataReader, SettingsMutator, DeviceInfoLogic,
 │                               UpdateManager
-├── viewmodel/                  PlayerViewModel (центр всего), SettingsViewModel,
+├── viewmodel/                  PlayerViewModel (центр всего),
 │                               GlobalSettingsViewModel, UpdateViewModel
 ├── ui/                         PlayerActivity (Intent, PiP, результат), PlayerFragment (экран плеера),
 │                               GlobalSettingsActivity, FileBrowserActivity (файлы), DeviceInfoActivity (диагностика),

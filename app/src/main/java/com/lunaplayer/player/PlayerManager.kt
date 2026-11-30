@@ -565,7 +565,7 @@ class PlayerManager(
                     }
                 }
                 mediaSession = MediaSession.Builder(appContext, sessionPlayer)
-                    .setId("dddplayer-${sessionCounter.incrementAndGet()}")
+                    .setId("luna-player-${sessionCounter.incrementAndGet()}")
                     .build()
             } catch (e: Exception) {
                 e.printStackTrace()

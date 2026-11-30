@@ -274,7 +274,7 @@ meson --version
 *   `libraries/decoder_ffmpeg/buildout/outputs/aar/`
 *   `libraries/decoder_av1/buildout/outputs/aar/`
 
-1.  Скопируйте их в папку `libs` проекта `DDD Video Player`.
+1.  Скопируйте их в папку `libs` проекта `Luna Player`.
 2.  Переименуйте их для удобства (например, `lib-decoder-ffmpeg-release.aar`).
 
 #### Шаг 7: Обновление проекта
