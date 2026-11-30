@@ -29,11 +29,14 @@ import androidx.media3.exoplayer.dash.manifest.DashManifest
 import androidx.media3.exoplayer.hls.HlsManifest
 import androidx.media3.exoplayer.hls.playlist.HlsPlaylistTracker
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.lunaplayer.R
 import com.lunaplayer.data.SettingsRepository
 import com.lunaplayer.data.VideoSettings
 import com.lunaplayer.logic.JustPlusVariantLogic
 import com.lunaplayer.logic.JustPlusSegments
+import com.lunaplayer.logic.FileChapterReader
 import com.lunaplayer.logic.SegmentSkipState
 import com.lunaplayer.logic.StreamTypeLogic
 import com.lunaplayer.logic.TrackLogic
@@ -293,6 +296,37 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         private set
     private var justPlusReport: JustPlusReportSession? = null
     private var preferredExternalQuality: String? = null
+    private var chapterKey: Pair<String, Uri>? = null
+    private var chapterJob: kotlinx.coroutines.Job? = null
+    private var fileChapters = emptyList<FileChapterReader.Chapter>()
+
+    private fun resetFileChapters() {
+        chapterJob?.cancel()
+        chapterJob = null
+        chapterKey = null
+        fileChapters = emptyList()
+        segmentDurationMs = -1L
+    }
+
+    private fun readFileChapters(id: String?, uri: Uri?) {
+        val key = if (id != null && uri != null) id to uri else null
+        if (key == chapterKey) return
+        resetFileChapters()
+        chapterKey = key
+        if (key == null || key.second.scheme !in setOf("file", "content")) return
+        chapterJob = viewModelScope.launch {
+            val chapters = withContext(Dispatchers.IO) {
+                FileChapterReader.read(getApplication<Application>(), key.second)
+            }
+            if (chapterKey == key && player?.currentMediaItem?.mediaId == key.first &&
+                player?.currentMediaItem?.localConfiguration?.uri == key.second) {
+                fileChapters = chapters
+                segmentDurationMs = -1L
+                updateSkipSegment()
+            }
+        }
+    }
+
     private var segmentJson: String? = null
     private var segmentTimeline = JustPlusSegments.parse(null)
     private var segmentDurationMs = -1L
@@ -326,8 +360,9 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         val p = player
         val id = p?.currentMediaItem?.mediaId
         segmentSkipState.enter(id)
+        readFileChapters(id, p?.currentMediaItem?.localConfiguration?.uri)
         if (skipUndo?.itemId != id) clearSkipUndo()
-        if (p == null || justPlusPlaylist == null || p.isCurrentMediaItemLive ||
+        if (p == null || p.isCurrentMediaItemLive ||
             !p.isCurrentMediaItemSeekable || p.duration <= 0) {
             setActiveSkipSegment(null)
             updateSegmentMarkers(emptyList())
@@ -341,7 +376,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
         if (segmentDurationMs != p.duration) {
             segmentDurationMs = p.duration
-            scaledSegments = segmentTimeline.scaled(p.duration)
+            scaledSegments = FileChapterReader.merge(fileChapters, segmentTimeline.scaled(p.duration), p.duration)
         }
         updateSegmentMarkers(scaledSegments)
         if (p.playbackState != Player.STATE_READY || isUserInteracting ||
@@ -362,7 +397,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         // Сильное расхождение длительностей означает другую версию файла.
         // В таком случае даже автоматический режим предлагает кнопку, но не перематывает сам.
         val reference = segmentTimeline.referenceDurationMs
-        val reliable = reference == null ||
+        val fromChapter = FileChapterReader.merge(fileChapters, emptyList(), p.duration).contains(segment)
+        val reliable = fromChapter || reference == null ||
             kotlin.math.abs(p.duration.toDouble() - reference) <= reference * 0.1
         if (allowAuto && mode == SettingsRepository.SEGMENT_SKIP_AUTO && reliable &&
             p.isPlaying && segmentSkipState.canAutoSkip(segment)) {
@@ -1269,6 +1305,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         hlsFallbackTried.clear()
         _playbackEnded.value = false
         segmentSkipState.reset()
+        resetFileChapters()
         clearSkipUndo()
         updateSegmentMarkers(emptyList())
         setActiveSkipSegment(null)
@@ -1992,6 +2029,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         finishPreviousJustPlus()
         super.onCleared()
         handler.removeCallbacks(progressUpdater)
+        resetFileChapters()
         clearSkipUndo()
         playerManager.releasePlayer(isFinalRelease = true, saveState = false)
     }
