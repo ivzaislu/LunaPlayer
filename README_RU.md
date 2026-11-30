@@ -1,13 +1,13 @@
 <div align="center">
-  <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp" width="128" height="128" alt="DDD Player Logo"/>
-  <h1>DDD Video Player</h1>
+  <img src="app/src/main/res/drawable-nodpi/luna_logo.webp" width="128" height="128" alt="Luna Player Logo"/>
+  <h1>Luna Player</h1>
 
   <p>
     <a href="LICENSE">
       <img src="https://img.shields.io/badge/License-GPLv3-blue.svg?style=flat-square" alt="License GPL v3"/>
     </a>
-    <a href="https://github.com/usmanec/dddplayer/actions/workflows/android-build.yml">
-      <img src="https://github.com/usmanec/dddplayer/actions/workflows/android-build.yml/badge.svg" alt="Android Build"/>
+    <a href="https://github.com/ivzaislu/dddplayer/actions/workflows/android-build.yml">
+      <img src="https://github.com/ivzaislu/dddplayer/actions/workflows/android-build.yml/badge.svg" alt="Android Build"/>
     </a>
     <a href="README.md">
       <img src="https://img.shields.io/badge/Lang-English-red.svg?style=flat-square" alt="Read in English"/>
@@ -15,7 +15,7 @@
   </p>
 
   <p>
-    <b>Продвинутый 3D и HDR видеоплеер для Android TV и телефонов</b>
+    <b>HDR-видеоплеер для Android TV и телефонов</b>
     <br>
     <i>Поддерживает Android 6.0 (API 23) и выше.</i>
   </p>
@@ -23,26 +23,13 @@
 
 ---
 
-**DDD Video Player** — это продвинутый видеоплеер для Android (TV и телефонов), позволяющий просматривать не только обычное видео, но и стереоскопические видеопары, создавая эффект 3D.
-
-Для получения 3D-эффекта потребуются **анаглиф-очки** (например, Красно-Синие) или оборудование типа **Cardboard VR**.
+**Luna Player** — видеоплеер для Android TV и телефонов на базе DDD Video Player. Приоритет — воспроизведение 2D/HDR и совместимость с LAMPA через Just+ API (в разработке).
 
 ### Основные возможности
 
-*   **Поддержка стереоформатов**:
-    *   Горизонтальная стереопара: SBS и анаморфная HSBS (Half SBS)
-    *   Вертикальная стереопара: OU и анаморфная HOU (Half OU)
-    *   Чересстрочная стереопара (Interlaced)
-    *   3D(z)Tiled (720p в 1080p)
-    *   Автоопределение по метаданным контейнера и меткам в имени файла (`sbs`, `ou`, `tb`, ...).
-*   **Режимы вывода**:
-    *   **Анаглиф**: Высококачественный алгоритм Дюбуа с настраиваемыми матрицами (Красно-Голубой, Зелено-Малиновый, Желто-Синий, Красно-Синий).
-    *   **VR / Cardboard**: Коррекция дисторсии линз для VR-гарнитур, импорт профиля из QR-кода Cardboard.
-    *   **Моно**: Просмотр 3D-контента в 2D (только левый или правый глаз).
-*   **Рендеринг**: Шейдеры OpenGL ES 3.0 со смешиванием анаглифа в линейном пространстве и автоматическим откатом на OpenGL ES 2.0 (можно включить принудительно в настройках).
-*   **Поддержка HDR**: Прямой рендеринг через SurfaceView для нативного воспроизведения HDR / Dolby Vision на поддерживаемых экранах (в 2D режиме). Режим совместимости Dolby Vision → HEVC и опция игнорировать динамические метаданные HDR10+ (играть как HDR10).
+*   **Поддержка HDR**: Прямой рендеринг через SurfaceView для нативного воспроизведения HDR / Dolby Vision на поддерживаемых экранах. Режим совместимости Dolby Vision → HEVC и опция игнорировать динамические метаданные HDR10+ (играть как HDR10).
 *   **Звук**: Проброс 5.1 (AC3/DTS) на ресиверы через HDMI/Optical, встроенные аудиодекодеры FFmpeg, даунмикс в стерео с настраиваемым микшером, усиление громкости, пропуск тишины.
-*   **Субтитры**: Корректное отображение субтитров в 3D-режимах; внешние субтитры через Intent, из файлов рядом с локальным видео (`movie.srt`, `movie.ru.srt`) или загрузкой из файла в меню субтитров; настраиваемый стиль (шрифт, размер, цвета, фон, обводка, положение) с предпросмотром.
+*   **Субтитры**: Внешние субтитры через Intent, из файлов рядом с локальным видео (`movie.srt`, `movie.ru.srt`) или загрузкой из файла в меню субтитров; настраиваемый стиль (шрифт, размер, цвета, фон, обводка, положение) с предпросмотром.
 *   **Плейлисты и IPTV**:
     *   Плейлисты из других приложений (см. Intent API) с постерами и субтитрами.
     *   Плейлисты M3U / M3U8 с группами (`group-title`, `#EXTGRP`), логотипами и HTTP-заголовками для каналов (`#EXTVLCOPT`, `#EXTHTTP`). HLS-потоки распознаются и воспроизводятся без повторного запроса.
@@ -56,34 +43,24 @@
     *   Принудительное соотношение сторон (4:3, 16:9, 1.85, 2.35, 2.39), режимы вписать / обрезать / растянуть / ручной зум.
     *   Скорость воспроизведения, выбор аудиодорожек и субтитров с предпочитаемыми языками.
 *   **Интерфейс для ТВ**: управление с пульта, настраиваемые кнопки OK/Вверх, часы на экране, подтверждение выхода, затемнение на паузе для OLED; жесты на телефонах (перемотка, громкость, яркость, свайп по плейлисту, масштаб и сдвиг картинки двумя пальцами).
-*   **Настройки**:
-    *   Регулировка глубины 3D (параллакс).
-    *   Смена глаз местами (L/R Swap).
-    *   Тонкая настройка цветов анаглифа (Оттенок, Утечка).
-    *   Параметры линз VR (K1, K2, Масштаб).
-*   **Визарды калибровки** Cardboard VR (разнос экранов, искажение линз, масштаб) и анаглиф-очков (цвета и порядок линз, двоение, оттенки) на сгенерированных тестовых картинках; сброс к значениям по умолчанию.
-*   **Встроенное обновление** из GitHub Releases.
 *   **Языки**: русский, английский, украинский, белорусский, китайский (упрощенный).
 
 ### Скриншоты
 
-|                Анаглиф                | Cardboard VR |           Обычный плеер           |
-|:-------------------------------------:|:---:|:---------------------------------:|
-| ![Anaglyph](screenshots/anaglyph.png) | ![Cardboard VR](screenshots/cardboard-vr.png) | ![Player](screenshots/player.png) |
+![Player](screenshots/player.png)
 
-### Ссылки на последний релиз:
-- [Страница релиза](https://github.com/usmanec/dddplayer/releases/latest)
-- [Прямая ссылка на загрузку APK](https://github.com/usmanec/dddplayer/releases/latest/download/app-release.apk)
+### Релизы
+Собственный канал релизов Luna Player пока не настроен. Исходный проект: [DDD Video Player](https://github.com/usmanec/dddplayer).
 
 ### Intent API (Интеграция)
 
-Вы можете запускать DDD Player из сторонних приложений, используя `Intent.ACTION_VIEW`.
+Вы можете запускать Luna Player из сторонних приложений, используя `Intent.ACTION_VIEW`.
 
 #### Базовый запуск (Одно видео)
 ```kotlin
 val intent = Intent(Intent.ACTION_VIEW)
 intent.setDataAndType(Uri.parse("https://example.com/video.mp4"), "video/*")
-intent.setPackage("top.rootu.dddplayer") // необязательно: без выбора приложения
+intent.setPackage("com.justplus.player.luna") // необязательно: без выбора приложения
 intent.putExtra("title", "Название фильма")
 intent.putExtra("thumbnail", "https://example.com/poster.jpg")
 intent.putExtra("position", 60_000L) // старт с 1:00
@@ -180,7 +157,7 @@ intent.putParcelableArrayListExtra("video_list.subtitles", subsList)
 *   **Язык**: Kotlin
 *   **Ядро плеера**: Media3 (ExoPlayer) 1.9 с HLS, DASH, SmoothStreaming и RTSP; расширения FFmpeg (аудио) и AV1
 *   **Сеть**: OkHttp
-*   **Рендеринг**: OpenGL ES 3.0 / 2.0 (кастомные шейдеры для 3D/Анаглифа/VR), SurfaceView для 2D/HDR
+*   **Рендеринг**: прямой вывод через SurfaceView для 2D/HDR.
 *   **UI**: Android Views, ConstraintLayout, Leanback
 *   **Загрузка изображений**: Coil
 *   **База данных**: Room
@@ -192,8 +169,8 @@ intent.putParcelableArrayListExtra("video_list.subtitles", subsList)
 *   Юнит-тесты: `./gradlew testDebugUnitTest` (JUnit + Robolectric).
 *   Debug-сборка: `./gradlew assembleDebug`, APK появится в `app/build/outputs/apk/debug/`.
 *   Версия берется из git (`versionCode` — число коммитов, `versionName` — `git describe --tags`), поэтому клонируйте репозиторий с полной историей.
-*   Каждый push и pull request в `main` собирается в [GitHub Actions](https://github.com/usmanec/dddplayer/actions/workflows/android-build.yml), debug APK прикладывается к запуску как артефакт.
-*   Релизы публикует [workflow Release](.github/workflows/release.yml) при пуше тега `vX.Y.Z`: он собирает подписанный `app-release.apk` и прикладывает его к GitHub Release (оттуда же обновляется приложение). Подпись берется из переменных окружения `KEYSTORE_FILE` (путь относительно `app/`), `KEYSTORE_PASSWORD`, `RELEASE_SIGN_KEY_ALIAS` и `RELEASE_SIGN_KEY_PASSWORD`; без них релиз собирается неподписанным.
+*   GitHub Actions запускает юнит-тесты при push в `dev/chatgpt`; debug APK собирается только при ручном запуске workflow.
+*   Релизный workflow сохраняется; собственные подписанные релизы Luna Player ещё не настроены.
 *   AAR декодеров FFmpeg и AV1 и AAR конвертации Dolby Vision (`lib-dovi-release.aar`, модуль `dovi`, сборка `./gradlew -Pdovi=true :dovi:assembleRelease`) в `app/libs` уже собраны; как пересобрать — в [app/libs/README.md](app/libs/README.md).
 *   Документация для разработчиков: [AGENTS.md](AGENTS.md) и [docs/](docs/README.md).
 
@@ -201,7 +178,7 @@ intent.putParcelableArrayListExtra("video_list.subtitles", subsList)
 
 Мы приветствуем участие сообщества в развитии проекта! Не стесняйтесь вносить изменения, исправлять ошибки или предлагать новые функции.
 
-*   **Сообщения об ошибках**: Нашли баг? Пожалуйста, создайте [Issue](https://github.com/usmanec/dddplayer/issues) на GitHub.
+*   **Сообщения об ошибках**: Нашли баг? Пожалуйста, создайте [Issue](https://github.com/ivzaislu/dddplayer/issues) на GitHub.
 *   **Pull Requests**: Хотите улучшить код? Форкните репозиторий, внесите изменения и отправьте Pull Request. Мы рады любым улучшениям!
 *   **Идеи**: Есть предложения? Давайте обсудим их в разделе Issues.
 

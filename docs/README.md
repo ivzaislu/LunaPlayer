@@ -7,7 +7,7 @@
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Слои, жизненный цикл экрана плеера, потоки данных, где что лежит |
 | [PLAYBACK.md](PLAYBACK.md) | `PlayerManager`: ExoPlayer, OkHttp, источники данных, буфер, восстановление после ошибок, аудио |
 | [PLAYLISTS.md](PLAYLISTS.md) | Плейлисты, M3U/IPTV, группы, эфирный режим, последний канал, продолжение просмотра |
-| [RENDERING.md](RENDERING.md) | 2D/HDR и стерео вывод, `StereoRenderer`, шейдеры ES 2.0/3.0, анаглиф, VR |
+| [RENDERING.md](RENDERING.md) | Прямой вывод 2D/HDR через SurfaceView |
 | [SETTINGS.md](SETTINGS.md) | Глобальные настройки (ключи и значения по умолчанию), настройки видео в Room, как добавить настройку |
 | [INTENT_API.md](INTENT_API.md) | Как Intent превращается в плейлист, результат для вызывающего приложения |
 

@@ -13,7 +13,7 @@
 
     <!-- 播放器界面 -->
     <string name="time_ends_at">结束于 %s</string>
-    <string name="top_panel_help_text">▲▼ 选择 • OK 保存 • BACK 取消</string>
+    <string name="top_panel_help_text">▲▼ 选择 • OK 保存 • 返回关闭</string>
 
     <!-- 播放控制 -->
     <string name="playback_speed">播放速度</string>
@@ -40,56 +40,17 @@
     <string name="resize_mode_fill_desc">全屏填充（忽略比例）</string>
 
     <!-- 3D 模式 -->
-    <string name="stereo_mode_mono">普通 2D</string>
-    <string name="stereo_mode_sbs">左右格式 (SBS, HSBS)</string>
-    <string name="stereo_mode_ou">上下格式 (OU, HOU)</string>
-    <string name="stereo_mode_interlaced">交错格式 (Interlaced)</string>
-    <string name="stereo_mode_tiled">3D(z)Tiled (1080p 中的 720p)</string>
-    <string name="output_mode_anaglyph">红蓝眼镜</string>
-    <string name="output_mode_left">仅左眼</string>
-    <string name="output_mode_right">仅右眼</string>
-    <string name="output_mode_vr">Cardboard VR</string>
-    <string name="pref_default_3d_mode">默认 3D 模式</string>
-    <string name="pref_default_3d_mode_desc">用于没有已保存设置的立体视频。“不处理”按原样播放画面，不自动检测立体格式</string>
-    <string name="default_3d_none">不处理</string>
-    <string name="default_3d_left">2D（左眼）</string>
-    <string name="default_3d_right">2D（右眼）</string>
-    <string name="glasses_rc">红 - 青</string>
-    <string name="glasses_yb">黄 - 蓝</string>
-    <string name="glasses_gm">绿 - 品红</string>
-    <string name="glasses_rb">红 - 蓝（黑白）</string>
-
     <!-- OSD 设置标题 -->
-    <string name="setting_video_type">视频类型</string>
-    <string name="setting_output_format">观看模式</string>
-    <string name="setting_glasses_type">眼镜类型</string>
-    <string name="setting_filter">算法</string>
-    <string name="setting_swap_eyes">交换左右眼</string>
-    <string name="setting_depth">视差</string>
-    <string name="setting_screen_separation">瞳距 (IPD)</string>
-    <string name="setting_vr_distortion">畸变 (K1)</string>
-    <string name="setting_vr_zoom">VR 缩放</string>
     <string name="setting_audio_track">音轨</string>
     <string name="setting_subtitles">字幕</string>
-    <string name="setting_hue_l">色相 (左)</string>
-    <string name="setting_hue_r">色相 (右)</string>
-    <string name="setting_leak_l">漏光 (左)</string>
-    <string name="setting_leak_r">漏光 (右)</string>
-    <string name="setting_space">色彩空间</string>
-    <string name="setting_render_api">渲染</string>
-    <string name="msg_render_api_restart">重新打开播放器后将使用 OpenGL ES 3.0</string>
-
     <!-- OSD 设置值 -->
     <string name="val_custom">自定义</string>
-    <string name="val_swap_rl">右 - 左</string>
-    <string name="val_swap_lr">左 - 右</string>
-
     <!-- 侧边菜单 -->
     <string name="menu_main_title">设置</string>
     <string name="menu_audio_title">音轨 (%d)</string>
     <string name="menu_subtitle_title">字幕 (%d)</string>
     <string name="menu_quick_settings_title">快捷设置面板</string>
-    <string name="menu_quick_settings_desc">3D、视差、眼镜…</string>
+    <string name="menu_quick_settings_desc">音轨和字幕</string>
     <string name="menu_global_settings_title">全局设置</string>
     <string name="menu_global_settings_desc">解码器、语言、界面…</string>
     <string name="playlist">播放列表</string>
@@ -107,7 +68,6 @@
     <string name="pip_action_play">播放</string>
     <string name="pip_action_pause">暂停</string>
     <string name="msg_playlist_empty">播放列表为空</string>
-    <string name="msg_auto_detect">自动检测：%s</string>
     <string name="press_back_exit">按返回键退出</string>
     <string name="pref_confirm_exit">确认退出</string>
     <string name="pref_confirm_exit_desc">再按一次返回键关闭播放器</string>
@@ -180,11 +140,6 @@
     <string name="sub_auto_off">关闭</string>
     <string name="sub_auto_forced">仅强制字幕</string>
     <string name="sub_auto_full">完整字幕</string>
-    <string name="pref_calibration_3d">3D 校准</string>
-    <string name="pref_cardboard_vr">Cardboard VR 设置</string>
-    <string name="pref_cardboard_vr_desc">镜头、缩放和 IPD 设置向导</string>
-    <string name="pref_anaglyph">红蓝眼镜设置</string>
-    <string name="pref_anaglyph_desc">眼镜类型检测和色彩校正</string>
     <string name="pref_sec_app">应用</string>
     <string name="pref_language_system">使用系统语言</string>
     <string name="pref_up_action">"上"键操作</string>
@@ -303,9 +258,6 @@
     <string name="qr_code">二维码</string>
 
     <!-- VR 配置 -->
-    <string name="vr_config_title">VR 设置</string>
-    <string name="vr_config_success">Cardboard 配置文件已成功应用！\n\nK1: %1$.3f\nK2: %2$.3f</string>
-    <string name="vr_config_error">读取 Cardboard 配置文件时出错。</string>
     <string name="pref_app_language_desc">切换应用语言。此更改需要重启应用。</string>
     <string name="pref_remember_audio">记住音轨</string>
     <string name="pref_dv_mode_desc">Dolby Vision 的播放方式。Dolby Vision：使用 DV 解码器。自动：屏幕和解码器支持时使用 DV，否则使用 HDR10/HLG。HDR10/HLG：仅播放基础层，可解决黑屏问题（常见于 Profile 7）。Dolby Vision（P7 → P8.1）：将 Profile 7 影片（UHD 蓝光 Remux）转换为 Profile 8.1，在不支持 Profile 7 的设备上以 DV 播放。</string>
@@ -335,7 +287,6 @@
     <string name="settings_cat_audio">音频</string>
     <string name="settings_cat_subtitles">字幕</string>
     <string name="settings_cat_control">控制</string>
-    <string name="settings_cat_3d">3D 和 VR</string>
     <string name="pref_subtitle_style">字幕样式</string>
     <string name="pref_subtitle_style_desc">字体、大小、颜色、背景和描边（带预览）</string>
     <string name="sub_opt_font">字体</string>
@@ -374,33 +325,6 @@
     <string name="sub_edge_depressed">凹陷</string>
     <string name="sub_embedded_on">应用</string>
     <string name="sub_embedded_off">忽略</string>
-    <string name="wizard_adjust">调整</string>
-    <string name="wizard_back">返回</string>
-    <string name="wizard_cancel">取消</string>
-    <string name="wizard_next">下一步</string>
-    <string name="wizard_save">保存</string>
-    <string name="wizard_step">第 %1$d 步，共 %2$d 步</string>
-    <string name="wizard_saved">校准已保存</string>
-    <string name="wizard_controls_adjust">“调整”或 OK 隐藏说明。然后 ◀ ▶ 更改数值，OK 或返回键再次显示说明。</string>
-    <string name="wizard_controls_params">▲ ▼ 选择参数</string>
-    <string name="wizard_controls_touch">触摸：左/右侧更改数值，中间显示说明，上/下滑动选择参数</string>
-    <string name="wizard_controls_simple">“下一步”进入下一步，“返回”回到上一步</string>
-    <string name="wizard_param_separation">屏幕间距</string>
-    <string name="wizard_param_scale">缩放</string>
-    <string name="wizard_param_glasses">眼镜</string>
-    <string name="wizard_vr_intro_title">Cardboard VR 校准</string>
-    <string name="wizard_vr_intro_text">将手机放入头显并戴上。可使用遥控器、手柄或触摸操作。每一步请先阅读说明，然后按“调整”，透过头显选择合适的数值。</string>
-    <string name="wizard_vr_ipd_title">屏幕间距</string>
-    <string name="wizard_vr_ipd_text">每只眼睛都能看到带圆环的十字线。调整间距，直到两个十字线合成一个清晰、无重影的十字线。</string>
-    <string name="wizard_vr_distortion_title">镜片畸变</string>
-    <string name="wizard_vr_distortion_text">网格线应一直保持笔直到边缘。调整 K1（主要畸变）直到边缘附近的线变直，K2 用于微调最外侧边缘。</string>
-    <string name="wizard_vr_scale_title">缩放</string>
-    <string name="wizard_vr_scale_text">画面边缘有一个带红色角标的黄色边框。调整缩放，使整个边框恰好位于视野边界处完整可见，没有黑角也没有被裁切。</string>
-    <string name="wizard_vr_check_title">检查</string>
-    <string name="wizard_ana_glasses_title">眼镜类型</string>
-    <string name="wizard_ana_check_title">检查</string>
-    <string name="pref_reset_calibration">重置校准</string>
-    <string name="pref_reset_calibration_desc">恢复 Cardboard VR 和/或红蓝眼镜的应用默认值</string>
     <string name="cancel">取消</string>
     <string name="pref_reset_settings">重置所有设置</string>
     <string name="pref_reset_settings_desc">恢复默认值。历史记录、播放列表、网络文件夹和单个视频的设置将保留</string>
@@ -410,33 +334,6 @@
     <string name="pref_licenses">许可证</string>
     <string name="pref_licenses_desc">应用使用的开源组件</string>
     <string name="link_no_browser">没有可打开链接的应用：%s</string>
-    <string name="reset_calibration_vr">Cardboard VR</string>
-    <string name="reset_calibration_anaglyph">红蓝眼镜</string>
-    <string name="reset_calibration_all">全部</string>
-    <string name="reset_calibration_done">校准已重置</string>
-    <string name="filter_calibrated">已校准</string>
-    <string name="filter_red">红色</string>
-    <string name="filter_cyan">青色</string>
-    <string name="filter_yellow">黄色</string>
-    <string name="filter_blue">蓝色</string>
-    <string name="filter_green">绿色</string>
-    <string name="filter_magenta">品红色</string>
-    <string name="wizard_filter_left">%1$s滤光片在左</string>
-    <string name="wizard_filter_right">%1$s滤光片在右</string>
-    <string name="wizard_glasses_label">%1$s：%2$s</string>
-    <string name="wizard_view">查看</string>
-    <string name="wizard_controls_view">“查看”隐藏说明以观看画面，OK 或返回键恢复说明。</string>
-    <string name="wizard_controls_touch_view">触摸：点击屏幕重新显示说明</string>
-    <string name="wizard_ana_glasses_text">选择眼镜类型以及滤光片的位置，例如 Red - Cyan、红色滤光片在左。滤光片只让自身颜色的光通过：红色滤光片后的眼睛看到以红色编码的画面。画面中：网格在屏幕后方，方块位于屏幕平面，一排圆形从屏幕后方（左）延伸到屏幕前方（右）。</string>
-    <string name="wizard_ana_rb_note">Red - Blue 眼镜只能显示黑白画面。请检查滤光片颜色：蓝色容易与青色（Red - Cyan）或品红色（Green - Magenta）混淆，后两者支持彩色滤镜。</string>
-    <string name="wizard_ana_check_text">用双眼观看。圆形应从屏幕后方（左）延伸到屏幕前方（右），方块位于屏幕平面。如果深度相反，说明滤光片左右弄反了：在调整模式下用 ◀ ▶ 交换。“保存”将为这副眼镜添加“已校准”滤镜并设为默认。</string>
-    <string name="wizard_vr_check_text">按“查看”并透过头显观看：圆形应从屏幕后方（左）延伸到屏幕前方（右），方块位于屏幕平面，没有重影。如有问题，请返回前面的步骤。“保存”将保存校准。</string>
-    <string name="wizard_ana_ghost_title">重影</string>
-    <string name="wizard_ana_ghost_left_title">左眼：“%1$s”滤光片</string>
-    <string name="wizard_ana_ghost_right_title">右眼：“%1$s”滤光片</string>
-    <string name="wizard_ana_ghost_left_text">闭上右眼，用左眼透过“%1$s”滤光片观看。字母 L 清晰可见，而 R 的位置可能有一个比灰色背景更暗或更亮的影子。调整重影抑制（◀ ▶）：影子比背景暗就增大，比背景亮就减小。找到使字母 R 最不明显的值（理想情况下完全看不见）。</string>
-    <string name="wizard_ana_ghost_right_text">闭上左眼，用右眼透过“%1$s”滤光片观看。字母 R 清晰可见，而 L 的位置可能有一个比灰色背景更暗或更亮的影子。调整重影抑制（◀ ▶）：影子比背景暗就增大，比背景亮就减小。找到使字母 L 最不明显的值（理想情况下完全看不见）。</string>
-    <string name="wizard_param_ghost">重影抑制</string>
     <string name="files_title">文件</string>
     <string name="files_internal_storage">内部存储</string>
     <string name="files_empty">这里没有视频</string>

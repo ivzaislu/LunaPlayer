@@ -1,13 +1,13 @@
 <div align="center">
-  <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp" width="128" height="128" alt="DDD Player Logo"/>
-  <h1>DDD Video Player</h1>
+  <img src="app/src/main/res/drawable-nodpi/luna_logo.webp" width="128" height="128" alt="Luna Player Logo"/>
+  <h1>Luna Player</h1>
 
   <p>
     <a href="LICENSE">
       <img src="https://img.shields.io/badge/License-GPLv3-blue.svg?style=flat-square" alt="License GPL v3"/>
     </a>
-    <a href="https://github.com/usmanec/dddplayer/actions/workflows/android-build.yml">
-      <img src="https://github.com/usmanec/dddplayer/actions/workflows/android-build.yml/badge.svg" alt="Android Build"/>
+    <a href="https://github.com/ivzaislu/dddplayer/actions/workflows/android-build.yml">
+      <img src="https://github.com/ivzaislu/dddplayer/actions/workflows/android-build.yml/badge.svg" alt="Android Build"/>
     </a>
     <a href="README_RU.md">
       <img src="https://img.shields.io/badge/Lang-Русский-red.svg?style=flat-square" alt="Читать на русском"/>
@@ -15,7 +15,7 @@
   </p>
 
   <p>
-    <b>Advanced 3D & HDR Video Player for Android TV and Mobile</b>
+    <b>HDR Video Player for Android TV and Mobile</b>
     <br>
     <i>Supports Android 6.0 (API 23) and above.</i>
   </p>
@@ -23,26 +23,13 @@
 
 ---
 
-**DDD Video Player** is an advanced video player for Android (TV and Mobile) that allows you to watch not only standard 2D videos but also stereoscopic video pairs, creating an immersive 3D effect.
-
-To experience the 3D effect, you will need **anaglyph glasses** (e.g., Red-Cyan) or **Cardboard VR-compatible equipment**.
+**Luna Player** is an Android TV and mobile video player forked from DDD Video Player. Its priorities are 2D/HDR playback and LAMPA compatibility through the Just+ API (in development).
 
 ### Key Features
 
-*   **Stereo Formats Support**:
-    *   Side-by-Side: SBS and anamorphic HSBS (Half SBS)
-    *   Over-Under: OU and anamorphic HOU (Half OU)
-    *   Interlaced
-    *   3D(z)Tiled (720p in 1080p)
-    *   Auto-detection from container metadata and file name markers (`sbs`, `ou`, `tb`, ...).
-*   **Output Modes**:
-    *   **Anaglyph**: High-quality Dubois algorithm with customizable color matrices (Red-Cyan, Green-Magenta, Yellow-Blue, Red-Blue).
-    *   **VR / Cardboard**: Lens distortion correction for VR headsets, profile import from Cardboard QR codes.
-    *   **Mono**: Watch 3D content in 2D (Left or Right eye only).
-*   **Rendering**: OpenGL ES 3.0 shaders with linear-light anaglyph blending and automatic fallback to OpenGL ES 2.0 (can be forced in settings).
-*   **HDR Support**: Direct rendering via SurfaceView for native HDR / Dolby Vision playback on supported displays (when in 2D mode). Optional Dolby Vision → HEVC compatibility mode and an option to ignore HDR10+ dynamic metadata (play as HDR10).
+*   **HDR Support**: Direct rendering via SurfaceView for native HDR / Dolby Vision playback on supported displays. Optional Dolby Vision → HEVC compatibility mode and an option to ignore HDR10+ dynamic metadata (play as HDR10).
 *   **Audio**: AC3/DTS 5.1 passthrough to receivers via HDMI/Optical, built-in FFmpeg audio decoders, stereo downmix with an adjustable mixer, loudness boost, skip silence.
-*   **Advanced Subtitles**: Correctly renders subtitles in 3D modes; external subtitles via Intent, from files next to a local video (`movie.srt`, `movie.en.srt`) or loaded from a file in the subtitles menu; customizable style (font, size, colors, background, outline, position) with live preview.
+*   **Advanced Subtitles**: External subtitles via Intent, from files next to a local video (`movie.srt`, `movie.en.srt`) or loaded from a file in the subtitles menu; customizable style (font, size, colors, background, outline, position) with live preview.
 *   **Playlists & IPTV**:
     *   Playlists passed by other apps (see Intent API) with posters and subtitles.
     *   M3U / M3U8 playlists with groups (`group-title`, `#EXTGRP`), logos and per-channel HTTP headers (`#EXTVLCOPT`, `#EXTHTTP`). HLS streams are detected and played without a second request.
@@ -56,34 +43,24 @@ To experience the 3D effect, you will need **anaglyph glasses** (e.g., Red-Cyan)
     *   Forced aspect ratio (4:3, 16:9, 1.85, 2.35, 2.39), fit / crop / stretch / custom zoom modes.
     *   Playback speed, audio and subtitle track selection with preferred languages.
 *   **TV-friendly UI**: remote-control navigation, configurable OK/Up buttons, on-screen clock, exit confirmation, pause dimming for OLED screens; touch gestures on phones (seek, volume, brightness, playlist swipe, pinch to zoom and move the picture).
-*   **Customization**:
-    *   Adjustable 3D depth (parallax).
-    *   Swap Left/Right eyes.
-    *   Custom anaglyph color tuning (Hue, Leakage).
-    *   VR lens distortion parameters (K1, K2, Scale).
-*   **Calibration wizards** for Cardboard VR (screen separation, lens distortion, scale) and anaglyph glasses (lens colors and order, ghosting, hue) with generated test images; reset to defaults at any time.
-*   **Built-in updates** from GitHub Releases.
 *   **Languages**: English, Russian, Ukrainian, Belarusian, Chinese (Simplified).
 
 ### Screenshots
 
-| Anaglyph |                 Cardboard VR                  |             Player UI             |
-|:---:|:---------------------------------------------:|:---------------------------------:|
-| ![Anaglyph](screenshots/anaglyph.png) | ![Cardboard VR](screenshots/cardboard-vr.png) | ![Player](screenshots/player.png) |
+![Player](screenshots/player.png)
 
-### Last release links:
-- [Release page](https://github.com/usmanec/dddplayer/releases/latest)
-- [Direct apk download link](https://github.com/usmanec/dddplayer/releases/latest/download/app-release.apk)
+### Releases
+Luna Player's own release channel is not configured yet. Upstream project: [DDD Video Player](https://github.com/usmanec/dddplayer).
 
 ### Intent API (Integration)
 
-You can launch DDD Player from external applications using `Intent.ACTION_VIEW`.
+You can launch Luna Player from external applications using `Intent.ACTION_VIEW`.
 
 #### Basic Launch (Single Video)
 ```kotlin
 val intent = Intent(Intent.ACTION_VIEW)
 intent.setDataAndType(Uri.parse("https://example.com/video.mp4"), "video/*")
-intent.setPackage("top.rootu.dddplayer") // optional: skip the app chooser
+intent.setPackage("com.justplus.player.luna") // optional: skip the app chooser
 intent.putExtra("title", "Big Buck Bunny")
 intent.putExtra("thumbnail", "https://example.com/poster.jpg")
 intent.putExtra("position", 60_000L) // start at 1:00
@@ -180,7 +157,7 @@ When started with `startActivityForResult` and `return_result = true`, the playe
 *   **Language**: Kotlin
 *   **Player Core**: Media3 (ExoPlayer) 1.9 with HLS, DASH, SmoothStreaming and RTSP; FFmpeg audio and AV1 decoder extensions
 *   **Networking**: OkHttp
-*   **Rendering**: OpenGL ES 3.0 / 2.0 (custom shaders for 3D/Anaglyph/VR), SurfaceView for 2D/HDR
+*   **Rendering**: direct SurfaceView output for 2D/HDR.
 *   **UI**: Android Views, ConstraintLayout, Leanback
 *   **Image Loading**: Coil
 *   **Database**: Room
@@ -192,8 +169,8 @@ When started with `startActivityForResult` and `return_result = true`, the playe
 *   Unit tests: `./gradlew testDebugUnitTest` (JUnit + Robolectric).
 *   Debug build: `./gradlew assembleDebug`. The APK is written to `app/build/outputs/apk/debug/`.
 *   The version is taken from git (`versionCode` = commit count, `versionName` = `git describe --tags`), so clone with full history.
-*   Every push and pull request to `main` is built by [GitHub Actions](https://github.com/usmanec/dddplayer/actions/workflows/android-build.yml); the debug APK is attached to the run as an artifact.
-*   Releases are published by the [Release workflow](.github/workflows/release.yml) when a `vX.Y.Z` tag is pushed: it builds a signed `app-release.apk` and attaches it to a GitHub Release (used by the in-app updater). Signing reads `KEYSTORE_FILE` (relative to `app/`), `KEYSTORE_PASSWORD`, `RELEASE_SIGN_KEY_ALIAS` and `RELEASE_SIGN_KEY_PASSWORD` from the environment; without them the release build is unsigned.
+*   GitHub Actions runs unit tests on pushes to `dev/chatgpt`; debug APKs are built only on manual workflow dispatch.
+*   The release workflow is retained; Luna Player's own signed release channel is not configured yet.
 *   The FFmpeg and AV1 decoder AARs and the Dolby Vision conversion AAR (`lib-dovi-release.aar`, module `dovi`, built with `./gradlew -Pdovi=true :dovi:assembleRelease`) in `app/libs` are prebuilt; see [app/libs/README.md](app/libs/README.md) to rebuild them.
 *   Developer documentation: [AGENTS.md](AGENTS.md) and [docs/](docs/README.md) (in Russian).
 
@@ -201,7 +178,7 @@ When started with `startActivityForResult` and `return_result = true`, the playe
 
 We welcome contributions from the community! Don't be shy to improve the code, fix bugs, or suggest new features.
 
-*   **Bug Reports**: Found an issue? Please open a [GitHub Issue](https://github.com/usmanec/dddplayer/issues).
+*   **Bug Reports**: Found an issue? Please open a [GitHub Issue](https://github.com/ivzaislu/dddplayer/issues).
 *   **Pull Requests**: Want to fix a bug or add a feature? Fork the repository, make your changes, and submit a Pull Request. We appreciate all improvements!
 *   **Ideas**: Have a suggestion? Let's discuss it in the Issues section.
 

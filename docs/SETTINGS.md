@@ -5,7 +5,7 @@
 | Хранилище | Что | Код |
 |:---|:---|:---|
 | SharedPreferences `global_prefs` | Глобальные настройки приложения | `data/SettingsRepository` |
-| Room `ddd_player_db`, таблица `video_settings` | Настройки конкретного видео по URI: стерео-режим, вывод, анаглиф, swap, глубина, позиция, длительность, ID аудио- и субтитровой дорожек | `data/VideoSettings`, `data/AppDatabase` |
+| Room `ddd_player_db`, таблица `video_settings` | Позиция, длительность, ID аудио- и субтитровой дорожек по URI | `data/VideoSettings`, `data/AppDatabase` |
 
 Записи Room старше 30 дней удаляются при загрузке плейлиста (`cleanupOldSettings`).
 
@@ -37,7 +37,6 @@
 | `clock_transparency` | `CLOCK_OFF` (-1) | -1 выкл, 0..80 % прозрачности. Мигрирует из старого `show_clock` |
 | `buffer_display_mode` | `BUFFER_DISPLAY_OFF` (0) | 0 выкл, 1 в панели, 2 рядом с часами (и в инфопанели) |
 | `target_buffer_mb` | `BUFFER_SIZE_AUTO` (-1) | Буфер сетевого видео в МБ, варианты ограничены кучей |
-| `render_api_mode` | `RENDER_API_AUTO` (0) | 0 авто (ES 3.0 если есть), 1 принудительно GLES 2.0 |
 | `pause_dim_level` | 60 | Затемнение на паузе, % |
 | `global_resize_mode`, `video_zoom_scale`, `remember_zoom` | 0 (FIT), 115, false | Масштаб |
 | `video_decoder_priority` | как `decoder_priority`, если его меняли, иначе `EXTENSION_RENDERER_MODE_ON` (HW+) | Приоритет встроенного AV1 (dav1d) перед декодерами устройства, раздел «Видео» |
@@ -56,17 +55,12 @@
 | `subtitle_auto_mode` | `SUB_AUTO_DEFAULT` (0) | Автовключение субтитров при загрузке видео: 0 как решит плеер, 1 выкл, 2 только форсированные (сначала на языке звука), 3 полные (на `pref_sub_lang`, иначе с флагом default, иначе первые). Субтитры, сохраненные для видео, и ручной выбор важнее (`TrackLogic.autoSubtitleIndex`) |
 | `frame_rate_matching`, `afr_*` | false, ... | AFR |
 | `app_language` | `system` | Язык интерфейса |
-| `def_output_mode`, `def_anaglyph_type` | ANAGLYPH, RC_DUBOIS | Вывод по умолчанию для нового стерео-видео (настройка «3D режим по умолчанию»; обновляется и при сохранении настроек видео в OSD) |
-| `stereo_auto_detect` | true | Автоопределение стереопары. false — режим «Не обрабатывать»: кадр выводится как есть, стерео включают вручную в OSD |
-| `pref_filter_<GROUP>` | — | Последний фильтр в группе очков |
-| `calib_<group>_set/leak_a/leak_b`, `anaglyph_lens_swap`, `calibration_version` | — | Калибровка анаглиф-очков из визарда (фильтр «Калибровка» группы), порядок линз, версия для перечитывания в плеере |
-| `vr_k1`, `vr_k2`, `vr_scale`, `global_screen_separation_pct` | 0.34, 0.10, 1.2, 0 | Параметры VR |
 
 Полный список смотрите в `SettingsRepository.kt`.
 
 «Приложение → Сбросить все настройки» (`resetAllSettings`) очищает `global_prefs`, кроме данных пользователя
 (`USER_DATA_KEYS`: история, плейлисты, SMB-серверы, последний канал, кэш проверки обновлений). Настройки отдельных
-видео в Room не трогаются, счетчик калибровки увеличивается. Подтверждение — `ChoiceDialog` с фокусом на «Отмена»;
+видео в Room не трогаются. Подтверждение — `ChoiceDialog` с фокусом на «Отмена»;
 после сброса экран настроек открывается заново (и сбрасывается язык, если он был выбран вручную).
 Новый ключ с пользовательскими данными (не настройкой) добавляйте в `USER_DATA_KEYS`.
 
@@ -74,7 +68,7 @@
 
 `GlobalSettingsActivity`: слева список категорий (`categories`, пункты `item_settings_category`), справа
 прокручиваемые настройки выбранной категории (контейнеры `section_*`, видим только один).
-Категории по порядку: Воспроизведение (`section_playback`), Интерфейс (`section_ui`), Видео, Звук, Субтитры, 3D,
+Категории по порядку: Воспроизведение (`section_playback`), Интерфейс (`section_ui`), Видео, Звук, Субтитры,
 Управление (`section_control`), Приложение (`section_app`). У каждой своя иконка `ic_settings_*`.
 
 Управление с пульта: фокус на категории сразу показывает ее настройки; Вправо — в настройки (на последний
@@ -92,10 +86,8 @@
 ## OSD-настройки плеера
 
 Панель сверху (кнопка «Вверх» в режиме OSD или пункт меню) показывает настройки текущего видео
-(`SettingType`): тип стереопары, вывод, очки, API рендера, фильтр, параметры Custom, swap, глубина,
-разнос экранов, VR-дисторсия и зум, дорожки. Список доступных пунктов зависит от режима
-(`updateAvailableSettings`). Влево/Вправо меняют значение (`changeSettingValue`), OK сохраняет
-в Room (`saveCurrentSettings`), «Назад» откатывает изменения (`restoreSettings`).
+(`SettingType`): аудиодорожки и субтитры. Список доступных пунктов вычисляет `updateAvailableSettings`.
+Влево/Вправо меняют дорожку, OK сохраняет текущие настройки (`saveCurrentSettings`), Назад закрывает панель.
 
 ## Как добавить глобальную настройку
 
@@ -104,7 +96,7 @@
 2. Если старый ключ поменял смысл, напишите миграцию (пример — `getClockTransparency`).
 3. `GlobalSettingsViewModel`: добавьте `MutableLiveData` с начальным значением из репозитория и метод изменения.
 4. `activity_global_settings.xml`: добавьте пункт в контейнер нужной категории (`section_playback`, `section_ui`,
-   `section_video`, `section_audio`, `section_subtitles`, `section_3d`, `section_control`, `section_app`) по образцу
+    `section_video`, `section_audio`, `section_subtitles`, `section_control`, `section_app`) по образцу
    соседних. Пункты фокусируемые: навигация идет с пульта. Новая категория — это новый контейнер `section_*`
    плюс запись в `GlobalSettingsActivity.categories`.
 5. `GlobalSettingsActivity`: `lateinit` поля, `bindViews`, обработчик в `setupListeners` и подписка

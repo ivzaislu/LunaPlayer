@@ -5,11 +5,9 @@
 
 ## Что это за проект
 
-DDD Video Player (`top.rootu.dddplayer`) — видеоплеер для Android TV и телефонов (minSdk 23, targetSdk 34,
-compileSdk 36). Умеет обычное 2D/HDR видео и стереопары (SBS/HSBS, OU/HOU, Interlaced, 3D(z)Tiled).
-Стерео выводится в анаглиф (матрицы Дюбуа), Cardboard VR или моно (один глаз).
-Кроме того, плеер открывает плейлисты из Intent и M3U/IPTV (группы, эфирный режим, переключение каналов),
-а еще поддерживает PiP, AFR (подстройку частоты экрана), микшер даунмикса и встроенное обновление с GitHub Releases.
+Luna Player (`com.justplus.player.luna`) — видеоплеер для Android TV и телефонов (minSdk 23, targetSdk 34,
+compileSdk 36), форк DDD Video Player. Приоритет — 2D/HDR и совместимость с LAMPA через Just+ Playlist API.
+3D/VR удалены. Поддерживаются Intent, M3U/IPTV, PiP, AFR и микшер аудиодаунмикса. Namespace пока `top.rootu.dddplayer`.
 
 Модуль один — `:app`. Kotlin, Android Views (без Compose UI), MVVM на LiveData и корутинах.
 Плеер построен на Media3/ExoPlayer 1.9.0, сеть идет через OkHttp 5. Настройки видео хранятся в Room,
@@ -27,12 +25,11 @@ compileSdk 36). Умеет обычное 2D/HDR видео и стереопа�
 - Нужен JDK 17 и Android SDK (compileSdk 36). Версия приложения берется из git:
   `versionCode = git rev-list --count HEAD`, `versionName = git describe --tags --dirty`.
   Поэтому нужна полная история (`fetch-depth: 0`), а в shallow-клоне версия будет неправильной.
-- CI: `.github/workflows/android-build.yml` на push/PR в `main` запускает юнит-тесты и собирает `assembleDebug`,
-  APK выкладывается как артефакт `dddplayer-debug-apk` (при падении тестов - отчеты `unit-test-reports`).
+- CI: `.github/workflows/android-build.yml` на push в `dev/chatgpt` и `main`, PR в `main` запускает юнит-тесты.
+  Debug APK собирается только при ручном запуске workflow; отчеты тестов сохраняются при ошибках.
 - Релиз: `.github/workflows/release.yml` запускается на тег `vX.Y.Z` (`git tag v1.2.5 && git push origin v1.2.5`).
   Он собирает `assembleRelease`, подписывает APK ключом из приватного репозитория (секреты `KEYSTORE_*`,
-  `RELEASE_SIGN_*`) и публикует GitHub Release с `app-release.apk`. Встроенное обновление
-  (`UpdateManager`) берет последний не-draft и не-prerelease релиз и первый `.apk` в нем.
+   `RELEASE_SIGN_*`) и публикует GitHub Release с `app-release.apk`. Канал встроенного обновления Luna пока отключен.
   Подпись настраивается в `app/build.gradle.kts` из переменных окружения, без них релиз собирается неподписанным.
 - **Тесты:** `app/src/test` — JVM юнит-тесты. Чистая логика тестируется на JUnit, код с Android API
   (`Uri`, `SharedPreferences`, `org.json`, `SystemClock`) — под `RobolectricTestRunner`
@@ -50,25 +47,24 @@ compileSdk 36). Умеет обычное 2D/HDR видео и стереопа�
 app/src/main/java/top/rootu/dddplayer/
 ├── App.kt                      Application: CrashHandler, локаль
 ├── data/                       SettingsRepository (SharedPreferences + Room), VideoSettings, AppDatabase
-├── model/                      MediaItem, SubtitleItem, StereoInputType/OutputMode, ResizeMode,
+├── model/                      MediaItem, SubtitleItem, ResizeMode,
 │                               AspectRatioMode, PlaybackSpeed, MenuItem
 ├── player/                     PlayerManager (ExoPlayer, OkHttp, источники, M3U-проба),
 │                               NetworkBufferLoadControl, PrefetchingDataSource, ParsingDataSource
-├── logic/                      Чистая логика: M3uParser, TrackLogic, AnaglyphLogic, AudioMixerLogic,
-│                               Matroska/Mp4/UnifiedMetadataReader, SettingsMutator, StereoFormatLogic, DeviceInfoLogic,
+├── logic/                      Чистая логика: M3uParser, TrackLogic, AudioMixerLogic,
+│                               Matroska/Mp4/UnifiedMetadataReader, SettingsMutator, DeviceInfoLogic,
 │                               UpdateManager
-├── renderer/                   StereoGLSurfaceView, StereoRenderer, ShaderSource (GLSL ES 2.0/3.0)
-├── viewmodel/                  PlayerViewModel (центр всего), AnaglyphDelegate, SettingsViewModel,
+├── viewmodel/                  PlayerViewModel (центр всего), SettingsViewModel,
 │                               GlobalSettingsViewModel, UpdateViewModel
 ├── ui/                         PlayerActivity (Intent, PiP, результат), PlayerFragment (экран плеера),
 │                               GlobalSettingsActivity, FileBrowserActivity (файлы), DeviceInfoActivity (диагностика),
-│                               VrConfigActivity, CrashActivity
+│                               CrashActivity
 │   ├── controller/             PlayerUiController (вьюхи), PlayerInputHandler (пульт),
 │   │                           PlayerTouchHandler (жесты), PlayerTimerController (таймеры, часы)
 │   ├── adapter/                RecyclerView адаптеры меню/плейлиста
 │   └── wiget/                  OutlineTextView (часы с обводкой), CenterLayoutManager
-└── utils/                      IntentUtils (разбор Intent), MediaFormatHelper, StereoTypeDetector,
-                                DuboisMath, CardboardParamsParser, CrashHandler, LocaleUtils, DeviceInfoCollector, afr/*
+└── utils/                      IntentUtils (разбор Intent), MediaFormatHelper, CrashHandler,
+                                LocaleUtils, DeviceInfoCollector, afr/*
 ```
 
 Самые большие файлы: `PlayerViewModel.kt`, `PlayerFragment.kt`, `PlayerUiController.kt`,
@@ -82,13 +78,11 @@ app/src/main/java/top/rootu/dddplayer/
 2. **Загрузка:** `loadMedia` проверяет одиночную ссылку `.m3u`/`.m3u8` через `PlayerManager.expandM3u`.
    Ссылка скачивается один раз, HLS (`#EXT-X-`) отдается плееру из `PrefetchStore`.
    Затем `loadPlaylist` (VM) передает список в `PlayerManager.loadPlaylist`, а тот собирает `MediaSource`.
-3. **Вывод:** 2D идет напрямую в `SurfaceView` (нужно для HDR). Стерео идет через `StereoGLSurfaceView` → `StereoRenderer`
-   (`SurfaceTexture`/`samplerExternalOES`, шейдеры ES 3.0 с откатом на ES 2.0).
-   Переключением поверхностей занимается `PlayerUiController.setSurfaceMode`.
+3. **Вывод:** видео идет напрямую в `SurfaceView` внутри `AspectRatioFrameLayout` (HDR и туннелирование).
 4. **Состояние UI:** `PlayerViewModel` отдает LiveData, `PlayerFragment.observeViewModel` их рисует.
    Одноразовые события оборачиваются в `Event<T>` или сбрасываются в null.
 5. **Настройки:** глобальные лежат в `SettingsRepository` (SharedPreferences), а для каждого видео —
-   в Room `VideoSettings` по URI (стерео-режим, глубина, позиция, дорожки).
+   в Room `VideoSettings` по URI (позиция, длительность, дорожки).
    При смене «жестких» настроек (`getHardSettingsSignature`) плеер пересоздается, остальные применяются на лету.
 
 Подробно: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/PLAYBACK.md](docs/PLAYBACK.md),
@@ -136,13 +130,7 @@ app/src/main/java/top/rootu/dddplayer/
   Иначе после переоткрытия будут вызываться устаревшие ссылки (такая ошибка уже была в плейлисте).
 - **`isRecoveringFromError`:** при перезагрузке после IO-ошибки `onMediaItemTransition` приходит для того же видео.
   В этот момент нельзя сбрасывать счетчик повторов и настройки видео.
-- **GL поток.** Методы `StereoRenderer` вызываются из UI. Uniform-ы применяются в `onDrawFrame`,
-  а смена программы делается флагом `shouldReloadShaders`. Не вызывайте GLES вне GL потока.
-- **ES 3.0:** контекст создается как ES 3, если устройство это поддерживает. Если шейдеры ES 3.0 не собрались
-  или нет `GL_OES_EGL_image_external_essl3`, рендер откатывается на ES 2.0 и сообщает
-  `onEs3ShadersUnavailable`. Правки шейдеров вносите **в обе версии** в `ShaderSource.kt`.
-  Режим «GLES 2.0» создает контекст ES 2.0 целиком, это обход проблемных драйверов. Шейдеры ES 3.0 → 2.0
-  переключаются на лету, а обратно (из контекста ES 2.0) — только после перезапуска экрана плеера.
+- **Вывод видео.** Единственная поверхность воспроизведения — `SurfaceView`. Не добавляйте промежуточный GL-путь: это может нарушить HDR и туннелирование.
 - **Интент-ключи** читает только `IntentUtils`. Если меняете их, обновите README.md, README_RU.md и docs/INTENT_API.md.
 
 ## Git и PR

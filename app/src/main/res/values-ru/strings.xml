@@ -18,53 +18,14 @@
     <!-- ==================================================== -->
     <!-- Форматирование -->
     <string name="time_ends_at">Конец в %s</string>
-    <string name="top_panel_help_text">▲▼ выбор • OK сохр • BACK отмена</string>
+    <string name="top_panel_help_text">▲▼ выбор • OK сохранить • НАЗАД закрыть</string>
 
     <!-- Режимы 3D -->
-    <string name="stereo_mode_mono">Обычное 2D</string>
-    <string name="stereo_mode_sbs">Горизонтальная стереопара (SBS, HSBS)</string>
-    <string name="stereo_mode_ou">Вертикальная стереопара (OU, HOU)</string>
-    <string name="stereo_mode_interlaced">Чересстрочная стереопара (Interlaced)</string>
-    <string name="stereo_mode_tiled">3D(z)Tiled (720p в 1080p)</string>
-    <string name="output_mode_anaglyph">Анаглиф (Очки)</string>
-    <string name="output_mode_left">Только левый</string>
-    <string name="output_mode_right">Только правый</string>
-    <string name="output_mode_vr">Cardboard VR</string>
-    <string name="pref_default_3d_mode">3D режим по умолчанию</string>
-    <string name="pref_default_3d_mode_desc">Для стерео-видео без сохраненных настроек. «Не обрабатывать» — кадр как есть, без автоопределения стереопары</string>
-    <string name="default_3d_none">Не обрабатывать</string>
-    <string name="default_3d_left">2D (левый глаз)</string>
-    <string name="default_3d_right">2D (правый глаз)</string>
-    <string name="glasses_rc">Red - Cyan</string>
-    <string name="glasses_yb">Yellow - Blue</string>
-    <string name="glasses_gm">Green - Magenta</string>
-    <string name="glasses_rb">Red - Blue (Ч/Б)</string>
-
     <!-- Заголовки настроек OSD -->
-    <string name="setting_video_type">Тип видео</string>
-    <string name="setting_output_format">Режим просмотра</string>
-    <string name="setting_glasses_type">Тип очков</string>
-    <string name="setting_filter">Алгоритм</string>
-    <string name="setting_swap_eyes">Поменять глаза</string>
-    <string name="setting_depth">Параллакс</string>
-    <string name="setting_screen_separation">Разделение (IPD)</string>
-    <string name="setting_vr_distortion">Искажение (K1)</string>
-    <string name="setting_vr_zoom">Масштаб VR</string>
     <string name="setting_audio_track">Аудиодорожка</string>
     <string name="setting_subtitles">Субтитры</string>
-    <string name="setting_hue_l">Оттенок (Левый)</string>
-    <string name="setting_hue_r">Оттенок (Правый)</string>
-    <string name="setting_leak_l">Утечка (Левый)</string>
-    <string name="setting_leak_r">Утечка (Правый)</string>
-    <string name="setting_space">Пространство</string>
-    <string name="setting_render_api">Рендер</string>
-    <string name="msg_render_api_restart">OpenGL ES 3.0 будет использован после повторного открытия плеера</string>
-
     <!-- Значения настроек OSD -->
     <string name="val_custom">Пользов.</string>
-    <string name="val_swap_rl">П - Л</string>
-    <string name="val_swap_lr">Л - П</string>
-
     <!-- Управление воспроизведением -->
     <string name="playback_speed">Скорость</string>
     <string name="playback_speed_custom">Своя скорость</string>
@@ -94,7 +55,7 @@
     <string name="menu_audio_title">Аудиодорожка (%d)</string>
     <string name="menu_subtitle_title">Субтитры (%d)</string>
     <string name="menu_quick_settings_title">Панель настройки</string>
-    <string name="menu_quick_settings_desc">3D, параллакс, очки…</string>
+    <string name="menu_quick_settings_desc">Аудиодорожки и субтитры</string>
     <string name="menu_global_settings_title">Глобальные настройки</string>
     <string name="menu_global_settings_desc">Декодер, язык, интерфейс…</string>
     <string name="playlist">Плейлист</string>
@@ -112,7 +73,6 @@
     <string name="pip_action_play">Воспроизвести</string>
     <string name="pip_action_pause">Пауза</string>
     <string name="msg_playlist_empty">Плейлист пуст</string>
-    <string name="msg_auto_detect">Автоопределение: %s</string>
     <string name="press_back_exit">Нажмите НАЗАД для выхода</string>
     <string name="pref_confirm_exit">Подтверждать выход</string>
     <string name="pref_confirm_exit_desc">Закрывать плеер повторным нажатием НАЗАД</string>
@@ -187,11 +147,6 @@
     <string name="sub_auto_off">Нет</string>
     <string name="sub_auto_forced">Только форсированные</string>
     <string name="sub_auto_full">Полные</string>
-    <string name="pref_calibration_3d">Калибровка 3D</string>
-    <string name="pref_cardboard_vr">Настройка Cardboard VR</string>
-    <string name="pref_cardboard_vr_desc">Мастер настройки линз, масштаба и IPD</string>
-    <string name="pref_anaglyph">Настройка Анаглифа</string>
-    <string name="pref_anaglyph_desc">Определение типа очков и цветокоррекция</string>
     <string name="pref_sec_app">Приложение</string>
     <string name="pref_language_system">Язык системы</string>
     <string name="pref_up_action">Действие кнопки \'Вверх\'</string>
@@ -316,9 +271,6 @@
     <!-- ==================================================== -->
     <!-- VR Config Activity                                   -->
     <!-- ==================================================== -->
-    <string name="vr_config_title">Настройка VR</string>
-    <string name="vr_config_success">Профиль Cardboard успешно применен!\n\nK1: %1$.3f\nK2: %2$.3f</string>
-    <string name="vr_config_error">Ошибка чтения профиля Cardboard.</string>
     <string name="pref_app_language_desc">Изменить язык приложения. Изменение требует перезапуск приложения.</string>
 
     <string name="pref_remember_audio">Запоминать аудиодорожку</string>
@@ -349,7 +301,6 @@
     <string name="settings_cat_audio">Звук</string>
     <string name="settings_cat_subtitles">Субтитры</string>
     <string name="settings_cat_control">Управление</string>
-    <string name="settings_cat_3d">3D и VR</string>
     <string name="pref_subtitle_style">Стиль субтитров</string>
     <string name="pref_subtitle_style_desc">Шрифт, размер, цвета, фон и обводка с предпросмотром</string>
     <string name="sub_opt_font">Шрифт</string>
@@ -388,33 +339,6 @@
     <string name="sub_edge_depressed">Вдавленный</string>
     <string name="sub_embedded_on">Применять</string>
     <string name="sub_embedded_off">Игнорировать</string>
-    <string name="wizard_adjust">Настроить</string>
-    <string name="wizard_back">Назад</string>
-    <string name="wizard_cancel">Отмена</string>
-    <string name="wizard_next">Далее</string>
-    <string name="wizard_save">Сохранить</string>
-    <string name="wizard_step">Шаг %1$d из %2$d</string>
-    <string name="wizard_saved">Калибровка сохранена</string>
-    <string name="wizard_controls_adjust">«Настроить» или OK — скрыть инструкцию. Затем ◀ ▶ меняют значение, OK или Назад — снова инструкция.</string>
-    <string name="wizard_controls_params">▲ ▼ — выбрать параметр</string>
-    <string name="wizard_controls_touch">Касание: слева/справа — изменить значение, в центре — инструкция, свайп вверх/вниз — другой параметр</string>
-    <string name="wizard_controls_simple">«Далее» — следующий шаг, «Назад» — предыдущий</string>
-    <string name="wizard_param_separation">Разнос экранов</string>
-    <string name="wizard_param_scale">Масштаб</string>
-    <string name="wizard_param_glasses">Очки</string>
-    <string name="wizard_vr_intro_title">Калибровка Cardboard VR</string>
-    <string name="wizard_vr_intro_text">Вставьте телефон в гарнитуру и наденьте ее. Управление — с пульта, геймпада или касанием экрана. На каждом шаге сначала прочитайте инструкцию, затем нажмите «Настроить» и подберите значение, глядя в гарнитуру.</string>
-    <string name="wizard_vr_ipd_title">Разнос экранов</string>
-    <string name="wizard_vr_ipd_text">Каждый глаз видит перекрестие с кольцами. Меняйте разнос, пока два перекрестия не сольются в одно четкое, без двоения.</string>
-    <string name="wizard_vr_distortion_title">Искажение линз</string>
-    <string name="wizard_vr_distortion_text">Линии сетки должны оставаться прямыми до самых краев. Меняйте K1 (основное искажение), пока линии у краев не станут прямыми, K2 — тонкая подстройка дальних краев.</string>
-    <string name="wizard_vr_scale_title">Масштаб</string>
-    <string name="wizard_vr_scale_text">По краю кадра — желтая рамка с красными углами. Подберите масштаб так, чтобы рамка была видна целиком у самой границы поля зрения, без черных углов и без обрезки.</string>
-    <string name="wizard_vr_check_title">Проверка</string>
-    <string name="wizard_ana_glasses_title">Тип очков</string>
-    <string name="wizard_ana_check_title">Проверка</string>
-    <string name="pref_reset_calibration">Сбросить калибровку</string>
-    <string name="pref_reset_calibration_desc">Вернуть значения приложения для Cardboard VR и/или анаглиф-очков</string>
     <string name="cancel">Отмена</string>
     <string name="pref_reset_settings">Сбросить все настройки</string>
     <string name="pref_reset_settings_desc">Вернуть значения по умолчанию. История, плейлисты, сетевые папки и настройки отдельных видео сохранятся</string>
@@ -424,33 +348,6 @@
     <string name="pref_licenses">Лицензии</string>
     <string name="pref_licenses_desc">Открытые компоненты, которые использует приложение</string>
     <string name="link_no_browser">Нет приложения, чтобы открыть ссылку: %s</string>
-    <string name="reset_calibration_vr">Cardboard VR</string>
-    <string name="reset_calibration_anaglyph">Анаглиф-очки</string>
-    <string name="reset_calibration_all">Все</string>
-    <string name="reset_calibration_done">Калибровка сброшена</string>
-    <string name="filter_calibrated">Калибровка</string>
-    <string name="filter_red">красный</string>
-    <string name="filter_cyan">голубой</string>
-    <string name="filter_yellow">жёлтый</string>
-    <string name="filter_blue">синий</string>
-    <string name="filter_green">зелёный</string>
-    <string name="filter_magenta">пурпурный</string>
-    <string name="wizard_filter_left">%1$s фильтр слева</string>
-    <string name="wizard_filter_right">%1$s фильтр справа</string>
-    <string name="wizard_glasses_label">%1$s: %2$s</string>
-    <string name="wizard_view">Просмотр</string>
-    <string name="wizard_controls_view">«Просмотр» — скрыть инструкцию и посмотреть картинку, OK или Назад — вернуть инструкцию.</string>
-    <string name="wizard_controls_touch_view">Касание: нажмите на экран, чтобы вернуть инструкцию</string>
-    <string name="wizard_ana_glasses_text">Выберите тип очков и сторону светофильтров, например Red - Cyan с красным фильтром слева. Светофильтр пропускает свет своего цвета: глаз за красным фильтром видит изображение, закодированное красным. На картинке: сетка за экраном, квадрат на уровне экрана и ряд кругов — от «за экраном» (слева) к «перед экраном» (справа).</string>
-    <string name="wizard_ana_rb_note">С очками Red - Blue доступно только черно-белое изображение. Проверьте цвет фильтра: синий легко спутать с голубым (Red - Cyan) или пурпурным — магента (Green - Magenta), для них есть цветные фильтры.</string>
-    <string name="wizard_ana_check_text">Смотрите обоими глазами. Круги должны идти от «за экраном» (слева) к «перед экраном» (справа), квадрат — на уровне экрана. Если глубина обратная, перепутаны стороны фильтров: поменяйте их (◀ ▶ в режиме настройки). «Сохранить» — добавить для этих очков фильтр «Калибровка» и выбрать его по умолчанию.</string>
-    <string name="wizard_vr_check_text">Нажмите «Просмотр» и посмотрите в гарнитуру: круги должны идти от «за экраном» (слева) к «перед экраном» (справа), квадрат — на уровне экрана, ничего не двоится. Если что-то не так, вернитесь к предыдущим шагам. «Сохранить» — сохранить калибровку.</string>
-    <string name="wizard_ana_ghost_title">Двоение</string>
-    <string name="wizard_ana_ghost_left_title">Левый глаз: светофильтр «%1$s»</string>
-    <string name="wizard_ana_ghost_right_title">Правый глаз: светофильтр «%1$s»</string>
-    <string name="wizard_ana_ghost_left_text">Закройте правый глаз и смотрите левым — через светофильтр «%1$s». Буква L видна четко, а на месте R может быть тень — темнее или светлее серого фона. Меняйте подавление двоения (◀ ▶): если тень темнее фона — увеличивайте, если светлее — уменьшайте. Найдите значение, при котором буква R заметна меньше всего (в идеале не видна вовсе).</string>
-    <string name="wizard_ana_ghost_right_text">Закройте левый глаз и смотрите правым — через светофильтр «%1$s». Буква R видна четко, а на месте L может быть тень — темнее или светлее серого фона. Меняйте подавление двоения (◀ ▶): если тень темнее фона — увеличивайте, если светлее — уменьшайте. Найдите значение, при котором буква L заметна меньше всего (в идеале не видна вовсе).</string>
-    <string name="wizard_param_ghost">Подавление двоения</string>
     <string name="files_title">Файлы</string>
     <string name="files_internal_storage">Внутренняя память</string>
     <string name="files_empty">Здесь нет видео</string>
