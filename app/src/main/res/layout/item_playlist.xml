@@ -4,7 +4,8 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/bg_playlist_item"
+    android:background="@drawable/bg_luna_side_item"
+    android:layout_marginBottom="6dp"
     android:paddingHorizontal="16dp"
     android:paddingVertical="8dp"
     android:focusable="true"
@@ -15,7 +16,8 @@
         android:id="@+id/item_poster_card"
         android:layout_width="112dp"
         android:layout_height="63dp"
-        app:cardCornerRadius="4dp"
+        app:cardCornerRadius="8dp"
+        app:cardElevation="0dp"
         app:cardBackgroundColor="@color/bg_placeholder_card"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
@@ -64,16 +66,31 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"
         android:layout_marginEnd="8dp"
-        android:textColor="@color/tv_white"
+        android:duplicateParentState="true"
+        android:textColor="@color/selector_settings_primary"
         android:textSize="16sp"
         android:maxLines="2"
         android:ellipsize="end"
         app:layout_constraintStart_toEndOf="@id/item_poster_card"
-        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/item_playing"
         app:layout_constraintTop_toTopOf="@id/item_poster_card"
         app:layout_constraintBottom_toTopOf="@+id/item_progress"
         app:layout_constraintVertical_chainStyle="packed"
         tools:text="Big Buck Bunny" />
+
+    <!-- Активное видео обозначается отдельно от фокуса пульта. -->
+    <ImageView
+        android:id="@+id/item_playing"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:duplicateParentState="true"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_luna_selected"
+        android:visibility="gone"
+        app:tint="@color/selector_menu_item_text"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="@id/item_poster_card"
+        app:layout_constraintBottom_toBottomOf="@id/item_poster_card" />
 
     <!-- Прогресс бар -->
     <ProgressBar
@@ -82,7 +99,7 @@
         android:layout_width="0dp"
         android:layout_height="4dp"
         android:layout_marginTop="4dp"
-        android:progressDrawable="@drawable/progress_playlist_item"
+        android:progressDrawable="@drawable/luna_timeline_track"
         android:max="100"
         app:layout_constraintStart_toStartOf="@id/item_title"
         app:layout_constraintEnd_toEndOf="@id/item_title"

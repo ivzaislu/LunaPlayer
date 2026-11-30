@@ -761,6 +761,9 @@ class PlayerUiController(private val rootView: View) {
         playlistAdapter?.setShowIndexBadge(showIndexBadge)
         updatePlaylistItems(items, playingUuid)
         playlistDialog?.show()
+        val metrics = context.resources.displayMetrics
+        val width = (450 * metrics.density).toInt().coerceAtMost((metrics.widthPixels * 0.94f).toInt())
+        playlistDialog?.window?.setLayout(width, ViewGroup.LayoutParams.MATCH_PARENT)
     }
 
     val isPlaylistDialogShowing: Boolean

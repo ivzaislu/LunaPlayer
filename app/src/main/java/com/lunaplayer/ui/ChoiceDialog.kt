@@ -2,6 +2,7 @@ package com.lunaplayer.ui
 
 import android.app.Dialog
 import android.content.Context
+import android.view.ViewGroup
 import android.widget.TextView
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -28,12 +29,19 @@ object ChoiceDialog {
         }
 
         dialog.show()
-        val focusIndex = currentIndex.coerceAtLeast(0)
+        fitWindow(dialog, context)
+        val focusIndex = if (items.isEmpty()) 0 else currentIndex.coerceIn(0, items.lastIndex)
         recycler.post {
             (recycler.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(focusIndex, 0)
             recycler.postDelayed({ recycler.findViewHolderForAdapterPosition(focusIndex)?.itemView?.requestFocus() }, 50)
         }
         return dialog
+    }
+
+    private fun fitWindow(dialog: Dialog, context: Context) {
+        val metrics = context.resources.displayMetrics
+        val width = (400 * metrics.density).toInt().coerceAtMost((metrics.widthPixels * 0.94f).toInt())
+        dialog.window?.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT)
     }
 
     /** Флажки применяются сразу при переключении, диалог закрывается кнопкой "Назад". */
@@ -47,6 +55,7 @@ object ChoiceDialog {
         recycler.adapter = MultiChoiceAdapter(items, checked.copyOf(), onChanged)
 
         dialog.show()
+        fitWindow(dialog, context)
         recycler.post {
             recycler.postDelayed({ recycler.findViewHolderForAdapterPosition(0)?.itemView?.requestFocus() }, 50)
         }

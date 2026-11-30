@@ -22,6 +22,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.widget.Button
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -33,7 +34,6 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.C
 import androidx.media3.common.Player
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -41,11 +41,11 @@ import kotlinx.coroutines.launch
 import com.lunaplayer.R
 import com.lunaplayer.data.SettingsRepository
 import com.lunaplayer.logic.TrackLogic
+import com.lunaplayer.logic.HomeLogic
 import com.lunaplayer.model.AspectRatioMode
 import com.lunaplayer.model.MenuItem
 import com.lunaplayer.model.PlaybackSpeed
 import com.lunaplayer.model.ResizeMode
-import com.lunaplayer.ui.adapter.ChoiceAdapter
 import com.lunaplayer.ui.adapter.SideMenuAdapter
 import com.lunaplayer.ui.controller.PlayerInputHandler
 import com.lunaplayer.ui.controller.PlayerTimerController
@@ -1338,6 +1338,10 @@ class PlayerFragment : Fragment() {
         val btnStartOver = dialog.findViewById<Button>(R.id.btn_start_over)
 
         messageView.text = getString(R.string.resume_dialog_msg, timeStr, totalStr)
+        val resumeProgress = dialog.findViewById<ProgressBar>(R.id.resume_progress)
+        val fill = HomeLogic.watchProgress(position, duration)
+        resumeProgress.progress = fill ?: 0
+        resumeProgress.isVisible = fill != null
 
         btnResume.setOnClickListener {
             viewModel.resumePlayback(position)
@@ -1357,6 +1361,9 @@ class PlayerFragment : Fragment() {
         }
 
         dialog.show()
+        val metrics = resources.displayMetrics
+        val width = (400 * metrics.density).toInt().coerceAtMost((metrics.widthPixels * 0.94f).toInt())
+        dialog.window?.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT)
 
         // Фокус для Android TV
         btnResume.requestFocus()
@@ -1447,21 +1454,8 @@ class PlayerFragment : Fragment() {
         val currentIndex = groups.indexOf(state.groupName).coerceAtLeast(0)
         val displayGroups = groups.map { it ?: getString(R.string.group_all) }
 
-        val dialog = Dialog(requireContext(), R.style.Theme_App_Dialog)
-        dialog.setContentView(R.layout.dialog_list_choice)
-        dialog.findViewById<TextView>(R.id.dialog_title).text = getString(R.string.select_group)
-
-        val recycler = dialog.findViewById<RecyclerView>(R.id.dialog_recycler_view)
-        recycler.layoutManager = LinearLayoutManager(requireContext())
-        recycler.adapter = ChoiceAdapter(displayGroups, currentIndex) { selectedIdx ->
+        ChoiceDialog.show(requireContext(), getString(R.string.select_group), displayGroups, currentIndex) { selectedIdx ->
             viewModel.selectGroup(groups[selectedIdx])
-            dialog.dismiss()
-        }
-        dialog.show()
-
-        recycler.post {
-            (recycler.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(currentIndex, 0)
-            recycler.postDelayed({ recycler.findViewHolderForAdapterPosition(currentIndex)?.itemView?.requestFocus() }, 50)
         }
     }
 

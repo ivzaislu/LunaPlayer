@@ -1,6 +1,5 @@
 package com.lunaplayer.ui.adapter
 
-import android.graphics.Color
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
@@ -8,7 +7,6 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
-import androidx.core.graphics.toColorInt
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
@@ -75,6 +73,7 @@ class PlaylistAdapter(
         private val numberBadge: TextView = itemView.findViewById(R.id.item_number_badge)
         private val title: TextView = itemView.findViewById(R.id.item_title)
         private val progress: ProgressBar = itemView.findViewById(R.id.item_progress)
+        private val playing: ImageView = itemView.findViewById(R.id.item_playing)
 
         init {
             itemView.setOnClickListener {
@@ -115,13 +114,9 @@ class PlaylistAdapter(
 
         fun bind(item: MediaItem, isPlaying: Boolean) {
             title.text = item.title ?: item.filename ?: "Video ${item.absoluteIndex + 1}"
-            if (isPlaying) {
-                title.setTextColor("#000000".toColorInt())
-                itemView.isSelected = true
-            } else {
-                title.setTextColor(Color.WHITE)
-                itemView.isSelected = false
-            }
+            itemView.isSelected = false
+            itemView.isActivated = isPlaying
+            playing.isVisible = isPlaying
 
             poster.scaleType = if (fitPosters) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
             PosterCard.bind(poster, placeholder, numberBadge, PlayerArtwork.from(item).poster, item.absoluteIndex, isSingleVideo, showIndexBadge)
