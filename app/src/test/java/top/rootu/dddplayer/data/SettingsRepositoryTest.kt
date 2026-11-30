@@ -12,14 +12,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import top.rootu.dddplayer.model.AnaglyphCalibration
 import top.rootu.dddplayer.model.HistoryEntry
 import top.rootu.dddplayer.model.SavedPlaylist
 import top.rootu.dddplayer.model.SmbServer
-import top.rootu.dddplayer.model.StereoOutputMode
 import top.rootu.dddplayer.model.SubtitleStyle
-import top.rootu.dddplayer.model.AnaglyphType
-import top.rootu.dddplayer.viewmodel.GlassesGroup
 
 @RunWith(RobolectricTestRunner::class)
 class SettingsRepositoryTest {
@@ -161,40 +157,18 @@ class SettingsRepositoryTest {
     }
 
     @Test
-    fun `anaglyph calibration is stored per glasses group and can be reset`() {
+    fun `obsolete stereo preferences are removed without touching audio settings`() {
+        prefs.edit {
+            putInt("def_anaglyph_type", 3)
+            putFloat("vr_k1", 0.5f)
+            putBoolean("calib_red_cyan_set", true)
+            putBoolean("stereo_downmix", false)
+        }
         val repo = repo()
-        assertNull(repo.getAnaglyphCalibration(GlassesGroup.RED_CYAN))
-
-        val calibration = AnaglyphCalibration(leakA = 0.12f, leakB = 0.3f)
-        repo.setAnaglyphCalibration(GlassesGroup.RED_CYAN, calibration)
-        repo.setAnaglyphLensSwapped(true)
-        repo.putGlobalInt("def_anaglyph_type", AnaglyphType.RC_CALIBRATED.ordinal)
-        repo.putGlobalInt("pref_filter_RED_CYAN", AnaglyphType.RC_CALIBRATED.ordinal)
-        val version = repo.getCalibrationVersion()
-
-        assertEquals(calibration, repo.getAnaglyphCalibration(GlassesGroup.RED_CYAN))
-        assertNull(repo.getAnaglyphCalibration(GlassesGroup.YELLOW_BLUE))
-
-        repo.resetAnaglyphCalibration()
-        assertNull(repo.getAnaglyphCalibration(GlassesGroup.RED_CYAN))
-        assertFalse(repo.isAnaglyphLensSwapped())
-        // Выбранный фильтр "Калибровка" заменяется встроенным фильтром группы
-        assertEquals(AnaglyphType.RC_DUBOIS.ordinal, repo.getGlobalInt("def_anaglyph_type", -1))
-        assertEquals(AnaglyphType.RC_DUBOIS.ordinal, repo.getGlobalInt("pref_filter_RED_CYAN", -1))
-        // Плеер перечитывает калибровку по смене версии
-        assertTrue(repo.getCalibrationVersion() > version)
-    }
-
-    @Test
-    fun `vr calibration reset restores app defaults`() {
-        val repo = repo()
-        repo.putGlobalFloat("vr_k1", 0.5f)
-        repo.putGlobalFloat("global_screen_separation_pct", 0.05f)
-
-        repo.resetVrCalibration()
-        assertEquals(0.34f, repo.getGlobalFloat("vr_k1", 0.34f), 0f)
+        assertFalse(prefs.contains("def_anaglyph_type"))
         assertFalse(prefs.contains("vr_k1"))
-        assertFalse(prefs.contains("global_screen_separation_pct"))
+        assertFalse(prefs.contains("calib_red_cyan_set"))
+        assertFalse(repo.isStereoDownmixEnabled())
     }
 
     @Test
@@ -210,22 +184,6 @@ class SettingsRepositoryTest {
         assertFalse(repo.isAutoPipEnabled())
         assertTrue(repo.isConfirmExitEnabled())
         assertTrue(repo.isVolumeBrightnessGesturesEnabled())
-    }
-
-    @Test
-    fun `default 3d mode is anaglyph with stereo detection`() {
-        val repo = repo()
-        assertTrue(repo.isStereoAutoDetectEnabled())
-        assertEquals(StereoOutputMode.ANAGLYPH, repo.getDefaultOutputMode())
-
-        repo.setDefaultOutputMode(StereoOutputMode.LEFT_ONLY)
-        repo.setStereoAutoDetectEnabled(false)
-        assertEquals(StereoOutputMode.LEFT_ONLY, repo.getDefaultOutputMode())
-        assertFalse(repo.isStereoAutoDetectEnabled())
-
-        // Сохранение настроек видео в OSD обновляет тот же ключ
-        repo.saveGlobalDefaults(StereoOutputMode.CARDBOARD_VR, AnaglyphType.RC_DUBOIS)
-        assertEquals(StereoOutputMode.CARDBOARD_VR, repo.getDefaultOutputMode())
     }
 
     @Test
@@ -308,7 +266,6 @@ class SettingsRepositoryTest {
         repo.setAppLanguage("ru")
         repo.setDefaultPlaybackSpeed(1.5f)
         repo.setHiddenControlButtons(setOf(SettingsRepository.BUTTON_SPEED))
-        val calibrationVersion = repo.getCalibrationVersion()
 
         repo.resetAllSettings()
 
@@ -317,7 +274,5 @@ class SettingsRepositoryTest {
         assertEquals(1.0f, repo.getDefaultPlaybackSpeed())
         assertTrue(repo.getHiddenControlButtons().isEmpty())
         assertEquals(listOf("TV"), repo.getSavedPlaylists().map { it.name })
-        // Плеер перечитает калибровку
-        assertTrue(repo.getCalibrationVersion() > calibrationVersion)
     }
 }

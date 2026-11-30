@@ -2,7 +2,6 @@ package top.rootu.dddplayer.ui.controller
 
 import android.app.Dialog
 import android.graphics.Color
-import android.graphics.Paint
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -69,7 +68,6 @@ class PlayerUiController(private val rootView: View) {
     val posterNumberBadge: TextView = topInfoPanel.findViewById(R.id.poster_number_badge)
     val textClock: TextView = topInfoPanel.findViewById(R.id.text_clock)
     val textEndsAt: TextView = topInfoPanel.findViewById(R.id.text_ends_at)
-    val badgeStereo: TextView = topInfoPanel.findViewById<TextView>(R.id.badge_stereo).apply { isVisible = false }
     val badgeResolution: TextView = topInfoPanel.findViewById(R.id.badge_resolution)
     val badgeAudio: TextView = topInfoPanel.findViewById(R.id.badge_audio)
     val badgeSubtitle: TextView = topInfoPanel.findViewById(R.id.badge_subtitle)
@@ -748,38 +746,11 @@ class PlayerUiController(private val rootView: View) {
         }
     }
 
-    fun updateSettingsText(
-        type: SettingType,
-        valueStr: String,
-        isMatrixValid: Boolean = true,
-        color: Int = Color.WHITE
-    ) {
-        settingValue.setTextColor(color)
-        settingValue.paintFlags = if (!isMatrixValid) {
-            settingValue.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
-        } else {
-            settingValue.paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
-        }
-
+    fun updateSettingsText(type: SettingType, valueStr: String) {
         val context = rootView.context
         settingValue.text = valueStr
 
         settingTitle.text = when (type) {
-            SettingType.VIDEO_TYPE -> context.getString(R.string.setting_video_type)
-            SettingType.OUTPUT_FORMAT -> context.getString(R.string.setting_output_format)
-            SettingType.GLASSES_TYPE -> context.getString(R.string.setting_glasses_type)
-            SettingType.FILTER_MODE -> context.getString(R.string.setting_filter)
-            SettingType.CUSTOM_HUE_L -> context.getString(R.string.setting_hue_l)
-            SettingType.CUSTOM_HUE_R -> context.getString(R.string.setting_hue_r)
-            SettingType.CUSTOM_LEAK_L -> context.getString(R.string.setting_leak_l)
-            SettingType.CUSTOM_LEAK_R -> context.getString(R.string.setting_leak_r)
-            SettingType.CUSTOM_SPACE -> context.getString(R.string.setting_space)
-            SettingType.RENDER_API -> context.getString(R.string.setting_render_api)
-            SettingType.SWAP_EYES -> context.getString(R.string.setting_swap_eyes)
-            SettingType.DEPTH_3D -> context.getString(R.string.setting_depth)
-            SettingType.SCREEN_SEPARATION -> context.getString(R.string.setting_screen_separation)
-            SettingType.VR_DISTORTION -> context.getString(R.string.setting_vr_distortion)
-            SettingType.VR_ZOOM -> context.getString(R.string.setting_vr_zoom)
             SettingType.AUDIO_TRACK -> context.getString(R.string.setting_audio_track)
             SettingType.SUBTITLES -> context.getString(R.string.setting_subtitles)
         }

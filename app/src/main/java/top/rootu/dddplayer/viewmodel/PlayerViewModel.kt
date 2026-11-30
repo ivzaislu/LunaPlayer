@@ -31,8 +31,6 @@ import kotlinx.coroutines.launch
 import top.rootu.dddplayer.R
 import top.rootu.dddplayer.data.SettingsRepository
 import top.rootu.dddplayer.data.VideoSettings
-import top.rootu.dddplayer.logic.AnaglyphLogic
-import top.rootu.dddplayer.logic.SettingsMutator
 import top.rootu.dddplayer.logic.StreamTypeLogic
 import top.rootu.dddplayer.logic.TrackLogic
 import top.rootu.dddplayer.model.AspectRatioMode
@@ -42,24 +40,15 @@ import top.rootu.dddplayer.model.MediaItem
 import top.rootu.dddplayer.model.MenuItem
 import top.rootu.dddplayer.model.PlaybackSpeed
 import top.rootu.dddplayer.model.ResizeMode
-import top.rootu.dddplayer.model.StereoInputType
-import top.rootu.dddplayer.model.StereoOutputMode
 import top.rootu.dddplayer.model.SubtitleItem
 import top.rootu.dddplayer.player.PlayerManager
-import top.rootu.dddplayer.model.AnaglyphType
 import top.rootu.dddplayer.utils.MediaFormatHelper
 import top.rootu.dddplayer.utils.afr.RuntimeFpsDetector
 import top.rootu.dddplayer.utils.getString
 import androidx.media3.common.MediaItem as Media3MediaItem
 
 // --- Enums & Data Classes ---
-enum class SettingType {
-    VIDEO_TYPE, OUTPUT_FORMAT, GLASSES_TYPE, RENDER_API, FILTER_MODE,
-    CUSTOM_HUE_L, CUSTOM_HUE_R, CUSTOM_LEAK_L, CUSTOM_LEAK_R, CUSTOM_SPACE,
-    SWAP_EYES, DEPTH_3D, SCREEN_SEPARATION, VR_DISTORTION, VR_ZOOM, AUDIO_TRACK, SUBTITLES
-}
-
-enum class GlassesGroup { RED_CYAN, YELLOW_BLUE, GREEN_MAGENTA, RED_BLUE }
+enum class SettingType { AUDIO_TRACK, SUBTITLES }
 
 data class TrackOption(
     val format: Format?, // null для пункта "Off"
@@ -123,7 +112,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private val repository = SettingsRepository.getInstance(application)
 
     // Делегат для 3D/VR настроек
-    val anaglyphDelegate = AnaglyphDelegate(repository)
 
     // --- LiveData ---
     private val _isPlaying = MutableLiveData<Boolean>()
@@ -201,31 +189,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private val _currentQualityName = MutableLiveData("Auto")
     val currentQualityName: LiveData<String> = _currentQualityName
 
-    // Renderer Settings
-    private var deviceSupportsEs3 = false
-    private val _renderApiMode = MutableLiveData(repository.getRenderApiMode())
-    val renderApiMode: LiveData<Int> = _renderApiMode
-    private val _inputType = MutableLiveData(StereoInputType.NONE)
-    val inputType: LiveData<StereoInputType> = _inputType
-    private val _outputMode = MutableLiveData(StereoOutputMode.ANAGLYPH)
-    val outputMode: LiveData<StereoOutputMode> = _outputMode
-    private val _anaglyphType = MutableLiveData(AnaglyphType.RC_DUBOIS)
-    val anaglyphType: LiveData<AnaglyphType> = _anaglyphType
-    private val _swapEyes = MutableLiveData(false)
-    val swapEyes: LiveData<Boolean> = _swapEyes
-
-    // Параллакс (для конкретного видео)
-    private val _depth = MutableLiveData(0)
-    val depth: LiveData<Int> = _depth
-
-    // Разделение экрана (Глобальная настройка IPD)
-    private val _screenSeparation = MutableLiveData(repository.getGlobalFloat("global_screen_separation_pct", 0f))
-    val screenSeparation: LiveData<Float> = _screenSeparation
-
-    // UI State
-    private val _singleFrameSize = MutableLiveData<Pair<Float, Float>>()
-    val singleFrameSize: LiveData<Pair<Float, Float>> = _singleFrameSize
-
     // Список доступных настроек для OSD (вычисляется здесь, передается в SettingsViewModel)
     private val _availableSettings = MutableLiveData<List<SettingType>>()
     val availableSettings: LiveData<List<SettingType>> = _availableSettings
@@ -286,8 +249,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private var subtitleOptions = listOf<TrackOption>()
     private var currentAudioIndex = 0
     private var currentSubtitleIndex = 0
-    private var backupSettings: VideoSettings? = null
-    private var isSettingsLoadedFromDb = false
     private var currentUri: String? = null
     private var lastVideoSize: VideoSize? = null
 
@@ -446,9 +407,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     init {
-        // Загружаем кастомные настройки через делегат
-        anaglyphDelegate.loadCustomSettings(_anaglyphType.value!!)
-
         playerManager = PlayerManager(application, playerListener)
 
         // Подписываемся на создание нового плеера
@@ -662,9 +620,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             _playlistSize.value = p.mediaItemCount
             _currentWindowIndex.value = p.currentMediaItemIndex
 
-            isSettingsLoadedFromDb = false
-            _inputType.value = StereoInputType.NONE
-
             // Сбрасываем ошибку видео при ЛЮБОМ переходе
             _videoDisabledError.value = null
 
@@ -691,14 +646,10 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 viewModelScope.launch {
                     val saved = repository.getVideoSettings(currentUri!!)
                     if (saved != null) {
-                        applySettings(saved)
                         // Сохраняем ID из базы как отложенные
                         pendingAudioId = saved.audioTrackId
                         pendingSubtitleId = saved.subtitleTrackId
 
-                        isSettingsLoadedFromDb = true
-                    } else {
-                        loadGlobalDefaults()
                     }
                     videoSettingsChecked = true
                     // Дорожки могли прийти раньше настроек: применяем автовключение субтитров сейчас
@@ -897,9 +848,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             _videoAspectRatio.postValue(_aspectRatioMode.value?.ratio ?: ratio)
         }
 
-        if (videoSize.width == 0 || videoSize.height == 0) return
-
-        calculateFrameSize(StereoInputType.NONE, videoSize)
     }
 
     private fun updateTracksInfo(tracks: Tracks) {
@@ -1207,21 +1155,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     // --- Settings Logic ---
 
-    private fun loadGlobalDefaults() {
-        _outputMode.value = repository.getDefaultOutputMode()
-
-        val anaTypeOrd = repository.getGlobalInt("def_anaglyph_type", AnaglyphType.RC_DUBOIS.ordinal)
-        val anaglyphType = AnaglyphType.entries.getOrNull(anaTypeOrd) ?: AnaglyphType.RC_DUBOIS
-        _anaglyphType.value = anaglyphType
-
-        _screenSeparation.value = repository.getGlobalFloat("global_screen_separation_pct", 0f)
-        anaglyphDelegate.loadGlobalVrParams()
-
-        if (AnaglyphLogic.isCustomType(anaglyphType)) anaglyphDelegate.loadCustomSettings(anaglyphType)
-        updateAvailableSettings()
-        anaglyphDelegate.updateAnaglyphMatrix(anaglyphType)
-    }
-
     // Источник видео со стартового экрана: по нему обновляется история "Продолжить просмотр"
     private var historySource: HistorySource? = null
 
@@ -1266,8 +1199,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
         val settings = VideoSettings(
             uri, System.currentTimeMillis(),
-            _inputType.value!!, _outputMode.value!!, _anaglyphType.value!!,
-            _swapEyes.value!!, _depth.value!!,
             lastPosition = positionToSave,
             duration = p.duration.coerceAtLeast(0L),
             audioTrackId = audioId,
@@ -1286,42 +1217,10 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             audioChoicePendingStat = false
         }
 
-        repository.saveGlobalDefaults(settings.outputMode, settings.anaglyphType)
-        repository.putGlobalFloat("global_screen_separation_pct", _screenSeparation.value!!)
-        anaglyphDelegate.saveGlobalVrParams()
-
-        isSettingsLoadedFromDb = true
     }
 
     fun prepareSettingsPanel() {
-        // Создаем копию текущих настроек для отката
-        backupSettings = VideoSettings(
-            "", 0, _inputType.value!!, _outputMode.value!!,
-            _anaglyphType.value!!, _swapEyes.value!!, _depth.value!!
-        )
         updateAvailableSettings()
-    }
-
-    fun restoreSettings() {
-        backupSettings?.let { applySettings(it) }
-        anaglyphDelegate.loadGlobalVrParams()
-    }
-
-    // Вызывается в главном потоке: значения выставляем синхронно,
-    // чтобы updateAvailableSettings() ниже видел уже новые настройки.
-    private fun applySettings(s: VideoSettings) {
-        _inputType.value = StereoInputType.NONE
-        _outputMode.value = s.outputMode
-        _anaglyphType.value = s.anaglyphType
-        _swapEyes.value = s.swapEyes
-        _depth.value = s.depth
-
-        anaglyphDelegate.loadGlobalVrParams()
-
-        lastVideoSize?.let { calculateFrameSize(StereoInputType.NONE, it) }
-        if (AnaglyphLogic.isCustomType(s.anaglyphType)) anaglyphDelegate.loadCustomSettings(s.anaglyphType)
-        updateAvailableSettings()
-        anaglyphDelegate.updateAnaglyphMatrix(s.anaglyphType)
     }
 
     // --- Menu Generation ---
@@ -1454,7 +1353,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 "quick_settings",
                 context.getString(R.string.menu_quick_settings_title),
                 context.getString(R.string.menu_quick_settings_desc),
-                R.drawable.ic_3d_settings_bar
+                R.drawable.ic_global_settings
             ),
             MenuItem(
                 "global_settings",
@@ -1657,62 +1556,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     // Логика изменения настроек (вызывается из Fragment по команде SettingsViewModel)
     fun changeSettingValue(settingType: SettingType, direction: Int) {
         when (settingType) {
-            SettingType.VIDEO_TYPE -> setInputType(SettingsMutator.cycleEnum(_inputType.value!!, direction))
-            SettingType.OUTPUT_FORMAT -> {
-                _outputMode.value = SettingsMutator.cycleEnum(_outputMode.value!!, direction)
-                updateAvailableSettings()
-            }
-            SettingType.GLASSES_TYPE -> {
-                val currentGroup = AnaglyphLogic.getGlassesGroup(_anaglyphType.value!!)
-                val nextGroup = SettingsMutator.cycleEnum(currentGroup, direction)
-                val nextFilter = getPreferredFilter(nextGroup)
-                _anaglyphType.value = nextFilter
-                if (AnaglyphLogic.isCustomType(nextFilter)) anaglyphDelegate.loadCustomSettings(nextFilter)
-                updateAvailableSettings()
-                anaglyphDelegate.updateAnaglyphMatrix(nextFilter)
-            }
-            SettingType.FILTER_MODE -> {
-                val currentGroup = AnaglyphLogic.getGlassesGroup(_anaglyphType.value!!)
-                val filters = filtersForGroup(currentGroup)
-                val nextFilter = SettingsMutator.cycleList(_anaglyphType.value!!, filters, direction)
-                _anaglyphType.value = nextFilter
-                savePreferredFilter(nextFilter)
-                if (AnaglyphLogic.isCustomType(nextFilter)) anaglyphDelegate.loadCustomSettings(nextFilter)
-                updateAvailableSettings()
-                anaglyphDelegate.updateAnaglyphMatrix(nextFilter)
-            }
-            SettingType.CUSTOM_HUE_L -> {
-                anaglyphDelegate.setCustomHueL(SettingsMutator.modifyInt(anaglyphDelegate.customHueOffsetL.value!!, direction, 1, -100, 100))
-                anaglyphDelegate.saveCustomSettings(_anaglyphType.value!!)
-            }
-            SettingType.CUSTOM_HUE_R -> {
-                anaglyphDelegate.setCustomHueR(SettingsMutator.modifyInt(anaglyphDelegate.customHueOffsetR.value!!, direction, 1, -100, 100))
-                anaglyphDelegate.saveCustomSettings(_anaglyphType.value!!)
-            }
-            SettingType.CUSTOM_LEAK_L -> {
-                anaglyphDelegate.setCustomLeakL(SettingsMutator.modifyFloat(anaglyphDelegate.customLeakL.value!!, direction, 0.01f, 0f, 0.5f))
-                anaglyphDelegate.saveCustomSettings(_anaglyphType.value!!)
-            }
-            SettingType.CUSTOM_LEAK_R -> {
-                anaglyphDelegate.setCustomLeakR(SettingsMutator.modifyFloat(anaglyphDelegate.customLeakR.value!!, direction, 0.01f, 0f, 0.5f))
-                anaglyphDelegate.saveCustomSettings(_anaglyphType.value!!)
-            }
-            SettingType.CUSTOM_SPACE -> {
-                anaglyphDelegate.setCustomSpaceLms(!anaglyphDelegate.customSpaceLms.value!!)
-                anaglyphDelegate.saveCustomSettings(_anaglyphType.value!!)
-            }
-            SettingType.RENDER_API -> {
-                val current = _renderApiMode.value ?: SettingsRepository.RENDER_API_AUTO
-                val next = if (current == SettingsRepository.RENDER_API_AUTO) SettingsRepository.RENDER_API_GLES2
-                else SettingsRepository.RENDER_API_AUTO
-                repository.setRenderApiMode(next)
-                _renderApiMode.value = next
-            }
-            SettingType.SWAP_EYES -> _swapEyes.value = !_swapEyes.value!!
-            SettingType.DEPTH_3D -> _depth.value = SettingsMutator.modifyInt(_depth.value!!, direction, 1, -50, 50)
-            SettingType.SCREEN_SEPARATION -> _screenSeparation.value = SettingsMutator.modifyFloat(_screenSeparation.value!!, direction, 0.005f, -0.15f, 0.15f)
-            SettingType.VR_DISTORTION -> anaglyphDelegate.setVrK1(SettingsMutator.modifyFloat(anaglyphDelegate.vrK1.value!!, direction, 0.02f, 0.0f, 2.0f))
-            SettingType.VR_ZOOM -> anaglyphDelegate.setVrScale(SettingsMutator.modifyFloat(anaglyphDelegate.vrScale.value!!, direction, 0.05f, 0.5f, 3.0f))
             SettingType.AUDIO_TRACK -> {
                 val options = audioOptions
                 if (options.isNotEmpty()) {
@@ -1736,61 +1579,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
      */
     fun getOptionsForSetting(type: SettingType, context: Context): Pair<List<String>, Int>? {
         return when (type) {
-            SettingType.VIDEO_TYPE -> {
-                val values = StereoInputType.entries.toTypedArray()
-                val list = values.map {
-                    val resId = when (it) {
-                        StereoInputType.NONE -> R.string.stereo_mode_mono
-                        StereoInputType.SIDE_BY_SIDE -> R.string.stereo_mode_sbs
-                        StereoInputType.TOP_BOTTOM -> R.string.stereo_mode_ou
-                        StereoInputType.INTERLACED -> R.string.stereo_mode_interlaced
-                        StereoInputType.TILED_1080P -> R.string.stereo_mode_tiled
-                    }
-                    context.getString(resId) // Используем контекст, переданный из Fragment
-                }
-                Pair(list, _inputType.value!!.ordinal)
-            }
-            SettingType.OUTPUT_FORMAT -> {
-                val values = StereoOutputMode.entries.toTypedArray()
-                val list = values.map {
-                    val resId = when (it) {
-                        StereoOutputMode.ANAGLYPH -> R.string.output_mode_anaglyph
-                        StereoOutputMode.LEFT_ONLY -> R.string.output_mode_left
-                        StereoOutputMode.RIGHT_ONLY -> R.string.output_mode_right
-                        StereoOutputMode.CARDBOARD_VR -> R.string.output_mode_vr
-                    }
-                    context.getString(resId) // Используем контекст, переданный из Fragment
-                }
-                Pair(list, _outputMode.value!!.ordinal)
-            }
-            SettingType.GLASSES_TYPE -> {
-                val currentGroup = AnaglyphLogic.getGlassesGroup(_anaglyphType.value!!)
-                val groups = GlassesGroup.entries.toTypedArray()
-                val list = groups.map {
-                    val resId = when(it) {
-                        GlassesGroup.RED_CYAN -> R.string.glasses_rc
-                        GlassesGroup.YELLOW_BLUE -> R.string.glasses_yb
-                        GlassesGroup.GREEN_MAGENTA -> R.string.glasses_gm
-                        GlassesGroup.RED_BLUE -> R.string.glasses_rb
-                    }
-                    context.getString(resId) // Используем контекст, переданный из Fragment
-                }
-                Pair(list, currentGroup.ordinal)
-            }
-            SettingType.FILTER_MODE -> {
-                val currentGroup = AnaglyphLogic.getGlassesGroup(_anaglyphType.value!!)
-                val filters = filtersForGroup(currentGroup)
-                val list = filters.map { AnaglyphLogic.filterLabel(context, it) }
-                val index = filters.indexOf(_anaglyphType.value!!)
-                Pair(list, index)
-            }
-            SettingType.RENDER_API -> {
-                val list = listOf(
-                    context.getString(R.string.api_gles3), // 0
-                    context.getString(R.string.api_gles2)  // 1
-                )
-                Pair(list, _renderApiMode.value ?: SettingsRepository.RENDER_API_AUTO)
-            }
             SettingType.AUDIO_TRACK -> {
                 if (audioOptions.isNotEmpty()) {
                     // Генерируем строки "здесь и сейчас" используя актуальный контекст
@@ -1805,14 +1593,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                     Pair(list, currentSubtitleIndex)
                 } else null
             }
-            else -> null
         }
-    }
-
-    fun setInputType(inputType: StereoInputType) {
-        _inputType.value = StereoInputType.NONE
-        lastVideoSize?.let { calculateFrameSize(StereoInputType.NONE, it) }
-        updateAvailableSettings()
     }
 
     fun setVideoQuality(option: VideoQualityOption) {
@@ -1832,64 +1613,12 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    private fun showAutoDetectToast(type: StereoInputType) {
-        val typeName = type.name.replace("_", " ")
-        // Используем Application Context для тоста, так как он не зависит от локали Activity
-        // и не вызывает проблем с утечками, но здесь мы должны использовать getString из Application
-        // для корректной локализации, если язык был изменен.
-        // В данном случае, мы оставляем Application Context, но для тостов это допустимо.
-        _toastMessage.value = getApplication<Application>().getString(R.string.msg_auto_detect, typeName)
-    }
-
     private fun updateAvailableSettings() {
         val list = mutableListOf<SettingType>()
         if (audioOptions.size > 1) list.add(SettingType.AUDIO_TRACK)
         if (subtitleOptions.size > 1) list.add(SettingType.SUBTITLES)
 
         _availableSettings.value = list
-    }
-
-    private fun calculateFrameSize(inputType: StereoInputType, videoSize: VideoSize) {
-        _singleFrameSize.value = Pair(videoSize.width.toFloat(), videoSize.height.toFloat())
-    }
-
-    private fun savePreferredFilter(type: AnaglyphType) {
-        val group = AnaglyphLogic.getGlassesGroup(type)
-        repository.putGlobalInt("pref_filter_${group.name}", type.ordinal)
-    }
-
-    private fun getPreferredFilter(group: GlassesGroup): AnaglyphType {
-        val savedOrdinal = repository.getGlobalInt("pref_filter_${group.name}", -1)
-        if (savedOrdinal != -1) {
-            val values = AnaglyphType.entries.toTypedArray()
-            if (savedOrdinal in values.indices) {
-                val savedType = values[savedOrdinal]
-                if (AnaglyphLogic.getGlassesGroup(savedType) == group) return savedType
-            }
-        }
-        return filtersForGroup(group).first()
-    }
-
-    // Фильтры группы очков; "Калибровка" - только если очки откалиброваны в визарде
-    private fun filtersForGroup(group: GlassesGroup) =
-        AnaglyphLogic.getFiltersForGroup(group, includeCalibrated = repository.getAnaglyphCalibration(group) != null)
-
-    // Версия калибровки (визарды VR и анаглифа), с которой загружены параметры
-    private var calibrationVersion = repository.getCalibrationVersion()
-
-    /** Перечитывает параметры VR и матрицы анаглифа, если калибровку сохранили или сбросили. */
-    fun reloadCalibrationIfChanged() {
-        val version = repository.getCalibrationVersion()
-        if (version == calibrationVersion) return
-        calibrationVersion = version
-        _screenSeparation.value = repository.getGlobalFloat("global_screen_separation_pct", 0f)
-        anaglyphDelegate.loadGlobalVrParams()
-        _anaglyphType.value?.let { anaglyphDelegate.updateAnaglyphMatrix(it) }
-    }
-
-    fun setDeviceSupportsEs3(supported: Boolean) {
-        deviceSupportsEs3 = supported
-        updateAvailableSettings()
     }
 
     // --- Hot Restart Logic ---

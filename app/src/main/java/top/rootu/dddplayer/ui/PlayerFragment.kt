@@ -42,14 +42,11 @@ import kotlinx.coroutines.launch
 import top.rootu.dddplayer.BuildConfig
 import top.rootu.dddplayer.R
 import top.rootu.dddplayer.data.SettingsRepository
-import top.rootu.dddplayer.logic.AnaglyphLogic
 import top.rootu.dddplayer.logic.TrackLogic
 import top.rootu.dddplayer.model.AspectRatioMode
 import top.rootu.dddplayer.model.MenuItem
 import top.rootu.dddplayer.model.PlaybackSpeed
 import top.rootu.dddplayer.model.ResizeMode
-import top.rootu.dddplayer.model.StereoInputType
-import top.rootu.dddplayer.model.StereoOutputMode
 import top.rootu.dddplayer.ui.adapter.ChoiceAdapter
 import top.rootu.dddplayer.ui.adapter.SideMenuAdapter
 import top.rootu.dddplayer.ui.controller.PlayerInputHandler
@@ -148,7 +145,6 @@ class PlayerFragment : Fragment() {
             onHideSettings = {
                 if (settingsViewModel.isSettingsPanelVisible.value == true) {
                     settingsViewModel.closePanel()
-                    viewModel.restoreSettings()
                     // Фокус на корневой контейнер после закрытия OSD
                     view.findViewById<View>(R.id.root_container)?.requestFocus()
                 }
@@ -1347,44 +1343,6 @@ class PlayerFragment : Fragment() {
         val context = requireContext()
 
         val valueStr = when(type) {
-            SettingType.VIDEO_TYPE -> {
-                val inputType = viewModel.inputType.value ?: StereoInputType.NONE
-                // Получаем список локализованных строк из ViewModel (которая теперь использует контекст Fragment)
-                viewModel.getOptionsForSetting(type, context)?.first?.getOrNull(inputType.ordinal) ?: inputType.name.replace("_", " ")
-            }
-            SettingType.OUTPUT_FORMAT -> {
-                val outputMode = viewModel.outputMode.value ?: StereoOutputMode.ANAGLYPH
-                viewModel.getOptionsForSetting(type, context)?.first?.getOrNull(outputMode.ordinal) ?: outputMode.name.replace("_", " ")
-            }
-            SettingType.GLASSES_TYPE -> {
-                val group = AnaglyphLogic.getGlassesGroup(viewModel.anaglyphType.value!!)
-                viewModel.getOptionsForSetting(type, context)?.first?.getOrNull(group.ordinal) ?: group.name.replace("_", " ")
-            }
-            SettingType.RENDER_API -> {
-                if (viewModel.renderApiMode.value == SettingsRepository.RENDER_API_GLES2) getString(R.string.api_gles2)
-                else getString(R.string.api_gles3)
-            }
-            SettingType.FILTER_MODE -> {
-                viewModel.anaglyphType.value?.let { AnaglyphLogic.filterLabel(requireContext(), it) } ?: ""
-            }
-            SettingType.CUSTOM_HUE_L -> {
-                val offset = viewModel.anaglyphDelegate.customHueOffsetL.value ?: 0
-                val color = viewModel.anaglyphDelegate.calculatedColorL.value ?: android.graphics.Color.WHITE
-                getString(R.string.custom_hue_format, offset, String.format("#%06X", (0xFFFFFF and color)))
-            }
-            SettingType.CUSTOM_HUE_R -> {
-                val offset = viewModel.anaglyphDelegate.customHueOffsetR.value ?: 0
-                val color = viewModel.anaglyphDelegate.calculatedColorR.value ?: android.graphics.Color.WHITE
-                getString(R.string.custom_hue_format, offset, String.format("#%06X", (0xFFFFFF and color)))
-            }
-            SettingType.CUSTOM_LEAK_L -> getString(R.string.custom_leak_format, (viewModel.anaglyphDelegate.customLeakL.value!! * 100).toInt())
-            SettingType.CUSTOM_LEAK_R -> getString(R.string.custom_leak_format, (viewModel.anaglyphDelegate.customLeakR.value!! * 100).toInt())
-            SettingType.CUSTOM_SPACE -> if (viewModel.anaglyphDelegate.customSpaceLms.value == true) "LMS" else "XYZ"
-            SettingType.SWAP_EYES -> if (viewModel.swapEyes.value == true) getString(R.string.val_swap_rl) else getString(R.string.val_swap_lr)
-            SettingType.DEPTH_3D -> viewModel.depth.value.toString()
-            SettingType.SCREEN_SEPARATION -> getString(R.string.screen_separation_format, (viewModel.screenSeparation.value ?: 0f) * 100)
-            SettingType.VR_DISTORTION -> getString(R.string.vr_distortion_format, viewModel.anaglyphDelegate.vrK1.value)
-            SettingType.VR_ZOOM -> getString(R.string.vr_zoom_format, viewModel.anaglyphDelegate.vrScale.value)
             SettingType.AUDIO_TRACK -> {
                 val track = viewModel.currentAudioTrack.value
                 track?.let { TrackLogic.buildTrackLabel(it, context) } ?: ""
@@ -1395,13 +1353,7 @@ class PlayerFragment : Fragment() {
             }
         }
 
-        val color = when(type) {
-            SettingType.CUSTOM_HUE_L -> viewModel.anaglyphDelegate.calculatedColorL.value ?: android.graphics.Color.WHITE
-            SettingType.CUSTOM_HUE_R -> viewModel.anaglyphDelegate.calculatedColorR.value ?: android.graphics.Color.WHITE
-            else -> android.graphics.Color.WHITE
-        }
-
-        ui.updateSettingsText(type, valueStr, viewModel.anaglyphDelegate.isMatrixValid.value ?: true, color)
+        ui.updateSettingsText(type, valueStr)
 
         // список опций
         val optionsData = viewModel.getOptionsForSetting(type, context)
@@ -1552,7 +1504,6 @@ class PlayerFragment : Fragment() {
             override fun handleOnBackPressed() {
                 if (settingsViewModel.isSettingsPanelVisible.value == true) {
                     settingsViewModel.closePanel()
-                    viewModel.restoreSettings()
                 } else if (ui.controlsView.isVisible) {
                     ui.hideControls()
                 } else if (shouldAskExitConfirmation()) {

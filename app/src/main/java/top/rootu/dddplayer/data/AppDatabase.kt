@@ -23,7 +23,7 @@ interface VideoSettingsDao {
     suspend fun deleteOldSettings(timestamp: Long)
 }
 
-@Database(entities = [VideoSettings::class], version = 2, exportSchema = false)
+@Database(entities = [VideoSettings::class], version = 3, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun videoSettingsDao(): VideoSettingsDao
 
@@ -41,13 +41,23 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        // Сохраняем историю и дорожки, удаляя только колонки стереоскопии.
+        internal val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE video_settings_new (uri TEXT NOT NULL PRIMARY KEY, lastUpdated INTEGER NOT NULL, lastPosition INTEGER NOT NULL, duration INTEGER NOT NULL, audioTrackId TEXT, subtitleTrackId TEXT)")
+                db.execSQL("INSERT INTO video_settings_new (uri, lastUpdated, lastPosition, duration, audioTrackId, subtitleTrackId) SELECT uri, lastUpdated, lastPosition, duration, audioTrackId, subtitleTrackId FROM video_settings")
+                db.execSQL("DROP TABLE video_settings")
+                db.execSQL("ALTER TABLE video_settings_new RENAME TO video_settings")
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java, "ddd_player_db"
                 )
-                    .addMigrations(MIGRATION_1_2) // Добавляем миграцию
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3) // Добавляем миграцию
                     .fallbackToDestructiveMigrationOnDowngrade(true) // На случай отката версий
                     .build().also { instance = it }
             }

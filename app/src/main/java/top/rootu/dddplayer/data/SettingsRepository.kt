@@ -7,18 +7,13 @@ import androidx.media3.exoplayer.DefaultRenderersFactory
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
-import top.rootu.dddplayer.logic.AnaglyphLogic
 import top.rootu.dddplayer.logic.HomeLogic
-import top.rootu.dddplayer.model.AnaglyphCalibration
 import top.rootu.dddplayer.model.AudioTrackStat
 import top.rootu.dddplayer.model.HistoryEntry
 import top.rootu.dddplayer.model.SavedPlaylist
 import top.rootu.dddplayer.model.SmbServer
-import top.rootu.dddplayer.model.StereoOutputMode
 import top.rootu.dddplayer.model.SubtitleStyle
 import top.rootu.dddplayer.player.NetworkBufferLoadControl
-import top.rootu.dddplayer.model.AnaglyphType
-import top.rootu.dddplayer.viewmodel.GlassesGroup
 import java.util.UUID
 
 class SettingsRepository private constructor(context: Context) {
@@ -26,6 +21,19 @@ class SettingsRepository private constructor(context: Context) {
     private val db = AppDatabase.getDatabase(context)
     private val prefs: SharedPreferences =
         context.getSharedPreferences("global_prefs", Context.MODE_PRIVATE)
+
+    init {
+        // Удаляем только устаревшие ключи 3D, не затрагивая аудио и данные пользователя.
+        val obsolete = setOf("render_api_mode", "stereo_auto_detect", "def_output_mode", "def_anaglyph_type",
+            "anaglyph_lens_swap", "calibration_version", "vr_k1", "vr_k2", "vr_scale", "global_screen_separation_pct")
+        val keys = prefs.all.keys.filter { key ->
+            key in obsolete || key.startsWith("calib_") || key.startsWith("pref_filter_") ||
+                listOf("rc_", "yb_", "gm_").any { prefix ->
+                    key.removePrefix(prefix) in listOf("hue_l", "hue_r", "leak_l", "leak_r", "space_lms") && key.startsWith(prefix)
+                }
+        }
+        if (keys.isNotEmpty()) prefs.edit { keys.forEach { remove(it) } }
+    }
 
     companion object {
         const val TRACK_DEFAULT = ""
@@ -90,14 +98,12 @@ class SettingsRepository private constructor(context: Context) {
         const val DV_MODE_AUTO = 1 // HEVC, только если экран или декодер не поддерживают Dolby Vision
         const val DV_MODE_ALWAYS = 2 // Всегда HEVC
         const val DV_MODE_CONVERT = 3 // Profile 7 -> 8.1 (libdovi), иначе как Авто
-        const val RENDER_API_AUTO = 0
 
         // Не настройки, а данные пользователя: сброс настроек их сохраняет
         val USER_DATA_KEYS = setOf(
             "watch_history", "saved_playlists", "smb_servers", "startup_playlist_uri", "last_channel_uri",
             "last_update_check", "last_update_info_json"
         )
-        const val RENDER_API_GLES2 = 1
 
         @Volatile
         private var instance: SettingsRepository? = null
@@ -124,10 +130,6 @@ class SettingsRepository private constructor(context: Context) {
     suspend fun cleanupOldSettings() {
         db.videoSettingsDao().deleteOldSettings(System.currentTimeMillis() - 2592000000L)
     }
-
-    // RENDER_API_AUTO = GLES 3.0 (если доступно), RENDER_API_GLES2 = принудительно GLES 2.0
-    fun getRenderApiMode(): Int = prefs.getInt("render_api_mode", RENDER_API_AUTO)
-    fun setRenderApiMode(mode: Int) = prefs.edit { putInt("render_api_mode", mode) }
 
     // --- Zoom Settings ---
     fun isRememberZoomEnabled(): Boolean = prefs.getBoolean("remember_zoom", false)
@@ -530,68 +532,12 @@ class SettingsRepository private constructor(context: Context) {
     fun getOkButtonAction(): Int = prefs.getInt("ok_button_action", OK_ACTION_PAUSE_PANEL)
     fun setOkButtonAction(action: Int) = prefs.edit { putInt("ok_button_action", action) }
     // Горизонтальный свайп ( 0 = None, 1 = Seek, 2 = Playlist)
-    // Линзы анаглиф-очков переставлены (например, голубая слева): матрицы глаз меняются местами
-    fun isAnaglyphLensSwapped(): Boolean = prefs.getBoolean("anaglyph_lens_swap", false)
-    fun setAnaglyphLensSwapped(swapped: Boolean) = prefs.edit { putBoolean("anaglyph_lens_swap", swapped) }
-
-    // Калибровка анаглиф-очков из визарда (null - встроенная матрица Dubois)
-    fun getAnaglyphCalibration(group: GlassesGroup): AnaglyphCalibration? {
-        val key = "calib_${group.name.lowercase()}_"
-        if (!prefs.getBoolean("${key}set", false)) return null
-        val def = AnaglyphCalibration()
-        return AnaglyphCalibration(
-            leakA = prefs.getFloat("${key}leak_a", def.leakA),
-            leakB = prefs.getFloat("${key}leak_b", def.leakB)
-        )
-    }
-
-    fun setAnaglyphCalibration(group: GlassesGroup, calibration: AnaglyphCalibration) {
-        val key = "calib_${group.name.lowercase()}_"
-        prefs.edit {
-            putBoolean("${key}set", true)
-            putFloat("${key}leak_a", calibration.leakA)
-            putFloat("${key}leak_b", calibration.leakB)
-        }
-    }
-
-    /** Сброс калибровки анаглифа к значениям приложения: встроенные матрицы и обычный порядок линз. */
-    fun resetAnaglyphCalibration() {
-        prefs.edit {
-            GlassesGroup.entries.forEach { group ->
-                val key = "calib_${group.name.lowercase()}_"
-                listOf("set", "hue_a", "hue_b", "leak_a", "leak_b").forEach { remove(key + it) }
-            }
-            remove("anaglyph_lens_swap")
-            // Выбранный фильтр "Калибровка" заменяем встроенным фильтром группы
-            val types = AnaglyphType.entries
-            fun reset(key: String) {
-                val type = types.getOrNull(prefs.getInt(key, -1)) ?: return
-                if (AnaglyphLogic.isCalibratedType(type)) {
-                    putInt(key, AnaglyphLogic.defaultFilter(AnaglyphLogic.getGlassesGroup(type)).ordinal)
-                }
-            }
-            reset("def_anaglyph_type")
-            GlassesGroup.entries.forEach { reset("pref_filter_${it.name}") }
-        }
-        bumpCalibrationVersion()
-    }
-
-    /** Сброс калибровки VR к значениям приложения. */
-    fun resetVrCalibration() {
-        prefs.edit {
-            listOf("vr_k1", "vr_k2", "vr_scale", "global_screen_separation_pct").forEach { remove(it) }
-        }
-        bumpCalibrationVersion()
-    }
-
     /**
      * Сброс всех настроек к значениям по умолчанию. Пользовательские данные ([USER_DATA_KEYS]: история,
      * плейлисты, SMB-серверы и т.п.) и настройки отдельных видео (Room) не трогаем.
      */
     fun resetAllSettings() {
         val keep = prefs.all.filterKeys { it in USER_DATA_KEYS }
-        // Новая версия калибровки: плеер перечитает VR и анаглиф уже без сохраненных значений
-        val calibrationVersion = getCalibrationVersion() + 1
         prefs.edit(commit = true) {
             clear()
             keep.forEach { (key, value) ->
@@ -605,13 +551,8 @@ class SettingsRepository private constructor(context: Context) {
                     is Boolean -> putBoolean(key, value)
                 }
             }
-            putInt("calibration_version", calibrationVersion)
         }
     }
-
-    // Счетчик сохранений калибровки: плеер перечитывает параметры VR и анаглифа, если он изменился
-    fun getCalibrationVersion(): Int = prefs.getInt("calibration_version", 0)
-    fun bumpCalibrationVersion() = prefs.edit { putInt("calibration_version", getCalibrationVersion() + 1) }
 
     // Стиль субтитров (без сохраненных значений - стандартный вид SubtitleView)
     fun getSubtitleStyle(): SubtitleStyle {
@@ -698,23 +639,4 @@ class SettingsRepository private constructor(context: Context) {
         }
     }
 
-    // Автоопределение стереопары для видео без сохраненных настроек (false - "Не обрабатывать")
-    fun isStereoAutoDetectEnabled(): Boolean = prefs.getBoolean("stereo_auto_detect", true)
-    fun setStereoAutoDetectEnabled(enabled: Boolean) = prefs.edit { putBoolean("stereo_auto_detect", enabled) }
-
-    // Вывод по умолчанию для нового стерео-видео (также обновляется при сохранении настроек видео в OSD)
-    fun getDefaultOutputMode(): StereoOutputMode =
-        StereoOutputMode.entries.getOrNull(prefs.getInt("def_output_mode", StereoOutputMode.ANAGLYPH.ordinal))
-            ?: StereoOutputMode.ANAGLYPH
-    fun setDefaultOutputMode(mode: StereoOutputMode) = prefs.edit { putInt("def_output_mode", mode.ordinal) }
-
-    fun saveGlobalDefaults(
-        outputMode: StereoOutputMode,
-        anaglyphType: AnaglyphType
-    ) {
-        prefs.edit {
-            putInt("def_output_mode", outputMode.ordinal)
-            putInt("def_anaglyph_type", anaglyphType.ordinal)
-        }
-    }
 }

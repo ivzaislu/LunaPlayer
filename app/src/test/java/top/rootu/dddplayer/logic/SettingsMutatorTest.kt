@@ -2,15 +2,15 @@ package top.rootu.dddplayer.logic
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import top.rootu.dddplayer.model.StereoOutputMode
 
 class SettingsMutatorTest {
+    private enum class Choice { FIRST, SECOND, THIRD }
 
     @Test
     fun `cycleEnum wraps around in both directions`() {
-        assertEquals(StereoOutputMode.LEFT_ONLY, SettingsMutator.cycleEnum(StereoOutputMode.ANAGLYPH, 1))
-        assertEquals(StereoOutputMode.CARDBOARD_VR, SettingsMutator.cycleEnum(StereoOutputMode.ANAGLYPH, -1))
-        assertEquals(StereoOutputMode.ANAGLYPH, SettingsMutator.cycleEnum(StereoOutputMode.CARDBOARD_VR, 1))
+        assertEquals(Choice.SECOND, SettingsMutator.cycleEnum(Choice.FIRST, 1))
+        assertEquals(Choice.THIRD, SettingsMutator.cycleEnum(Choice.FIRST, -1))
+        assertEquals(Choice.FIRST, SettingsMutator.cycleEnum(Choice.THIRD, 1))
     }
 
     @Test
