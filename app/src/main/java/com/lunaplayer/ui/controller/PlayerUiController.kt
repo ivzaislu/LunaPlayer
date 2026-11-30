@@ -834,12 +834,16 @@ class PlayerUiController(private val rootView: View) {
     }
 
     /**
-     * Процент буфера под полосой перемотки (режим BUFFER_DISPLAY_PANEL).
+     * Сетевая статистика над полосой перемотки (режим BUFFER_DISPLAY_PANEL).
      */
-    fun updateBufferDisplay(percent: Int, displayMode: Int) {
+    fun updateBufferDisplay(percent: Int, displayMode: Int, stats: com.lunaplayer.player.BufferStats?) {
         if (displayMode == SettingsRepository.BUFFER_DISPLAY_PANEL) {
             bufferingValueTextView.isVisible = true
-            bufferingValueTextView.text = rootView.context.getString(R.string.buffer_percentage, percent)
+            val context = rootView.context
+            val speed = stats?.bandwidthBps?.let { String.format(java.util.Locale.getDefault(), "%.2f", it / 1_000_000.0) } ?: "—"
+            val bitrate = stats?.videoBitrateBps?.let { String.format(java.util.Locale.getDefault(), "%.2f", it / 1_000_000.0) } ?: "—"
+            bufferingValueTextView.text = context.getString(R.string.buffer_info_format,
+                (stats?.aheadMs ?: 0L) / 1000L, percent, speed, bitrate)
         } else {
             bufferingValueTextView.isVisible = false
         }

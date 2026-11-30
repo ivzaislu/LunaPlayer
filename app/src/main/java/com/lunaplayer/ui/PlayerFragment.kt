@@ -1013,7 +1013,7 @@ class PlayerFragment : Fragment() {
     }
 
     private fun updateBufferDisplay(percent: Int) {
-        ui.updateBufferDisplay(percent, bufferDisplayMode)
+        ui.updateBufferDisplay(percent, bufferDisplayMode, viewModel.bufferStats.value)
         // Рядом с часами: и в одиночных часах, и в часах инфопанели
         timerController.bufferText =
             if (bufferDisplayMode == SettingsRepository.BUFFER_DISPLAY_CLOCK) "$percent%" else ""
@@ -1204,6 +1204,10 @@ class PlayerFragment : Fragment() {
                 ui.updateBufferingState(true, percent)
             }
             updateBufferDisplay(percent)
+        }
+
+        viewModel.bufferStats.observe(viewLifecycleOwner) { stats ->
+            updateBufferDisplay(stats.percent)
         }
 
         viewModel.bufferedPosition.observe(viewLifecycleOwner) { bufferedPos ->

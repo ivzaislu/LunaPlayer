@@ -5,6 +5,8 @@ import androidx.media3.common.C
 import androidx.media3.common.Timeline
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.LoadControl
+import androidx.media3.exoplayer.analytics.PlayerId
+import androidx.media3.exoplayer.source.MediaSource.MediaPeriodId
 import androidx.media3.exoplayer.trackselection.ExoTrackSelection
 import androidx.media3.exoplayer.upstream.DefaultAllocator
 
@@ -12,7 +14,7 @@ import androidx.media3.exoplayer.upstream.DefaultAllocator
  * LoadControl с буфером, заданным пользователем в мегабайтах, только для сетевого видео.
  *
  * Локальные файлы (file://, content:// и т.п.) и режим "Авто" (targetBufferBytes == C.LENGTH_UNSET)
- * используют прежние параметры буферизации плеера по времени.
+ * используют параметры по времени. Для сетевого «Авто» поддерживаем 48–50 секунд.
  *
  * При заданном объеме для сети лимит по времени снимается: плеер грузит данные,
  * пока не заполнит указанный объем памяти.
@@ -55,9 +57,23 @@ class NetworkBufferLoadControl private constructor(
         val target = if (networkTargetBufferBytes != C.LENGTH_UNSET && !isLocalPlayback(parameters)) {
             networkTargetBufferBytes
         } else {
-            super.calculateTargetBufferBytes(parameters, trackSelectionArray)
+            if (isLocalPlayback(parameters)) super.calculateTargetBufferBytes(parameters, trackSelectionArray)
+            else maxBufferBytesForHeap()
         }
         return target.coerceAtMost(maxBufferBytesForHeap())
+    }
+
+    // Предзагрузка следующего эпизода только после загрузки текущего и в пределах того же бюджета.
+    override fun shouldContinuePreloading(
+        playerId: PlayerId, timeline: Timeline, mediaPeriodId: MediaPeriodId, bufferedDurationUs: Long
+    ): Boolean {
+        val windowIndex = timeline.getPeriodByUid(mediaPeriodId.periodUid, period).windowIndex
+        if (timeline.getWindow(windowIndex, window).isLive) return false
+        val limit = maxBufferBytesForHeap().let {
+            if (networkTargetBufferBytes == C.LENGTH_UNSET) it else minOf(it, networkTargetBufferBytes)
+        }
+        return bufferAllocator.totalBytesAllocated < limit &&
+            super.shouldContinuePreloading(playerId, timeline, mediaPeriodId, bufferedDurationUs)
     }
 
     // Повторяет логику DefaultLoadControl.isLocalPlayback (она private)
@@ -74,6 +90,7 @@ class NetworkBufferLoadControl private constructor(
         // Текущие параметры буферизации плеера
         const val MIN_BUFFER_MS = 15_000
         const val MAX_BUFFER_MS = 50_000
+        const val STREAMING_REFILL_MS = 48_000
         const val BUFFER_FOR_PLAYBACK_MS = 500
         const val BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS = 5_000
 
@@ -103,8 +120,7 @@ class NetworkBufferLoadControl private constructor(
         fun create(networkBufferMB: Int): NetworkBufferLoadControl {
             val allocator = DefaultAllocator(true, C.DEFAULT_BUFFER_SEGMENT_SIZE)
             // Приоритет времени над объемом выключен в обоих режимах: целевой объем ограничен
-            // памятью (maxBufferBytesForHeap), и для обычных битрейтов 15-50 с в него помещаются,
-            // так что поведение не меняется, а для 4K ремуксов буфер больше не переполняет кучу
+            // памятью (maxBufferBytesForHeap): дозагружаем до цели, если позволяет куча.
             return if (networkBufferMB > 0) {
                 NetworkBufferLoadControl(
                     allocator,
@@ -117,7 +133,7 @@ class NetworkBufferLoadControl private constructor(
                 NetworkBufferLoadControl(
                     allocator,
                     C.LENGTH_UNSET,
-                    MIN_BUFFER_MS,
+                    STREAMING_REFILL_MS,
                     MAX_BUFFER_MS,
                     streamingPrioritizeTime = false
                 )

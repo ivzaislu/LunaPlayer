@@ -297,7 +297,7 @@ class SettingsRepository private constructor(context: Context) {
 
     // --- Buffer Settings ---
     // Отображение процента буфера (BUFFER_DISPLAY_*)
-    fun getBufferDisplayMode(): Int = prefs.getInt("buffer_display_mode", BUFFER_DISPLAY_OFF)
+    fun getBufferDisplayMode(): Int = prefs.getInt("buffer_display_mode", BUFFER_DISPLAY_PANEL)
     fun setBufferDisplayMode(mode: Int) = prefs.edit { putInt("buffer_display_mode", mode) }
 
     // Размер буфера сетевого видео в мегабайтах (BUFFER_SIZE_AUTO = текущие параметры плеера)

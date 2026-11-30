@@ -54,6 +54,8 @@ import com.lunaplayer.model.PlaybackSpeed
 import com.lunaplayer.model.ResizeMode
 import com.lunaplayer.model.SubtitleItem
 import com.lunaplayer.player.PlayerManager
+import com.lunaplayer.player.BufferStats
+import com.lunaplayer.player.NetworkBufferLoadControl
 import com.lunaplayer.utils.MediaFormatHelper
 import com.lunaplayer.utils.afr.RuntimeFpsDetector
 import com.lunaplayer.utils.getString
@@ -233,6 +235,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     val fatalError: LiveData<PlaybackException?> = _fatalError
     private val _bufferedPercentage = MutableLiveData(0)
     val bufferedPercentage: LiveData<Int> = _bufferedPercentage
+    private val _bufferStats = MutableLiveData(BufferStats())
+    val bufferStats: LiveData<BufferStats> = _bufferStats
     private val _bufferedPosition = MutableLiveData(0L)
     val bufferedPosition: LiveData<Long> = _bufferedPosition
     // Скорость воспроизведения (может быть своей, не из списка PlaybackSpeed)
@@ -774,16 +778,18 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private fun updateBufferInfo(p: Player) {
         _bufferedPosition.value = p.bufferedPosition
 
-        // Логика расчета процента буферизации вперед
-        // (ExoPlayer.bufferedPercentage не подходит,
-        // т.к. он показывает % буфера на прогрессе, а не заполненность буфера)
-        // Если для сетевого видео задан размер буфера в МБ - считаем по объему
-        val percent = playerManager.getNetworkBufferFillPercent() ?: run {
-            val bufferedDuration = p.bufferedPosition - p.currentPosition
-            val targetBuffer = if (bufferedDuration > 6_000L) 50_000L else 5_000L
-            val maxPercent = if (targetBuffer == 5_000L) 99 else 100
-            ((bufferedDuration * 101) / targetBuffer).toInt().coerceIn(0, maxPercent)
-        }
+        val ahead = (p.bufferedPosition - p.currentPosition).coerceAtLeast(0L)
+        val remaining = if (!p.isCurrentMediaItemLive && p.duration > 0L)
+            (p.duration - p.currentPosition).coerceAtLeast(0L) else null
+        val target = remaining?.coerceAtMost(NetworkBufferLoadControl.MAX_BUFFER_MS.toLong())
+            ?: NetworkBufferLoadControl.MAX_BUFFER_MS.toLong()
+        val percent = if (remaining != null && ahead >= remaining) 100 else
+            playerManager.getNetworkBufferFillPercent() ?: BufferStats.fillPercent(ahead, target)
+        val network = p.currentMediaItem?.localConfiguration?.uri?.scheme?.lowercase() in
+            setOf("http", "https", "smb", "rtsp", "ftp")
+        val videoBitrate = playerManager.exoPlayer?.videoFormat?.bitrate?.takeIf { it > 0 }?.toLong()
+        val stats = BufferStats(ahead, percent, if (network) playerManager.getMeasuredBandwidthBps() else null, videoBitrate)
+        if (_bufferStats.value != stats) _bufferStats.value = stats
         _bufferedPercentage.value = percent
     }
 

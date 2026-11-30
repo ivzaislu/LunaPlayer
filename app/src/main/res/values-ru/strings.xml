@@ -429,4 +429,5 @@
     <string name="pref_online_segment_search">Онлайн-поиск сегментов</string>
     <string name="pref_online_segment_search_desc">Разрешить передачу IMDb/TMDB ID, номера серии и длительности базам сегментов</string>
     <string name="online_segment_on">Вкл.</string>
+    <string name="buffer_info_format">Буфер (%1$d сек) %2$d%% · Скорость %3$s Мбит/с · Битрейт %4$s Мбит/с</string>
 </resources>

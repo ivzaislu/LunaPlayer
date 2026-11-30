@@ -104,6 +104,9 @@ class PlayerManager(
     // Для расчета заполненности буфера, заданного в МБ
     private var bufferAllocator: DefaultAllocator? = null
     private var networkBufferBytes: Int = C.LENGTH_UNSET
+    private var preloadNextEpisode = false
+    private var measuredBandwidthBps: Long? = null
+    private var bandwidthSampleTimeMs = 0L
     private var loudnessEnhancer: LoudnessEnhancer? = null
     private var iecSink: IecCarrierSink? = null
 
@@ -117,7 +120,7 @@ class PlayerManager(
 
     // Пишется из IO-потока парсера, читается из потоков загрузки и главного потока
     @Volatile
-    private var currentTrackInfo: Map<Int, UnifiedMetadataReader.TrackInfo> = emptyMap()
+    private val trackInfoByMediaId = ConcurrentHashMap<String, Map<Int, UnifiedMetadataReader.TrackInfo>>()
     var onMetadataAvailable: (() -> Unit)? = null
     var onPlayerCreated: ((ExoPlayer) -> Unit)? = null
     var onVideoFormatChanged: ((Format) -> Unit)? = null
@@ -213,17 +216,17 @@ class PlayerManager(
      * (плейлист HLS, сегменты, субтитры, чтение метаданных), а не переключаются глобально
      * при смене элемента: следующий элемент плеер начинает грузить раньше, чем приходит onMediaItemTransition.
      */
-    private fun createParsingDataSourceFactory(headers: Map<String, String> = emptyMap()): ParsingDataSourceFactory {
+    private fun createParsingDataSourceFactory(headers: Map<String, String> = emptyMap(), mediaId: String? = null): ParsingDataSourceFactory {
         val itemHeaders = requestHeaders(headers)
         return ParsingDataSourceFactory(
             upstreamFactory = ResolvingDataSource.Factory(prefetchingDataSourceFactory) { dataSpec ->
                 dataSpec.withAdditionalHeaders(itemHeaders)
             },
             onMetadataParsed = { metadataMap ->
-                currentTrackInfo = metadataMap
+                if (mediaId != null) trackInfoByMediaId[mediaId] = metadataMap
                 onMetadataAvailable?.invoke()
             },
-            isMetadataParsed = { currentTrackInfo.isNotEmpty() }
+            isMetadataParsed = { mediaId != null && !trackInfoByMediaId[mediaId].isNullOrEmpty() }
         )
     }
 
@@ -570,7 +573,16 @@ class PlayerManager(
             }
         }
 
+        measuredBandwidthBps = null
         player.addAnalyticsListener(object : AnalyticsListener {
+            override fun onBandwidthEstimate(eventTime: AnalyticsListener.EventTime, totalLoadTimeMs: Int,
+                                             totalBytesLoaded: Long, bitrateEstimate: Long) {
+                if (totalLoadTimeMs > 0 && totalBytesLoaded > 0 && bitrateEstimate > 0) {
+                    measuredBandwidthBps = bitrateEstimate
+                    bandwidthSampleTimeMs = android.os.SystemClock.elapsedRealtime()
+                }
+            }
+
             override fun onVideoInputFormatChanged(
                 eventTime: AnalyticsListener.EventTime,
                 format: Format,
@@ -610,6 +622,7 @@ class PlayerManager(
         })
 
         this.exoPlayer = player
+        configureEpisodePreload(player)
 
         // 6. Restore State
         if (currentMediaItems.isNotEmpty()) {
@@ -651,10 +664,7 @@ class PlayerManager(
         // и проанализировать его структуру, вместо того чтобы гадать по пустому m3u8.
         val hlsExtractorFactory = DefaultHlsExtractorFactory(tsExtractorFlags, false)
 
-        // Фабрики по набору заголовков: обычно он один на весь плейлист
-        val hlsFactories = HashMap<Map<String, String>, HlsMediaSource.Factory>()
-        val defaultFactories = HashMap<Map<String, String>, DefaultMediaSourceFactory>()
-
+        // Метаданные и заголовки принадлежат конкретному элементу, включая предзагрузку.
         return exoItems.map { exoItem ->
             val headers = headersByMediaId[exoItem.mediaId].orEmpty()
             val uriStr = exoItem.localConfiguration?.uri?.toString() ?: ""
@@ -664,17 +674,15 @@ class PlayerManager(
             val isHls = mimeType == MimeTypes.APPLICATION_M3U8
 
             if (isHls) {
-                hlsFactories.getOrPut(headers) {
-                    HlsMediaSource.Factory(createParsingDataSourceFactory(headers))
-                        .setExtractorFactory(hlsExtractorFactory)
-                        .setLoadErrorHandlingPolicy(loadErrorHandlingPolicy)
-                }.createMediaSource(exoItem)
+                HlsMediaSource.Factory(createParsingDataSourceFactory(headers, exoItem.mediaId))
+                    .setExtractorFactory(hlsExtractorFactory)
+                    .setLoadErrorHandlingPolicy(loadErrorHandlingPolicy)
+                    .createMediaSource(exoItem)
             } else {
-                defaultFactories.getOrPut(headers) {
-                    DefaultMediaSourceFactory(appContext, extractorsFactory)
-                        .setDataSourceFactory(createParsingDataSourceFactory(headers))
-                        .setLoadErrorHandlingPolicy(loadErrorHandlingPolicy)
-                }.createMediaSource(exoItem)
+                DefaultMediaSourceFactory(appContext, extractorsFactory)
+                    .setDataSourceFactory(createParsingDataSourceFactory(headers, exoItem.mediaId))
+                    .setLoadErrorHandlingPolicy(loadErrorHandlingPolicy)
+                    .createMediaSource(exoItem)
             }
         }
     }
@@ -878,13 +886,14 @@ class PlayerManager(
      */
     fun reloadPlaylistItems(items: List<MediaItem>, index: Int, positionMs: Long,
                             shouldPlay: Boolean = true, resetTrackMetadata: Boolean = false) {
-        if (resetTrackMetadata) currentTrackInfo = emptyMap()
+        if (resetTrackMetadata) items.getOrNull(index)?.uuid?.let { trackInfoByMediaId.remove(it) }
         headersByMediaId = items.associate { it.uuid to it.headers }
         reloadMediaItems(items.map { buildExoItem(it) }, index, positionMs, shouldPlay)
     }
 
     fun loadPlaylist(items: List<MediaItem>, startIndex: Int, startPosMs: Long = 0) {
-        currentTrackInfo = emptyMap()
+        trackInfoByMediaId.clear()
+        preloadNextEpisode = items.size > 1 && items.all { it.justPlus != null }
         resolvedMediaTypes.clear() // Очищаем кэш типов при новой загрузке
         resolvedMediaTypes.putAll(probedMediaTypes)
         probedMediaTypes.clear()
@@ -905,6 +914,7 @@ class PlayerManager(
             initializePlayer()
         } else {
             val sources = buildMediaSources(exoItems)
+            exoPlayer?.let { configureEpisodePreload(it) }
             exoPlayer?.setMediaSources(sources, safeStartIndex, currentPosition)
             exoPlayer?.playWhenReady = true
             exoPlayer?.prepare()
@@ -954,7 +964,18 @@ class PlayerManager(
         }
     }
 
-    fun getTrackMetadata(): Map<Int, UnifiedMetadataReader.TrackInfo> = currentTrackInfo
+    fun getTrackMetadata(): Map<Int, UnifiedMetadataReader.TrackInfo> =
+        exoPlayer?.currentMediaItem?.mediaId?.let { trackInfoByMediaId[it] }.orEmpty()
+
+    private fun configureEpisodePreload(player: ExoPlayer) {
+        player.setPreloadConfiguration(if (preloadNextEpisode)
+            ExoPlayer.PreloadConfiguration(10_000_000L)
+        else ExoPlayer.PreloadConfiguration.DEFAULT)
+    }
+
+    // Оценка пропускной способности только после реального сетевого измерения.
+    fun getMeasuredBandwidthBps(): Long? =
+        measuredBandwidthBps?.takeIf { android.os.SystemClock.elapsedRealtime() - bandwidthSampleTimeMs <= 60_000L }
 
     /**
      * Заполненность буфера (0-100) по объему, если для текущего сетевого видео задан размер в МБ.
