@@ -4,7 +4,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="400dp"
     android:layout_height="wrap_content"
-    android:background="@drawable/bg_dialog"
+    android:background="@drawable/bg_luna_source_dialog"
     android:fillViewport="true">
 
 <LinearLayout
@@ -28,7 +28,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="12dp"
-        android:background="@drawable/bg_error_details"
+        android:background="@drawable/bg_luna_source_input"
         android:hint="@string/home_playlist_name_hint"
         android:imeOptions="actionNext"
         android:importantForAutofill="no"
@@ -44,7 +44,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="12dp"
-        android:background="@drawable/bg_error_details"
+        android:background="@drawable/bg_luna_source_input"
         android:hint="@string/home_smb_address_hint"
         android:imeOptions="actionNext"
         android:importantForAutofill="no"
@@ -60,7 +60,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="12dp"
-        android:background="@drawable/bg_error_details"
+        android:background="@drawable/bg_luna_source_input"
         android:hint="@string/home_smb_user_hint"
         android:imeOptions="actionNext"
         android:importantForAutofill="no"
@@ -75,7 +75,7 @@
         android:id="@+id/edit_password"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_error_details"
+        android:background="@drawable/bg_luna_source_input"
         android:hint="@string/home_smb_password_hint"
         android:imeOptions="actionDone"
         android:importantForAutofill="no"
@@ -97,10 +97,10 @@
             style="?android:attr/buttonBarButtonStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_crash_btn_secondary"
+            android:background="@drawable/bg_luna_osd_pill"
             android:paddingHorizontal="16dp"
             android:text="@string/home_delete"
-            android:textColor="@color/selector_settings_secondary"
+            android:textColor="@color/selector_settings_primary"
             android:visibility="gone" />
 
         <View
@@ -113,10 +113,10 @@
             style="?android:attr/buttonBarButtonStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_crash_btn_secondary"
+            android:background="@drawable/bg_luna_osd_pill"
             android:paddingHorizontal="16dp"
             android:text="@string/cancel_uppercase"
-            android:textColor="@color/selector_settings_secondary" />
+            android:textColor="@color/selector_settings_primary" />
 
         <Button
             android:id="@+id/btn_save"
@@ -124,7 +124,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
-            android:background="@drawable/bg_crash_btn_primary"
+            android:background="@drawable/bg_luna_osd_pill"
             android:paddingHorizontal="16dp"
             android:text="@string/save"
             android:textColor="@color/selector_settings_primary" />

@@ -45,4 +45,13 @@ class HomeLogicTest {
         assertEquals("http://192.168.1.10:8200/rootDesc.xml" to "64$1", HomeLogic.parseDlnaSource(source))
         assertEquals(null, HomeLogic.parseDlnaSource("http://only-location"))
     }
+    @Test
+    fun `watch progress is bounded and requires known duration`() {
+        assertEquals(250, HomeLogic.watchProgress(250L, 1000L))
+        assertEquals(1000, HomeLogic.watchProgress(1200L, 1000L))
+        assertEquals(null, HomeLogic.watchProgress(100L, 0L))
+        assertEquals(null, HomeLogic.watchProgress(0L, 1000L))
+        assertEquals(null, HomeLogic.watchProgress(-1L, 1000L))
+        assertEquals(500, HomeLogic.watchProgress(Long.MAX_VALUE / 2 + 1, Long.MAX_VALUE))
+    }
 }

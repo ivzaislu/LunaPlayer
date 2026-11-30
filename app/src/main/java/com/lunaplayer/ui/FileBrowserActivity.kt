@@ -750,6 +750,7 @@ class FileBrowserActivity : AppCompatActivity() {
             val icon: ImageView = view.findViewById(R.id.file_icon)
             val title: TextView = view.findViewById(R.id.file_title)
             val details: TextView = view.findViewById(R.id.file_details)
+            val watchProgress: ProgressBar = view.findViewById(R.id.file_watch_progress)
         }
 
         inner class HeaderHolder(view: View) : RecyclerView.ViewHolder(view) {
@@ -776,6 +777,11 @@ class FileBrowserActivity : AppCompatActivity() {
             holder.title.text = row.title
             holder.details.text = row.details
             holder.details.isVisible = row.details.isNotEmpty()
+            val entry = if (row.type == RowType.HISTORY) row.data as? HistoryEntry else null
+            val progress = entry?.let { HomeLogic.watchProgress(it.positionMs, it.durationMs) }
+            // При повторном использовании строки сбрасываем прогресс для файлов и источников.
+            holder.watchProgress.progress = progress ?: 0
+            holder.watchProgress.isVisible = progress != null
             holder.icon.setImageResource(
                 when (row.type) {
                     RowType.HEADER, RowType.HISTORY -> R.drawable.ic_play_arrow

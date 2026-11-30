@@ -34,6 +34,12 @@ object HomeLogic {
         else -> "${formatTime(positionMs)} / ${formatTime(durationMs)}"
     }
 
+    /** Заполнение полосы истории в промилле; неизвестная длительность не даёт ложный прогресс. */
+    fun watchProgress(positionMs: Long, durationMs: Long): Int? {
+        if (durationMs <= 0L || positionMs <= 0L) return null
+        return (positionMs.coerceAtMost(durationMs).toDouble() / durationMs * 1000).toInt()
+    }
+
     /** Источник истории для папки медиасервера: адрес описания сервера и id папки. */
     fun dlnaSource(serverLocation: String, objectId: String): String = "$serverLocation\n$objectId"
 

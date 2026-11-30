@@ -5,14 +5,14 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_app">
+    android:background="#101215">
 
     <!-- Иконка приложения слева от названия (только на главном экране) -->
     <ImageView
         android:id="@+id/files_app_icon"
         android:layout_width="36dp"
         android:layout_height="36dp"
-        android:layout_marginStart="48dp"
+        android:layout_marginStart="24dp"
         android:importantForAccessibility="no"
         android:src="@mipmap/ic_launcher_round"
         android:visibility="gone"
@@ -36,7 +36,7 @@
         app:layout_constraintEnd_toStartOf="@id/btn_files_settings"
         app:layout_constraintStart_toEndOf="@id/files_app_icon"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_goneMarginStart="48dp" />
+        app:layout_goneMarginStart="24dp" />
 
     <TextView
         android:id="@+id/files_path"
@@ -57,7 +57,7 @@
         android:layout_width="48dp"
         android:layout_height="48dp"
         android:layout_marginEnd="8dp"
-        android:background="@drawable/bg_selector_menu_item"
+        android:background="@drawable/bg_luna_osd_button"
         android:contentDescription="@string/menu_global_settings_title"
         android:focusable="true"
         android:padding="12dp"
@@ -71,8 +71,8 @@
         android:id="@+id/btn_files_close"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:layout_marginEnd="40dp"
-        android:background="@drawable/bg_selector_menu_item"
+        android:layout_marginEnd="24dp"
+        android:background="@drawable/bg_luna_osd_button"
         android:contentDescription="@string/close"
         android:focusable="true"
         android:padding="12dp"
@@ -82,19 +82,31 @@
         app:layout_constraintTop_toTopOf="@id/files_header"
         app:tint="@color/selector_settings_primary" />
 
+    <View
+        android:id="@+id/files_divider"
+        android:layout_width="0dp"
+        android:layout_height="1dp"
+        android:layout_marginStart="24dp"
+        android:layout_marginEnd="24dp"
+        android:layout_marginTop="10dp"
+        android:background="#26FFFFFF"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/files_path" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/files_list"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_marginStart="32dp"
-        android:layout_marginTop="16dp"
-        android:layout_marginEnd="32dp"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="24dp"
         android:clipToPadding="false"
         android:paddingBottom="24dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/files_path" />
+        app:layout_constraintTop_toBottomOf="@id/files_divider" />
 
     <TextView
         android:id="@+id/files_empty"
@@ -111,8 +123,12 @@
 
     <ProgressBar
         android:id="@+id/files_progress"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="180dp"
+        android:layout_height="6dp"
+        android:indeterminate="true"
+        android:indeterminateOnly="true"
+        android:indeterminateTint="@color/tv_white"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="@id/files_list"
         app:layout_constraintEnd_toEndOf="parent"
