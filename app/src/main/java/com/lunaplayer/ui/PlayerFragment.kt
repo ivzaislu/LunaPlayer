@@ -12,7 +12,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.view.ContextThemeWrapper
 import android.view.GestureDetector
 import android.view.Gravity
 import android.view.KeyEvent
@@ -21,8 +20,8 @@ import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.widget.Button
-import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -75,6 +74,10 @@ class PlayerFragment : Fragment() {
     private var zoomDialog: Dialog? = null
     private var inPictureInPicture = false
     private var skipPreviousFocusId = View.NO_ID
+    private var skipFocusPending = false
+    private val skipWindowFocusListener = ViewTreeObserver.OnWindowFocusChangeListener { hasFocus ->
+        if (hasFocus) requestPendingSkipFocus()
+    }
     private val viewModel: PlayerViewModel by activityViewModels()
     private val updateViewModel: UpdateViewModel by viewModels()
 
@@ -264,6 +267,7 @@ class PlayerFragment : Fragment() {
         afrHelper.saveOriginalState(requireActivity())
 
         view.requestFocus()
+        view.viewTreeObserver.addOnWindowFocusChangeListener(skipWindowFocusListener)
         setupControls()
         observeViewModel()
         setupBackPressedHandler()
@@ -487,7 +491,7 @@ class PlayerFragment : Fragment() {
     private fun showSkipSegmentButton() {
         val button = ui.skipSegmentButton
         val undo = viewModel.canUndoSkip.value == true
-        val visible = (viewModel.activeSkipSegment.value != null || undo) && !inPictureInPicture
+        val visible = (viewModel.activeSkipSegment.value != null || undo) && !inPictureInPicture && !ui.errorScreen.isVisible
         if (!visible) {
             val hadFocus = button.hasFocus()
             button.isVisible = false
@@ -499,6 +503,7 @@ class PlayerFragment : Fragment() {
                 }
             }
             skipPreviousFocusId = View.NO_ID
+            skipFocusPending = false
             return
         }
 
@@ -511,13 +516,27 @@ class PlayerFragment : Fragment() {
         button.isVisible = true
         button.bringToFront()
 
-        // Новый сегмент получает фокус с пульта, но не перехватывает его у открытого меню.
-        if (newAction && !button.hasFocus() && !button.isInTouchMode && button.hasWindowFocus() &&
-            sideMenuDialog?.isShowing != true && zoomDialog?.isShowing != true &&
-            !ui.isPlaylistDialogShowing) {
-            skipPreviousFocusId = view?.findFocus()?.id ?: View.NO_ID
-            button.requestFocus()
+        if (newAction) skipFocusPending = !button.hasFocus()
+        requestPendingSkipFocus()
+    }
+
+    private fun requestPendingSkipFocus() {
+        val controller = _ui ?: return
+        val button = controller.skipSegmentButton
+        if (!skipFocusPending || !button.isShown || inPictureInPicture || controller.errorScreen.isVisible) return
+        if (button.isInTouchMode) {
+            skipFocusPending = false
+            return
         }
+        // Если сегмент появился в диалоге, ждём возврата фокуса окна.
+        if (!button.hasWindowFocus() || sideMenuDialog?.isShowing == true ||
+            zoomDialog?.isShowing == true || controller.isPlaylistDialogShowing) return
+        if (button.hasFocus()) {
+            skipFocusPending = false
+            return
+        }
+        skipPreviousFocusId = view?.findFocus()?.id ?: View.NO_ID
+        if (button.requestFocus()) skipFocusPending = false
     }
 
     private fun setupControls() {
@@ -609,7 +628,7 @@ class PlayerFragment : Fragment() {
         }
 
         ui.buttonPlaylist.setOnClickListener { showPlaylist() }
-        ui.buttonQuality.setOnClickListener { showQualityPopup() }
+        ui.buttonQuality.setOnClickListener { showQualityMenu() }
 
         // SeekBar
         ui.seekBar.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
@@ -1026,6 +1045,7 @@ class PlayerFragment : Fragment() {
         viewModel.fatalError.observe(viewLifecycleOwner) { error ->
             if (error != null) {
                 ui.showFatalError(error)
+                showSkipSegmentButton()
             }
         }
 
@@ -1033,11 +1053,14 @@ class PlayerFragment : Fragment() {
         viewModel.videoDisabledError.observe(viewLifecycleOwner) { error ->
             if (error != null) {
                 ui.showVideoErrorState(error)
+                showSkipSegmentButton()
             } else {
                 // Если ошибка ушла (например, сменили видео), скрываем экран
                 // Но только если нет фатальной ошибки
                 if (viewModel.fatalError.value == null) {
                     ui.hideError()
+                    refreshLoadingArtwork()
+                    showSkipSegmentButton()
                 }
             }
         }
@@ -1170,6 +1193,7 @@ class PlayerFragment : Fragment() {
         }
 
         viewModel.bufferStats.observe(viewLifecycleOwner) { stats ->
+            if (viewModel.isBuffering.value == true) refreshLoadingArtwork()
             updateBufferDisplay(stats.percent)
         }
 
@@ -1268,8 +1292,7 @@ class PlayerFragment : Fragment() {
         }
         val stats = viewModel.bufferStats.value
         val ahead = if (player != null) (player.bufferedPosition - player.currentPosition).coerceAtLeast(0L) else 0L
-        // Не показываем устаревшие проценты при переходе между видео или неизвестном запасе.
-        val percent = stats?.takeIf { ahead > 0 && it.aheadMs > 0 && abs(it.aheadMs - ahead) <= 1000L }?.percent
+        val percent = stats?.percentForItem(player?.currentMediaItem?.mediaId, ahead)
         ui.updateBufferingState(buffering, percent, artwork)
     }
 
@@ -1442,20 +1465,25 @@ class PlayerFragment : Fragment() {
         }
     }
 
-    private fun showQualityPopup() {
-        val options = viewModel.videoQualityOptions.value ?: return
+    private fun showQualityMenu() {
+        val options = viewModel.videoQualityOptions.value.orEmpty()
         if (options.isEmpty()) return
-        timerController.stopControlsTimer()
-
-        val wrapper = ContextThemeWrapper(context, R.style.DarkPopupContext)
-        val popup = PopupMenu(wrapper, ui.buttonQuality)
-        options.forEachIndexed { index, option -> popup.menu.add(0, index, 0, option.name) }
-        popup.setOnMenuItemClickListener { item ->
-            viewModel.setVideoQuality(options[item.itemId])
-            true
+        val itemId = viewModel.player?.currentMediaItem?.mediaId
+        val current = viewModel.currentQualityName.value
+        val items = options.mapIndexed { index, option ->
+            MenuItem(index.toString(), option.name, isSelected = option.name == current)
         }
-        popup.setOnDismissListener { timerController.resetControlsTimer() }
-        popup.show()
+        showSideMenu(getString(R.string.button_label_quality), items) { selected ->
+            if (selected != null) {
+                val index = selected.id.toIntOrNull()
+                // Список мог измениться при автоматическом переходе на другую серию.
+                if (itemId == viewModel.player?.currentMediaItem?.mediaId &&
+                    viewModel.videoQualityOptions.value == options) {
+                    index?.let { options.getOrNull(it) }?.let(viewModel::setVideoQuality)
+                }
+                sideMenuDialog?.dismiss()
+            }
+        }
     }
 
     /** Видимость кнопок нижней панели: доступность функции и выбор пользователя в настройках. */
@@ -1567,6 +1595,9 @@ class PlayerFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        view?.viewTreeObserver?.takeIf { it.isAlive }?.removeOnWindowFocusChangeListener(skipWindowFocusListener)
+        skipFocusPending = false
+        skipPreviousFocusId = View.NO_ID
         // Сначала отвязываем поверхность от плеера
         viewModel.player?.setVideoSurface(null)
 

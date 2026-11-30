@@ -69,6 +69,13 @@ class PlayerUiController(private val rootView: View) {
     // Panels
     val controlsView: View = rootView.findViewById(R.id.playback_controls)
     val topInfoPanel: View = rootView.findViewById(R.id.top_info_panel)
+    private val controlsLayoutListener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+        positionInitialLoader()
+    }
+
+    init {
+        controlsView.addOnLayoutChangeListener(controlsLayoutListener)
+    }
 
     // Info Panel
     val videoTitleTextView: TextView = topInfoPanel.findViewById(R.id.video_title)
@@ -148,12 +155,14 @@ class PlayerUiController(private val rootView: View) {
     }
 
     private fun positionInitialLoader() {
-        // При открытом OSD оставляем индикатор над панелью управления.
-        val offset = if (controlsView.isVisible) 120f * rootView.resources.displayMetrics.density else 0f
-        initialLoadingContainer.translationY = -offset
+        // Используем фактическую высоту OSD вместе с его внешним отступом.
+        val margin = (controlsView.layoutParams as? ViewGroup.MarginLayoutParams)?.bottomMargin ?: 0
+        val offset = if (controlsView.isVisible) controlsView.height + margin else 0
+        initialLoadingContainer.translationY = -offset.toFloat()
     }
 
     fun releaseArtwork() {
+        controlsView.removeOnLayoutChangeListener(controlsLayoutListener)
         currentArtwork = null
         loadingArtworkUri = null
         posterKey = null
@@ -676,15 +685,16 @@ class PlayerUiController(private val rootView: View) {
         if (focusOnSeekBar) seekBar.requestFocus() else playPauseButton.requestFocus()
     }
 
-    fun hideControls() {
+    fun hideControls(keepSkipFocus: Boolean = true) {
+        val preserveSkip = keepSkipFocus && skipSegmentButton.hasFocus()
         controlsView.visibility = View.GONE
         positionInitialLoader()
         topInfoPanel.visibility = View.GONE
         updateClockVisibility() // Показываем одиночные часы, если они разрешены
 
-        // Автоскрытие OSD не должно отнимать фокус у видимой кнопки пропуска.
-        if (!inPictureInPicture && skipSegmentButton.isVisible && !skipSegmentButton.isInTouchMode &&
-            skipSegmentButton.hasWindowFocus() &&
+        // Сохраняем фокус только если он уже был на кнопке: ручной уход не отменяем.
+        if (preserveSkip && !inPictureInPicture && skipSegmentButton.isVisible &&
+            !skipSegmentButton.isInTouchMode && skipSegmentButton.hasWindowFocus() &&
             skipSegmentButton.requestFocus()) return
         rootView.findViewById<View>(R.id.root_container).requestFocus()
     }

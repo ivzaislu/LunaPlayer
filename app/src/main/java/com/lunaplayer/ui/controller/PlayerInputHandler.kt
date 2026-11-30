@@ -75,7 +75,8 @@ class PlayerInputHandler(
                     return true
                 }
                 if (event.keyCode == KeyEvent.KEYCODE_DPAD_UP) {
-                    onHideControls()
+                    // Пользователь намеренно покинул кнопку; следующий OK снова управляет плеером.
+                    ui.hideControls(keepSkipFocus = false)
                     return true
                 }
             } else if (event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN && !ui.controlsView.isVisible) {

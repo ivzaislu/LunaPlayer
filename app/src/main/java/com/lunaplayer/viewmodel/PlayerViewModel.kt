@@ -789,7 +789,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         val network = p.currentMediaItem?.localConfiguration?.uri?.scheme?.lowercase() in
             setOf("http", "https", "smb", "rtsp", "ftp")
         val videoBitrate = playerManager.exoPlayer?.videoFormat?.bitrate?.takeIf { it > 0 }?.toLong()
-        val stats = BufferStats(ahead, percent, if (network) playerManager.getMeasuredBandwidthBps() else null, videoBitrate)
+        val stats = BufferStats(ahead, percent, if (network) playerManager.getMeasuredBandwidthBps() else null,
+            videoBitrate, p.currentMediaItem?.mediaId)
         if (_bufferStats.value != stats) _bufferStats.value = stats
         _bufferedPercentage.value = percent
     }
