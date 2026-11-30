@@ -39,7 +39,6 @@ import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import com.lunaplayer.BuildConfig
 import com.lunaplayer.R
 import com.lunaplayer.data.SettingsRepository
 import com.lunaplayer.logic.TrackLogic
@@ -1087,6 +1086,8 @@ class PlayerFragment : Fragment() {
 
         // UpdateViewModel Observers
         updateViewModel.updateInfo.observe(viewLifecycleOwner) { info ->
+            // Версия приложения остаётся в глобальных настройках, не в OSD.
+            ui.buttonUpdate.isVisible = info != null
             if (info != null) {
                 ui.buttonUpdate.text = getString(R.string.update_btn_update_fmt, info.version)
                 ui.buttonUpdate.alpha = 1.0f
@@ -1097,11 +1098,7 @@ class PlayerFragment : Fragment() {
                     startActivity(intent)
                 }
             } else {
-                ui.buttonUpdate.text = getString(R.string.version, BuildConfig.VERSION_NAME)
-                ui.buttonUpdate.alpha = 0.5f
-                ui.buttonUpdate.setOnClickListener {
-                    updateViewModel.forceCheckUpdates()
-                }
+                ui.buttonUpdate.setOnClickListener(null)
             }
         }
 

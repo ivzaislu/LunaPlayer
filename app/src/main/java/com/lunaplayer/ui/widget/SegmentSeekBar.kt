@@ -37,7 +37,7 @@ class SegmentSeekBar @JvmOverloads constructor(
             val b = segment.endMs.toDouble() / durationMs
             val x1 = left + (right - left) * (if (rtl) 1 - b else a).toFloat()
             val x2 = left + (right - left) * (if (rtl) 1 - a else b).toFloat()
-            markerPaint.color = if (segment.kind == JustPlusSegments.Kind.AD) 0xFFE28566.toInt() else 0xFFEDA745.toInt()
+            markerPaint.color = if (segment.kind == JustPlusSegments.Kind.AD) 0xFF999999.toInt() else 0xFFD5D5D5.toInt()
             canvas.drawRect(x1, y, x2, y + 2f * density, markerPaint)
         }
     }
