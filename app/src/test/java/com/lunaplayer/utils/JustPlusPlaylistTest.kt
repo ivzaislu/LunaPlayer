@@ -74,6 +74,40 @@ class JustPlusPlaylistTest {
         assertNull(session.items.single().justPlus?.positionMs)
     }
 
+    @Test
+    fun `track keys normalize languages and preserve explicit subtitle off`() {
+        val entry = item("https://example.com/video") {
+            putString("audio_index", "2.0")
+            putString("audio_label", "LostFilm")
+            putStringArray("audio_languages", arrayOf("RU-ru", "ukr", "zz"))
+            putString("audio_language", "en")
+            putDouble("audio_language_ordinal", 1.5)
+            putStringArray("subtitle_languages", emptyArray())
+        }
+        val root = Bundle().apply {
+            putParcelableArray("items", arrayOf(entry))
+            putInt("audio_index", 0)
+        }
+        val session = requireNotNull(IntentUtils.parseJustPlusPlaylist(Intent().putExtra("playlist", root)))
+        val tracks = requireNotNull(session.items.single().justPlus).trackPreferences
+        assertEquals(2, tracks.audio.index)
+        assertEquals(listOf("rus", "ukr"), tracks.audio.languages)
+        assertNull(tracks.audio.ordinal)
+        assertEquals(emptyList<String>(), tracks.subtitle.languages)
+        assertEquals(0, session.trackPreferences.audio.index)
+        assertEquals(3, session.warnings.size)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `indexed subtitle list cannot silently drop malformed item`() {
+        val entry = item("https://example.com/video") {
+            putInt("subtitle_index", 0)
+            putParcelableArray("subtitles", arrayOf(Bundle()))
+        }
+        val root = Bundle().apply { putParcelableArray("items", arrayOf(entry)) }
+        IntentUtils.parseJustPlusPlaylist(Intent().putExtra("playlist", root))
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun `invalid start index is rejected instead of shifted`() {
         val root = Bundle().apply {

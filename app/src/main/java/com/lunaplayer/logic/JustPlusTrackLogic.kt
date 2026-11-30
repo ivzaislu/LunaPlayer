@@ -1,0 +1,137 @@
+package com.lunaplayer.logic
+
+import com.lunaplayer.model.JustPlusTrackRequest
+import com.lunaplayer.model.JustPlusTrackReport
+import java.util.Locale
+
+internal object JustPlusTrackLogic {
+    data class Track(val menuIndex: Int, val index: Int, val language: String?, val label: String?,
+                     val supported: Boolean = true, val selected: Boolean = false,
+                     val forced: Boolean = false, val sdh: Boolean = false, val commentary: Boolean = false)
+    data class Choice(val menuIndex: Int, val reason: String)
+    data class Pick(val label: String?, val language: String?, val ordinal: Int?, val off: Boolean = false,
+                    val forced: Boolean = false, val sdh: Boolean = false, val commentary: Boolean = false)
+
+    private val languages by lazy {
+        Locale.getISOLanguages().flatMap { code ->
+            val iso3 = runCatching { Locale(code).isO3Language }.getOrNull()
+            listOfNotNull(iso3?.let { code to it }, iso3?.let { it to it })
+        }.toMap() + mapOf("ger" to "deu", "fre" to "fra", "chi" to "zho", "cze" to "ces",
+            "dut" to "nld", "gre" to "ell", "rum" to "ron", "slo" to "slk", "alb" to "sqi",
+            "arm" to "hye", "baq" to "eus", "bur" to "mya", "geo" to "kat", "ice" to "isl",
+            "mac" to "mkd", "mao" to "mri", "may" to "msa", "per" to "fas", "tib" to "bod",
+            "wel" to "cym", "fil" to "fil", "yue" to "yue", "cmn" to "cmn", "gsw" to "gsw")
+    }
+
+    fun normalizeLanguage(value: String?): String? {
+        val code = value?.trim()?.lowercase(Locale.ROOT)?.replace('_', '-')?.substringBefore('-')
+        return languages[code ?: return null]
+    }
+
+    fun inferredLanguage(track: Track): String? {
+        normalizeLanguage(track.language)?.let { return it }
+        val name = track.label?.trim()?.lowercase(Locale.ROOT) ?: return null
+        return normalizeLanguage(name) ?: when (name) {
+            "русский", "russian" -> "rus"
+            "українська", "украинский", "ukrainian" -> "ukr"
+            "english", "английский" -> "eng"
+            "deutsch", "german", "немецкий" -> "deu"
+            else -> null
+        }
+    }
+
+    private fun words(label: String): Set<String> =
+        Regex("[\\p{L}\\p{N}]+").findAll(label.lowercase(Locale.ROOT)).map { it.value }
+            .filter { it !in setOf("ac3", "eac3", "aac", "dts", "truehd", "flac", "opus", "stereo",
+                "mvo", "dvo", "svo", "dub", "дубляж", "озвучка", "многоголосый", "audio") &&
+                !it.matches(Regex("[0-9]+(?:k|kbps|ch)?")) && normalizeLanguage(it) == null }.toSet()
+
+    fun labelMatches(expected: String, actual: String?): Boolean {
+        if (actual.isNullOrBlank()) return false
+        if (expected.trim().equals(actual.trim(), true)) return true
+        val e = expected.lowercase(Locale.ROOT)
+        val a = actual.lowercase(Locale.ROOT)
+        fun flag(value: String, pattern: String) = Regex("(?<![\\p{L}\\p{N}])(?:$pattern)(?![\\p{L}\\p{N}])").containsMatchIn(value)
+        for (pattern in listOf("forced|signs|форсированные", "sdh|cc|hearing impaired", "commentary|комментарии", "18\\+")) {
+            if (flag(e, pattern) != flag(a, pattern)) return false
+        }
+        val x = words(expected)
+        val y = words(actual)
+        return x.isNotEmpty() && y.isNotEmpty() && (x.containsAll(y) || y.containsAll(x) ||
+            x.joinToString("") == y.joinToString(""))
+    }
+
+    private fun languageTracks(tracks: List<Track>, language: String?): List<Track> =
+        tracks.filter { inferredLanguage(it) == language }
+
+    fun pick(track: Track?, tracks: List<Track>): Pick {
+        if (track == null) return Pick(null, null, null, off = true)
+        val language = inferredLanguage(track)
+        return Pick(track.label, language, languageTracks(tracks, language).indexOf(track).takeIf { it >= 0 },
+            forced = track.forced, sdh = track.sdh, commentary = track.commentary)
+    }
+
+    fun resolvePick(pick: Pick, tracks: List<Track>, subtitle: Boolean): Int? {
+        if (pick.off) return if (subtitle) 0 else null
+        val matching = tracks.filter { it.supported && it.forced == pick.forced &&
+            it.sdh == pick.sdh && it.commentary == pick.commentary }
+        pick.label?.let { label ->
+            matching.firstOrNull { inferredLanguage(it) == pick.language && labelMatches(label, it.label) }?.let { return it.menuIndex }
+            matching.firstOrNull { labelMatches(label, it.label) }?.let { return it.menuIndex }
+        }
+        return pick.ordinal?.let { languageTracks(tracks, pick.language).getOrNull(it) }
+            ?.takeIf { it in matching }?.menuIndex
+    }
+
+    fun choose(tracks: List<Track>, item: JustPlusTrackRequest, root: JustPlusTrackRequest,
+               subtitle: Boolean, viewer: Pick?, selectedSubtitle: Set<Int> = emptySet(),
+               fallbackMenuIndex: Int? = null): Choice? {
+        val playable = tracks.filter { it.supported }
+        if (playable.isEmpty()) return null
+        viewer?.let { resolvePick(it, tracks, subtitle) }?.let { return Choice(it, "viewer") }
+        fun explicit(request: JustPlusTrackRequest, selected: Boolean): Choice? {
+            if (subtitle && request.index == -1) return Choice(0, "index")
+            if (subtitle && request.languages?.isEmpty() == true) return Choice(0, "languages")
+            request.index?.let { index ->
+                playable.firstOrNull { it.index == index && (request.label == null || labelMatches(request.label, it.label)) }
+                    ?.let { return Choice(it.menuIndex, "index") }
+            }
+            if (selected) playable.firstOrNull { it.menuIndex in selectedSubtitle }?.let { return Choice(it.menuIndex, "selected") }
+            request.label?.let { label ->
+                val pool = request.languages?.takeIf { it.isNotEmpty() }?.flatMap { language ->
+                    playable.filter { inferredLanguage(it) == language }
+                } ?: playable
+                pool.firstOrNull { labelMatches(label, it.label) }?.let { return Choice(it.menuIndex, "label") }
+            }
+            val language = request.languages?.firstOrNull()
+            if (language != null && request.ordinal != null) {
+                val list = languageTracks(tracks, language)
+                if (request.count == null || request.count == list.size)
+                    list.getOrNull(request.ordinal)?.takeIf { it.supported }?.let { return Choice(it.menuIndex, "language_ordinal") }
+            }
+            return null
+        }
+        explicit(item, subtitle)?.let { return it }
+        explicit(root, false)?.let { return it }
+        val prefs = item.languages ?: root.languages
+        for (language in prefs.orEmpty()) {
+            val matches = playable.filter { inferredLanguage(it) == language }
+            if (matches.isNotEmpty()) {
+                val best = if (subtitle) matches.firstOrNull { !it.forced && !it.sdh } ?: matches.first()
+                    else matches.firstOrNull { it.selected && !it.commentary } ?: matches.firstOrNull { !it.commentary } ?: matches.first()
+                return Choice(best.menuIndex, "languages")
+            }
+        }
+        if (subtitle && fallbackMenuIndex == 0) return Choice(0, "player")
+        val fallback = playable.firstOrNull { it.menuIndex == fallbackMenuIndex } ?: playable.firstOrNull { it.selected }
+        return if (subtitle) Choice(fallback?.menuIndex ?: 0, "player")
+            else fallback?.let { Choice(it.menuIndex, "player") }
+    }
+
+    fun report(track: Track?, tracks: List<Track>, reason: String, subtitle: Boolean): JustPlusTrackReport? {
+        if (track == null) return if (subtitle) JustPlusTrackReport(-1, null, null, null, null, reason) else null
+        val same = languageTracks(tracks, inferredLanguage(track))
+        return JustPlusTrackReport(track.index, track.language?.takeIf { normalizeLanguage(it) != null },
+            track.label, same.indexOf(track).takeIf { it >= 0 }, same.size, reason)
+    }
+}

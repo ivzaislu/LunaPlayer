@@ -15,6 +15,9 @@ import com.lunaplayer.model.JustPlusItem
 import com.lunaplayer.model.JustPlusPlaylist
 import com.lunaplayer.model.JustPlusQuality
 import com.lunaplayer.model.JustPlusVoice
+import com.lunaplayer.model.JustPlusTrackPreferences
+import com.lunaplayer.model.JustPlusTrackRequest
+import com.lunaplayer.logic.JustPlusTrackLogic
 import com.lunaplayer.model.MediaItem
 import com.lunaplayer.model.SubtitleItem
 
@@ -76,6 +79,8 @@ object IntentUtils {
         require(rawItems.isNotEmpty()) { "playlist.items must not be empty" }
         val index = root.getInt("start_index", 0)
         require(index in rawItems.indices) { "playlist.start_index out of range" }
+        val warnings = mutableListOf<String>()
+        val rootTracks = parseTrackPreferences(root, "playlist", warnings)
         val rootHeaders = justPlusHeaders(root)
         val items = rawItems.mapIndexed { i, raw ->
             val item = raw as? Bundle ?: throw IllegalArgumentException("playlist.items[$i] must be a Bundle")
@@ -83,18 +88,20 @@ object IntentUtils {
             val episodeTitle = item.nonBlank("episode_title")
             val uri = item.nonBlank("uri")?.toUri()
             val qualities = parseQualities(item)
-            val itemSubtitles = parseJustPlusSubtitles(item)
+            val itemTracks = parseTrackPreferences(item, "items[$i]", warnings)
+            val strictSubtitles = listOfNotNull(rootTracks.subtitle.index, itemTracks.subtitle.index).any { it >= 0 }
+            val itemSubtitles = parseJustPlusSubtitles(item, "items[$i]", warnings, strictSubtitles)
             val rawVoices = bundleEntries(item, "voices")
             require(rawVoices.isEmpty() || (uri == null && qualities.isEmpty())) {
                 "playlist.items[$i] cannot combine voices with uri/qualities"
             }
-            val voices = rawVoices.mapNotNull { rawVoice ->
-                val voice = rawVoice as? Bundle ?: return@mapNotNull null
-                val label = voice.nonBlank("label") ?: return@mapNotNull null
+            val voices = rawVoices.mapIndexedNotNull { j, rawVoice ->
+                val voice = rawVoice as? Bundle ?: return@mapIndexedNotNull null
+                val label = voice.nonBlank("label") ?: return@mapIndexedNotNull null
                 val variants = parseQualities(voice)
-                val stream = initialUri(voice.nonBlank("uri")?.toUri(), variants) ?: return@mapNotNull null
+                val stream = initialUri(voice.nonBlank("uri")?.toUri(), variants) ?: return@mapIndexedNotNull null
                 JustPlusVoice(label, stream, variants,
-                    if (voice.containsKey("subtitles")) parseJustPlusSubtitles(voice) else itemSubtitles,
+                    if (voice.containsKey("subtitles")) parseJustPlusSubtitles(voice, "items[$i].voices[$j]", warnings, strictSubtitles) else itemSubtitles,
                     voice.getBoolean("selected", false))
             }
             val selectedVoice = voices.firstOrNull { it.selected } ?: voices.firstOrNull()
@@ -124,14 +131,16 @@ object IntentUtils {
                     imdbId = item.nonBlank("imdb_id"), tmdbId = item.nonBlank("tmdb_id"),
                     season = (item.get("season") as? Int), episode = (item.get("episode") as? Int),
                     positionMs = position, segments = item.nonBlank("segments"),
-                    qualities = selectedVoice?.qualities ?: qualities, voices = voices, voiceLabel = selectedVoice?.label
+                    qualities = selectedVoice?.qualities ?: qualities, voices = voices, voiceLabel = selectedVoice?.label,
+                    trackPreferences = itemTracks
                 )
             )
         }
         val interval = timeMs(root, "report_interval") ?: 0L
         return JustPlusPlaylist(items, index, root.get("ask_resume") as? Boolean,
             root.get("result_callback") as? PendingIntent,
-            if (interval > 0) interval.coerceAtLeast(30_000L) else 0L)
+            if (interval > 0) interval.coerceAtLeast(30_000L) else 0L, rootTracks,
+            if (warnings.size <= 20) warnings.toList() else warnings.take(19) + "… ${warnings.size - 19} more")
     }
 
     @Suppress("DEPRECATION")
@@ -167,17 +176,75 @@ object IntentUtils {
     private fun initialUri(uri: Uri?, qualities: List<JustPlusQuality>): Uri? =
         qualities.firstOrNull { it.selected }?.uri ?: uri ?: qualities.firstOrNull()?.uri
 
-    private fun parseJustPlusSubtitles(bundle: Bundle): List<SubtitleItem> {
+    private fun parseJustPlusSubtitles(bundle: Bundle, path: String, warnings: MutableList<String>,
+                                       strict: Boolean): List<SubtitleItem> {
         var selected = false
-        return bundleEntries(bundle, "subtitles").mapNotNull { raw ->
-            val sub = raw as? Bundle ?: return@mapNotNull null
-            val uri = sub.nonBlank("uri")?.toUri() ?: return@mapNotNull null
+        return bundleEntries(bundle, "subtitles").mapIndexedNotNull { i, raw ->
+            val sub = raw as? Bundle
+            val uri = sub?.nonBlank("uri")?.toUri()
+            if (sub == null || uri == null) {
+                val message = "$path.subtitles[$i] has no uri"
+                require(!strict) { "$message, and subtitle_index counts on it" }
+                warnings.add("$message; skipped")
+                return@mapIndexedNotNull null
+            }
             val enabled = !selected && sub.getBoolean("selected", false)
             if (enabled) selected = true
             SubtitleItem(uri, name = sub.nonBlank("label"),
                 mimeType = sub.nonBlank("mime") ?: MediaFormatHelper.getSubtitleMimeType(uri),
                 language = sub.nonBlank("language"), selected = enabled)
         }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun parseTrackPreferences(bundle: Bundle, path: String, warnings: MutableList<String>): JustPlusTrackPreferences {
+        fun read(prefix: String, subtitle: Boolean): JustPlusTrackRequest {
+            fun warn(key: String, problem: String) { warnings.add("$path.$key: $problem") }
+            fun integer(suffix: String, minimum: Int): Int? {
+                val key = "${prefix}_$suffix"
+                if (!bundle.containsKey(key)) return null
+                val raw = bundle.get(key)
+                val n = when (raw) {
+                    is Number -> raw.toDouble()
+                    is String -> raw.trim().toDoubleOrNull()
+                    else -> null
+                }
+                if (n == null || !n.isFinite() || n % 1 != 0.0 || n < minimum || n > Int.MAX_VALUE) {
+                    warn(key, "invalid whole number"); return null
+                }
+                return n.toInt()
+            }
+            val listKey = "${prefix}_languages"
+            val singleKey = "${prefix}_language"
+            val labelKey = "${prefix}_label"
+            val label = (bundle.get(labelKey) as? String)?.trim()?.takeIf { it.isNotEmpty() }
+            if (bundle.containsKey(labelKey) && bundle.get(labelKey) !is String) warn(labelKey, "not a string")
+            val hasList = bundle.containsKey(listKey)
+            if (hasList && bundle.containsKey(singleKey)) warn(singleKey, "ignored: $listKey is given")
+            val raw = bundle.get(if (hasList) listKey else singleKey)
+            val codes: List<Any?>? = when (raw) {
+                is String -> raw.split(',').filter { it.isNotBlank() }
+                is Array<*> -> raw.toList()
+                else -> null
+            }
+            if (raw != null && codes == null) warn(if (hasList) listKey else singleKey, "invalid language list")
+            val normalized = codes?.mapNotNull { code ->
+                JustPlusTrackLogic.normalizeLanguage(code as? String).also {
+                    if (it == null) warn(if (hasList) listKey else singleKey, "invalid language code")
+                }
+            }?.distinct()
+            val langs = if (subtitle && hasList && raw is Array<*> && raw.isEmpty()) emptyList()
+                else normalized?.takeIf { it.isNotEmpty() }
+            val index = integer("index", if (subtitle) -1 else 0)
+            var ordinal = integer("language_ordinal", 0)
+            val count = integer("language_count", 1)
+            if (ordinal != null && langs.isNullOrEmpty()) {
+                warn("${prefix}_language_ordinal", "ignored: no language to count in")
+                ordinal = null
+            }
+            return JustPlusTrackRequest(index, label, langs, ordinal, count)
+        }
+        return JustPlusTrackPreferences(read("audio", false), read("subtitle", true))
     }
 
     // Just+ принимает пары, строки Name: value и их комбинации.

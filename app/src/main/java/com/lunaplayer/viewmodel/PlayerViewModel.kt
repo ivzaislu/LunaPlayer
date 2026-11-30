@@ -35,6 +35,8 @@ import com.lunaplayer.R
 import com.lunaplayer.data.SettingsRepository
 import com.lunaplayer.data.VideoSettings
 import com.lunaplayer.logic.JustPlusVariantLogic
+import com.lunaplayer.logic.JustPlusTrackLogic
+import com.lunaplayer.model.JustPlusTrackPreferences
 import com.lunaplayer.logic.JustPlusSegments
 import com.lunaplayer.logic.FileChapterReader
 import com.lunaplayer.logic.OnlineSegmentFinder
@@ -296,6 +298,132 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     var justPlusPlaylist: JustPlusPlaylist? = null
         private set
     private var justPlusReport: JustPlusReportSession? = null
+    private data class SessionTrackChoice(val pick: JustPlusTrackLogic.Pick, val reason: String, val mediaIndex: Int)
+    private val sessionAudioChoices = mutableMapOf<String, SessionTrackChoice>()
+    private val sessionSubtitleChoices = mutableMapOf<String, SessionTrackChoice>()
+    private var viewerAudioPick: JustPlusTrackLogic.Pick? = null
+    private var viewerSubtitlePick: JustPlusTrackLogic.Pick? = null
+
+    private fun resetSessionTrackChoices() {
+        sessionAudioChoices.clear()
+        sessionSubtitleChoices.clear()
+        viewerAudioPick = null
+        viewerSubtitlePick = null
+    }
+
+    private fun externalSubtitleIndex(option: TrackOption): Int? =
+        option.format?.id?.substringAfterLast(':')?.takeIf { it.startsWith("jp-sub-") }
+            ?.removePrefix("jp-sub-")?.toIntOrNull()
+
+    private fun sessionTracks(options: List<TrackOption>, subtitle: Boolean): List<JustPlusTrackLogic.Track> {
+        val numbered = options.withIndex().filter { !it.value.isOff && it.value.format != null }
+            .let { entries -> if (subtitle) entries.sortedBy { externalSubtitleIndex(it.value)?.plus(1) ?: 0 } else entries }
+        return numbered.mapIndexed { index, entry ->
+            val option = entry.value
+            val format = requireNotNull(option.format)
+            val label = option.nameFromMeta?.takeIf { externalSubtitleIndex(option) == null }
+                ?: format.label
+            val name = label.orEmpty().lowercase(java.util.Locale.ROOT)
+            JustPlusTrackLogic.Track(entry.index, index, format.language, label,
+                supported = option.group?.isTrackSupported(option.trackIndex) == true,
+                selected = option.group?.isTrackSelected(option.trackIndex) == true,
+                forced = subtitle && (format.selectionFlags and C.SELECTION_FLAG_FORCED != 0 ||
+                    Regex("\\b(forced|signs)\\b").containsMatchIn(name)),
+                sdh = subtitle && Regex("\\b(sdh|cc)\\b").containsMatchIn(name),
+                commentary = !subtitle && (format.roleFlags and C.ROLE_FLAG_COMMENTARY != 0 ||
+                    Regex("\\bcommentary\\b").containsMatchIn(name)))
+        }
+    }
+
+    private fun applySessionLanguagePreferences(p: Player) {
+        val root = justPlusPlaylist?.trackPreferences ?: return
+        val builder = p.trackSelectionParameters.buildUpon()
+        root.audio.languages?.takeIf { it.isNotEmpty() }?.let { builder.setPreferredAudioLanguages(*it.toTypedArray()) }
+        root.subtitle.languages?.let { builder.setPreferredTextLanguages(*it.toTypedArray()) }
+        p.trackSelectionParameters = builder.build()
+    }
+
+    private fun chooseSessionTrack(item: MediaItem, options: List<TrackOption>, selected: Int, subtitle: Boolean): Int {
+        val session = justPlusPlaylist ?: return selected
+        val itemPrefs = item.justPlus?.trackPreferences ?: JustPlusTrackPreferences()
+        val tracks = sessionTracks(options, subtitle)
+        if (tracks.none { it.supported }) return selected
+        val choices = if (subtitle) sessionSubtitleChoices else sessionAudioChoices
+        val saved = choices[item.uuid]
+        val viewer = if (subtitle) viewerSubtitlePick else viewerAudioPick
+        val selectedSubs = if (subtitle) options.withIndex().filter { entry ->
+            externalSubtitleIndex(entry.value)?.let { item.subtitles.getOrNull(it)?.selected == true } == true
+        }.map { it.index }.toSet() else emptySet()
+        val type = if (subtitle) C.TRACK_TYPE_TEXT else C.TRACK_TYPE_AUDIO
+        val oldIndex = saved?.let {
+            JustPlusTrackLogic.resolvePick(it.pick, tracks, subtitle) ?:
+                tracks.firstOrNull { track -> track.index == it.mediaIndex && track.supported &&
+                    JustPlusTrackLogic.inferredLanguage(track) == it.pick.language &&
+                    track.forced == it.pick.forced && track.sdh == it.pick.sdh &&
+                    track.commentary == it.pick.commentary &&
+                    (it.pick.label == null || JustPlusTrackLogic.labelMatches(it.pick.label, track.label)) }?.menuIndex
+        }
+        // При первом открытии применяем контракт, при возврате — ранее выбранную дорожку.
+        val fallback = if (subtitle) {
+            val mode = repository.getSubtitleAutoMode()
+            if (mode == SettingsRepository.SUB_AUTO_DEFAULT) {
+                if (rootOrItemLanguages(itemPrefs, session.trackPreferences).isNullOrEmpty()) 0 else selected
+            } else TrackLogic.autoSubtitleIndex(options, mode, preferredSubtitleLanguages(),
+                audioOptions.getOrNull(currentAudioIndex)?.format?.language) ?: 0
+        } else selected
+        val choice = if (oldIndex != null) JustPlusTrackLogic.Choice(oldIndex, requireNotNull(saved).reason)
+        else JustPlusTrackLogic.choose(tracks,
+            if (subtitle) itemPrefs.subtitle else itemPrefs.audio,
+            if (subtitle) session.trackPreferences.subtitle else session.trackPreferences.audio,
+            subtitle, viewer, selectedSubs, fallback)
+        if (choice == null) return selected
+        val track = tracks.firstOrNull { it.menuIndex == choice.menuIndex }
+        choices[item.uuid] = SessionTrackChoice(JustPlusTrackLogic.pick(track, tracks),
+            choice.reason, track?.index ?: -1)
+        if (choice.menuIndex != selected || (subtitle && choice.menuIndex == 0 &&
+            player?.trackSelectionParameters?.disabledTrackTypes?.contains(type) != true)) {
+            selectTrackByIndex(type, choice.menuIndex)
+        }
+        return choice.menuIndex
+    }
+
+    private fun rootOrItemLanguages(item: JustPlusTrackPreferences, root: JustPlusTrackPreferences) =
+        item.subtitle.languages ?: root.subtitle.languages
+
+    private fun rememberSessionTrack(trackType: Int, index: Int) {
+        val item = getPlayingItem() ?: return
+        if (justPlusPlaylist == null) return
+        val subtitle = trackType == C.TRACK_TYPE_TEXT
+        val tracks = sessionTracks(if (subtitle) subtitleOptions else audioOptions, subtitle)
+        val track = tracks.firstOrNull { it.menuIndex == index }
+        if (track == null && !subtitle) return
+        val pick = JustPlusTrackLogic.pick(track, tracks)
+        val entry = SessionTrackChoice(pick, "viewer", track?.index ?: -1)
+        if (subtitle) {
+            viewerSubtitlePick = pick
+            sessionSubtitleChoices[item.uuid] = entry
+        } else {
+            viewerAudioPick = pick
+            sessionAudioChoices[item.uuid] = entry
+        }
+    }
+
+    private fun captureSessionTracks(item: MediaItem, tracks: Tracks) {
+        if (tracks.isEmpty) return
+        fun report(subtitle: Boolean): com.lunaplayer.model.JustPlusTrackReport? {
+            val options = if (subtitle) TrackLogic.extractSubtitleTracks(tracks, playerManager.getTrackMetadata())
+                else TrackLogic.extractAudioTracks(tracks, playerManager.getTrackMetadata())
+            val numbered = sessionTracks(options.first, subtitle)
+            if (numbered.none { it.supported }) return null
+            val current = numbered.firstOrNull { it.selected }
+            val saved = (if (subtitle) sessionSubtitleChoices else sessionAudioChoices)[item.uuid]
+            val matches = saved != null && JustPlusTrackLogic.resolvePick(saved.pick, numbered, subtitle) ==
+                (current?.menuIndex ?: 0)
+            return JustPlusTrackLogic.report(current, numbered, if (matches) saved!!.reason else "player", subtitle)
+        }
+        justPlusReport?.updateTracks(item.uuid, report(false), report(true))
+    }
+
     private var preferredExternalQuality: String? = null
     private val onlineSegmentFinder = OnlineSegmentFinder()
     private var onlineSegmentKey: Pair<String, OnlineSegmentFinder.Key>? = null
@@ -514,7 +642,10 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         val duration = if (p.isCurrentMediaItemLive) -1L else p.duration
         val position = if (completed && duration > 0) duration else p.currentPosition
         val item = _currentPlaylist.value?.firstOrNull { it.uuid == media.mediaId }
-        if (item != null) justPlusReport?.updateVoice(item.uuid, item.justPlus?.voiceLabel)
+        if (item != null && justPlusPlaylist != null) {
+            justPlusReport?.updateVoice(item.uuid, item.justPlus?.voiceLabel)
+            captureSessionTracks(item, p.currentTracks)
+        }
         justPlusReport?.record(media.mediaId, media.localConfiguration?.uri?.toString(),
             position, duration, p.isPlaying)
     }
@@ -683,6 +814,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         playerManager.onPlayerCreated = { newPlayer ->
             // Новый плеер (и пересозданный после смены настроек) идет с выбранной скоростью
             newPlayer.setPlaybackSpeed(_playbackSpeed.value ?: 1.0f)
+            applySessionLanguagePreferences(newPlayer)
             _playerRecreatedEvent.postValue(newPlayer)
             // Принудительно обновляем UI состояние
             _isPlaying.postValue(newPlayer.isPlaying)
@@ -902,9 +1034,15 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             // ВАЖНО: Принудительно включаем видео обратно, если оно было отключено из-за ошибки
             // Это нужно делать здесь, так как автоматический переход на следующий трек
             // не вызывает playPlaylistItem, но вызывает этот колбэк.
-            val params = p.trackSelectionParameters.buildUpon()
+            val builder = p.trackSelectionParameters.buildUpon()
                 .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, false)
-                .build()
+            if (justPlusPlaylist != null) {
+                builder.clearOverridesOfType(C.TRACK_TYPE_AUDIO)
+                    .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                    .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
+                    .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+            }
+            val params = builder.build()
             p.trackSelectionParameters = params
 
             if (_isM3uPlaylist.value == true && currentUri != null) {
@@ -1138,6 +1276,26 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private fun updateTracksInfo(tracks: Tracks) {
         val metadata = playerManager.getTrackMetadata()
 
+        val sessionItem = getPlayingItem()?.takeIf { justPlusPlaylist != null }
+        if (sessionItem != null) {
+            val (audio, audioIdx) = TrackLogic.extractAudioTracks(tracks, metadata)
+            val (subs, subIdx) = TrackLogic.extractSubtitleTracks(tracks, metadata)
+            audioOptions = audio
+            subtitleOptions = subs
+            currentAudioIndex = chooseSessionTrack(sessionItem, audio, audioIdx, false)
+            _currentAudioTrack.postValue(audio.getOrNull(currentAudioIndex))
+            currentSubtitleIndex = chooseSessionTrack(sessionItem, subs, subIdx, true)
+            pendingSubtitleLabel?.let { label ->
+                val found = subs.indexOfLast { it.format?.label == label && it.format?.language == "ext" }
+                if (found >= 0) {
+                    pendingSubtitleLabel = null
+                    selectTrackByIndex(C.TRACK_TYPE_TEXT, found, fromUser = true)
+                    currentSubtitleIndex = found
+                }
+            }
+            _currentSubtitleTrack.postValue(subs.getOrNull(currentSubtitleIndex))
+            captureSessionTracks(sessionItem, tracks)
+        } else {
         // 1. Аудио
         val (audio, audioIdx) = TrackLogic.extractAudioTracks(tracks, metadata)
         audioOptions = audio
@@ -1224,6 +1382,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             pendingSubtitleId = null
         }
 
+        }
+
         // 3. Видео (Quality)
         val item = getPlayingItem()
         val externalQualities = item?.let(JustPlusVariantLogic::sortedQualities).orEmpty()
@@ -1308,6 +1468,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         loadMediaJob?.cancel()
         finishPreviousJustPlus()
         justPlusPlaylist = playlist
+        resetSessionTrackChoices()
         justPlusReport = JustPlusReportSession(playlist)
         preferredExternalQuality = null
         variantRestore = null
@@ -1327,6 +1488,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         loadMediaJob?.cancel()
         finishPreviousJustPlus()
         justPlusPlaylist = null
+        resetSessionTrackChoices()
+        playerManager.updateTrackSelectionParameters()
         preferredExternalQuality = null
         variantRestore = null
         if (items.size != 1 || (!forceM3uProbe && !playerManager.isM3uCandidate(items))) {
@@ -1388,6 +1551,12 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             // Позицию из приложения не применяем сразу, а предлагаем в диалоге продолжения
             pendingExternalPosition = startItem.uuid to startPos
             startPos = 0L
+        }
+        player?.let { p ->
+            if (session != null) {
+                playerManager.updateTrackSelectionParameters()
+                applySessionLanguagePreferences(p)
+            }
         }
         playerManager.loadPlaylist(indexedItems, startIndex, startPos)
         if (sessionAsk) {
@@ -1822,7 +1991,11 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             if (_currentAudioTrack.value?.isOff == true) "disabled" else _currentAudioTrack.value?.format?.id
         val subtitle = if (current.subtitles != next.subtitles) null else
             if (_currentSubtitleTrack.value?.isOff == true) "disabled" else _currentSubtitleTrack.value?.format?.id
-        if (voiceChanged) sessionAudioSignature = null
+        if (voiceChanged) {
+            sessionAudioSignature = null
+            sessionAudioChoices.remove(current.uuid)
+            if (current.subtitles != next.subtitles) sessionSubtitleChoices.remove(current.uuid)
+        }
         variantRestore = VariantRestore(current.uuid, audio, subtitle)
         _currentPlaylist.value = updated
         _playlistUiState.value?.let { state ->
@@ -1937,6 +2110,10 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
         if (index in options.indices) {
             val option = options[index]
+            if (fromUser && justPlusPlaylist != null) {
+                if (trackType == C.TRACK_TYPE_AUDIO && option.isOff) return
+                rememberSessionTrack(trackType, index)
+            }
 
             if (trackType == C.TRACK_TYPE_AUDIO) {
                 if (fromUser) {

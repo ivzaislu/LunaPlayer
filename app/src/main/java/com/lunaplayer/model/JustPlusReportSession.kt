@@ -21,6 +21,8 @@ internal class JustPlusReportSession(val playlist: JustPlusPlaylist) {
     private var currentIndex = playlist.startIndex
     private var currentUri = playlist.items[currentIndex].uri.toString()
     private val voiceLabels = playlist.items.map { it.justPlus?.voiceLabel }.toMutableList()
+    private val audioReports = mutableMapOf<Int, JustPlusTrackReport>()
+    private val subtitleReports = mutableMapOf<Int, JustPlusTrackReport>()
     private var error: String? = null
     private var lastSent: Snapshot? = null
     private var final: Snapshot? = null
@@ -43,7 +45,9 @@ internal class JustPlusReportSession(val playlist: JustPlusPlaylist) {
     private data class Snapshot(
         val index: Int, val uri: String?, val position: Long, val duration: Long,
         val positions: List<Long>, val visits: List<Visit>, val endBy: String,
-        val error: String?, val voice: String?
+        val error: String?, val voice: String?,
+        val audio: JustPlusTrackReport? = null, val subtitle: JustPlusTrackReport? = null,
+        val warnings: List<String> = emptyList()
     ) {
         fun intent(): Intent = Intent(ACTION).apply {
             data = uri?.let(Uri::parse)
@@ -59,6 +63,18 @@ internal class JustPlusReportSession(val playlist: JustPlusPlaylist) {
             putExtra("end_by", endBy)
             error?.let { putExtra("error_message", it) }
             voice?.let { putExtra("voice_label", it) }
+            fun addTrack(prefix: String, track: JustPlusTrackReport?) {
+                if (track == null) return
+                putExtra("${prefix}_index", track.index)
+                track.language?.let { putExtra("${prefix}_language", it) }
+                track.label?.let { putExtra("${prefix}_label", it) }
+                track.ordinal?.let { putExtra("${prefix}_language_ordinal", it) }
+                track.count?.let { putExtra("${prefix}_language_count", it) }
+                putExtra("${prefix}_chosen_by", track.chosenBy)
+            }
+            addTrack("audio", audio)
+            addTrack("subtitle", subtitle)
+            if (warnings.isNotEmpty()) putExtra("warnings", warnings.toTypedArray())
         }
     }
 
@@ -99,6 +115,13 @@ internal class JustPlusReportSession(val playlist: JustPlusPlaylist) {
         voiceLabels[index] = voiceLabel
     }
 
+    fun updateTracks(mediaId: String, audio: JustPlusTrackReport?, subtitle: JustPlusTrackReport?) {
+        if (final != null) return
+        val index = indices[mediaId] ?: return
+        if (audio == null) audioReports.remove(index) else audioReports[index] = audio
+        if (subtitle == null) subtitleReports.remove(index) else subtitleReports[index] = subtitle
+    }
+
     fun markError(message: String) {
         if (final == null) error = message
     }
@@ -126,7 +149,8 @@ internal class JustPlusReportSession(val playlist: JustPlusPlaylist) {
         }
         return Snapshot(currentIndex, currentUri, positions[currentIndex].coerceAtLeast(0),
             durations[currentIndex].coerceAtLeast(0), positions.toList(), visits.toList(), endBy,
-            error.takeIf { endBy == "error" }, voiceLabels[currentIndex])
+            error.takeIf { endBy == "error" }, voiceLabels[currentIndex],
+            audioReports[currentIndex], subtitleReports[currentIndex], playlist.warnings)
     }
 
     /** Интервальный/фоновый отчёт не закрывает сессию. */

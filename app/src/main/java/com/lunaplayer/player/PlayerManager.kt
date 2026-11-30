@@ -840,8 +840,9 @@ class PlayerManager(
     }
 
     private fun buildExoItem(item: MediaItem): Media3MediaItem {
-        val subConfigs = item.subtitles.map { sub ->
+        val subConfigs = item.subtitles.mapIndexed { index, sub ->
             Media3MediaItem.SubtitleConfiguration.Builder(sub.uri)
+                .apply { if (item.justPlus != null) setId("jp-sub-$index") }
                 .setMimeType(sub.mimeType)
                 .setLanguage(sub.language ?: "ext")
                 .setLabel(sub.name ?: sub.filename)
