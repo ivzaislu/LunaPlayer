@@ -34,6 +34,14 @@ class SettingsRepository private constructor(context: Context) {
                 }
         }
         if (keys.isNotEmpty()) prefs.edit { keys.forEach { remove(it) } }
+        // Старое действие 1 открывало удалённую верхнюю панель; теперь это боковое меню.
+        if (prefs.getInt("up_button_action", UP_ACTION_INFO) == LEGACY_UP_ACTION_OSD) {
+            prefs.edit { putInt("up_button_action", UP_ACTION_MENU) }
+        }
+        val hidden = prefs.getStringSet("hidden_control_buttons", null)
+        if (hidden != null && LEGACY_BUTTON_RESIZE in hidden) {
+            prefs.edit { putStringSet("hidden_control_buttons", hidden - LEGACY_BUTTON_RESIZE) }
+        }
     }
 
     companion object {
@@ -53,7 +61,7 @@ class SettingsRepository private constructor(context: Context) {
 
         // Действие кнопки "Вверх"
         const val UP_ACTION_NONE = 0
-        const val UP_ACTION_OSD = 1
+        private const val LEGACY_UP_ACTION_OSD = 1
         const val UP_ACTION_MENU = 2
         const val UP_ACTION_INFO = 3
 
@@ -70,12 +78,12 @@ class SettingsRepository private constructor(context: Context) {
 
         // Кнопки нижней панели, которые можно скрыть
         const val BUTTON_SPEED = "speed"
-        const val BUTTON_RESIZE = "resize"
+        private const val LEGACY_BUTTON_RESIZE = "resize"
         const val BUTTON_PIP = "pip"
         const val BUTTON_QUALITY = "quality"
         const val BUTTON_AUDIO = "audio"
         const val BUTTON_SUBTITLES = "subtitles"
-        val HIDEABLE_BUTTONS = listOf(BUTTON_SPEED, BUTTON_RESIZE, BUTTON_PIP, BUTTON_QUALITY, BUTTON_AUDIO, BUTTON_SUBTITLES)
+        val HIDEABLE_BUTTONS = listOf(BUTTON_SPEED, BUTTON_PIP, BUTTON_QUALITY, BUTTON_AUDIO, BUTTON_SUBTITLES)
 
         // Прозрачность часов: -1 = часы выключены, 0..80 = прозрачность в %
         const val CLOCK_OFF = -1
@@ -537,8 +545,9 @@ class SettingsRepository private constructor(context: Context) {
 
     // Действие кнопки "Вверх" (UP_ACTION_*). По умолчанию - боковое меню
     // По умолчанию "Инфопанель, затем боковое меню"; кто выбирал действие сам, сохраняет свой выбор
-    fun getUpButtonAction(): Int = prefs.getInt("up_button_action", UP_ACTION_INFO)
-    fun setUpButtonAction(action: Int) = prefs.edit { putInt("up_button_action", action) }
+    fun getUpButtonAction(): Int = normalizeUpAction(prefs.getInt("up_button_action", UP_ACTION_INFO))
+    fun setUpButtonAction(action: Int) = prefs.edit { putInt("up_button_action", normalizeUpAction(action)) }
+    private fun normalizeUpAction(action: Int): Int = if (action == LEGACY_UP_ACTION_OSD) UP_ACTION_MENU else action
 
     // Подтверждение выхода из плеера повторным нажатием "Назад"
     fun isConfirmExitEnabled(): Boolean = prefs.getBoolean("confirm_exit", true)
@@ -609,8 +618,8 @@ class SettingsRepository private constructor(context: Context) {
 
     // Скрытые пользователем кнопки нижней панели. Храним скрытые, чтобы новые кнопки по умолчанию были видны
     fun getHiddenControlButtons(): Set<String> =
-        prefs.getStringSet("hidden_control_buttons", null)?.toSet() ?: emptySet()
-    fun setHiddenControlButtons(buttons: Set<String>) = prefs.edit { putStringSet("hidden_control_buttons", buttons) }
+        prefs.getStringSet("hidden_control_buttons", null)?.minus(LEGACY_BUTTON_RESIZE) ?: emptySet()
+    fun setHiddenControlButtons(buttons: Set<String>) = prefs.edit { putStringSet("hidden_control_buttons", buttons - LEGACY_BUTTON_RESIZE) }
 
     // Прозрачность часов (CLOCK_OFF или 0..80 %).
     // Миграция со старого переключателя "show_clock": выкл -> часы выключены, вкл -> без прозрачности.
@@ -643,6 +652,11 @@ class SettingsRepository private constructor(context: Context) {
 
     fun getGlobalBoolean(key: String, def: Boolean) = prefs.getBoolean(key, def)
     fun putGlobalBoolean(key: String, value: Boolean) = prefs.edit { putBoolean(key, value) }
+
+    fun clearUpdateCache() = prefs.edit {
+        remove("last_update_check")
+        remove("last_update_info_json")
+    }
 
     fun getLastUpdateTime(): Long = prefs.getLong("last_update_check", 0)
     fun setLastUpdateTime(time: Long) = prefs.edit { putLong("last_update_check", time) }

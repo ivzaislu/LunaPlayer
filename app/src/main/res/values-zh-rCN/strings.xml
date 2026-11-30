@@ -411,4 +411,5 @@
     <string name="luna_loading_preparing">正在准备播放…</string>
     <string name="luna_loading_buffering">正在缓冲…</string>
     <string name="settings_cat_network">网络与缓冲</string>
+    <string name="update_channel_unconfigured">未配置更新渠道</string>
 </resources>

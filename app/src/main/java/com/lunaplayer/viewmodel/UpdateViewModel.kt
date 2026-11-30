@@ -18,8 +18,9 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
 
     private val repository = SettingsRepository.getInstance(application)
     private val updateManager = UpdateManager(application)
+    val isUpdateChannelConfigured: Boolean get() = updateManager.isChannelConfigured
 
-    private val _updateInfo = MutableLiveData<UpdateInfo?>()
+    private val _updateInfo = MutableLiveData<UpdateInfo?>(null)
     val updateInfo: LiveData<UpdateInfo?> = _updateInfo
 
     private val _downloadProgress = MutableLiveData<Int>()
@@ -32,7 +33,13 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
     val toastMessage: LiveData<String?> = _toastMessage
 
     init {
-        checkUpdatesAuto()
+        if (isUpdateChannelConfigured) {
+            checkUpdatesAuto()
+        } else {
+            // Не показываем сохранённые предложения APK до настройки канала Luna.
+            repository.clearUpdateCache()
+            updateManager.deleteUpdateFile()
+        }
     }
 
     private fun checkUpdatesAuto() {
@@ -80,6 +87,7 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun forceCheckUpdates() {
+        if (!isUpdateChannelConfigured) return
         if (_isCheckingUpdates.value == true) return
         _isCheckingUpdates.value = true
 
@@ -110,6 +118,7 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
     private var downloadJob: Job? = null
 
     fun startUpdate() {
+        if (!isUpdateChannelConfigured) return
         val info = _updateInfo.value ?: return
         // Защита от повторного нажатия: два загрузчика писали бы в один файл
         if (downloadJob?.isActive == true) return

@@ -130,7 +130,7 @@ class PlayerInputHandler(
                 } else if (!ui.controlsView.isVisible) {
                     val action = if (isLiveMode) SettingsRepository.UP_ACTION_INFO else repo.getUpButtonAction()
                     when (action) {
-                        SettingsRepository.UP_ACTION_OSD, SettingsRepository.UP_ACTION_MENU -> onShowMainMenu()
+                        SettingsRepository.UP_ACTION_MENU -> onShowMainMenu()
                         SettingsRepository.UP_ACTION_INFO -> {
                             if (ui.topInfoPanel.isVisible) {
                                 // Если панель уже есть, то показываем боковое меню

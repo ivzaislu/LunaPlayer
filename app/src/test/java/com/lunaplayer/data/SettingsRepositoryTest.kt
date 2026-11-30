@@ -242,8 +242,8 @@ class SettingsRepositoryTest {
         assertFalse(repo.isBackButtonEnabled())
         assertEquals(SettingsRepository.SWIPE_PLAYLIST, repo.getHorizontalSwipeAction())
 
-        repo.setHiddenControlButtons(setOf(SettingsRepository.BUTTON_SPEED, SettingsRepository.BUTTON_RESIZE))
-        assertEquals(setOf(SettingsRepository.BUTTON_SPEED, SettingsRepository.BUTTON_RESIZE), repo.getHiddenControlButtons())
+        repo.setHiddenControlButtons(setOf(SettingsRepository.BUTTON_SPEED, SettingsRepository.BUTTON_AUDIO))
+        assertEquals(setOf(SettingsRepository.BUTTON_SPEED, SettingsRepository.BUTTON_AUDIO), repo.getHiddenControlButtons())
         repo.setHiddenControlButtons(emptySet())
         assertTrue(repo.getHiddenControlButtons().isEmpty())
     }
@@ -273,6 +273,41 @@ class SettingsRepositoryTest {
         assertEquals(SettingsRepository.LANG_SYSTEM_DEFAULT, repo.getAppLanguage())
         assertEquals(1.0f, repo.getDefaultPlaybackSpeed())
         assertTrue(repo.getHiddenControlButtons().isEmpty())
+        assertEquals(listOf("TV"), repo.getSavedPlaylists().map { it.name })
+    }
+
+    @Test
+    fun `obsolete top panel and resize migrate without losing active settings`() {
+        prefs.edit {
+            putInt("up_button_action", 1)
+            putStringSet("hidden_control_buttons", setOf("resize", "speed", "pip"))
+            putBoolean("confirm_exit", false)
+        }
+        val repo = repo()
+        assertEquals(SettingsRepository.UP_ACTION_MENU, repo.getUpButtonAction())
+        assertEquals(SettingsRepository.UP_ACTION_MENU, prefs.getInt("up_button_action", -1))
+        assertEquals(setOf("speed", "pip"), repo.getHiddenControlButtons())
+        assertEquals(setOf("speed", "pip"), prefs.getStringSet("hidden_control_buttons", null))
+        assertFalse(repo.isConfirmExitEnabled())
+        repo.setUpButtonAction(1)
+        assertEquals(SettingsRepository.UP_ACTION_MENU, repo.getUpButtonAction())
+        repo.setHiddenControlButtons(setOf("resize", "audio"))
+        assertEquals(setOf("audio"), repo.getHiddenControlButtons())
+    }
+
+    @Test
+    fun `disabled update channel ignores stale cached APK and leaves user data intact`() {
+        val repo = repo()
+        repo.putSavedPlaylist(SavedPlaylist("1", "TV", "http://a/tv.m3u"))
+        repo.saveUpdateInfo("""{"version":"999.0","description":"old","downloadUrl":"https://example.invalid/old.apk","size":1}""")
+        val vm = com.lunaplayer.viewmodel.UpdateViewModel(RuntimeEnvironment.getApplication())
+        assertFalse(vm.isUpdateChannelConfigured)
+        assertNull(vm.updateInfo.value)
+        assertNull(repo.getLastUpdateInfo())
+        assertEquals(0L, repo.getLastUpdateTime())
+        vm.forceCheckUpdates()
+        vm.startUpdate()
+        assertFalse(vm.isCheckingUpdates.value ?: true)
         assertEquals(listOf("TV"), repo.getSavedPlaylists().map { it.name })
     }
 }

@@ -420,4 +420,5 @@
     <string name="luna_loading_preparing">Preparing playback…</string>
     <string name="luna_loading_buffering">Buffering…</string>
     <string name="settings_cat_network">Network and buffer</string>
+    <string name="update_channel_unconfigured">Update channel not configured</string>
 </resources>

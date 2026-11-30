@@ -399,4 +399,5 @@
     <string name="luna_loading_preparing">Падрыхтоўка прайгравання…</string>
     <string name="luna_loading_buffering">Буферызацыя…</string>
     <string name="settings_cat_network">Сетка і буфер</string>
+    <string name="update_channel_unconfigured">Канал абнаўленняў не наладжаны</string>
 </resources>

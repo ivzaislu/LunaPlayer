@@ -26,6 +26,7 @@ class UpdateManager(private val context: Context) {
     private val client = OkHttpClient()
     // До публикации собственного канала релизов Luna не скачиваем APK исходного проекта.
     private val repoUrl: String? = null
+    val isChannelConfigured: Boolean get() = !repoUrl.isNullOrBlank()
 
     /**
      * Возвращает информацию о более новом релизе или null, если обновлений нет.
@@ -74,6 +75,7 @@ class UpdateManager(private val context: Context) {
     }
 
     suspend fun downloadApk(url: String, onProgress: (Int) -> Unit): File? = withContext(Dispatchers.IO) {
+        if (!isChannelConfigured) return@withContext null
         val file = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "update.apk")
         try {
             val request = Request.Builder().url(url).build()
@@ -115,6 +117,7 @@ class UpdateManager(private val context: Context) {
     }
 
     fun installApk(file: File) {
+        if (!isChannelConfigured) return
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.provider", file)
         val intent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, "application/vnd.android.package-archive")

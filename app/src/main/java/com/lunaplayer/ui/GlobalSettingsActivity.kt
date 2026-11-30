@@ -584,8 +584,7 @@ class GlobalSettingsActivity : AppCompatActivity() {
         itemUpAction.setOnClickListener {
             val actions = listOf(SettingsRepository.UP_ACTION_NONE, SettingsRepository.UP_ACTION_MENU, SettingsRepository.UP_ACTION_INFO)
             val options = listOf(getString(R.string.pref_up_action_none), getString(R.string.pref_up_action_menu), getString(R.string.pref_up_action_info))
-            val saved = settingsViewModel.upButtonAction.value ?: SettingsRepository.UP_ACTION_INFO
-            val current = if (saved == SettingsRepository.UP_ACTION_OSD) SettingsRepository.UP_ACTION_MENU else saved
+            val current = settingsViewModel.upButtonAction.value ?: SettingsRepository.UP_ACTION_INFO
             showSingleChoiceDialog(getString(R.string.pref_up_action), options, actions.indexOf(current).coerceAtLeast(0)) {
                 settingsViewModel.setUpButtonAction(actions[it])
             }
@@ -623,15 +622,22 @@ class GlobalSettingsActivity : AppCompatActivity() {
             }
         }
 
-        // Update
-        itemUpdate.setOnClickListener {
-            val info = updateViewModel.updateInfo.value
-            if (info != null) {
-                showUpdateDialog(info)
-            } else {
-                updateViewModel.forceCheckUpdates()
+        // Пока канал не настроен, показываем версию без неработающей кнопки.
+        if (updateViewModel.isUpdateChannelConfigured) {
+            itemUpdate.setOnClickListener {
+                val info = updateViewModel.updateInfo.value
+                if (info != null) {
+                    showUpdateDialog(info)
+                } else {
+                    updateViewModel.forceCheckUpdates()
+                }
             }
+        } else {
+            itemUpdate.isClickable = false
+            itemUpdate.isFocusable = false
+            findViewById<View>(R.id.update_arrow).visibility = View.GONE
         }
+        updateUpdateUI()
 
         itemLiveMode.setOnClickListener { settingsViewModel.toggleLiveMode(!switchLiveMode.isChecked) }
         itemSubtitleAuto.setOnClickListener {
@@ -804,8 +810,8 @@ class GlobalSettingsActivity : AppCompatActivity() {
 
         settingsViewModel.upButtonAction.observe(this) { action ->
             textUpActionValue.text = when (action) {
-                1, 2 -> getString(R.string.pref_up_action_menu)
-                3 -> getString(R.string.pref_up_action_info)
+                SettingsRepository.UP_ACTION_MENU -> getString(R.string.pref_up_action_menu)
+                SettingsRepository.UP_ACTION_INFO -> getString(R.string.pref_up_action_info)
                 else -> getString(R.string.pref_up_action_none)
             }
         }
@@ -961,12 +967,11 @@ class GlobalSettingsActivity : AppCompatActivity() {
     }
 
     private fun availableOsdButtons(): List<String> = SettingsRepository.HIDEABLE_BUTTONS.filter {
-        it != SettingsRepository.BUTTON_RESIZE && (!isLunaTv() || it != SettingsRepository.BUTTON_PIP)
+        !isLunaTv() || it != SettingsRepository.BUTTON_PIP
     }
 
     private fun getControlButtonLabel(key: String): String = when (key) {
         SettingsRepository.BUTTON_SPEED -> getString(R.string.playback_speed)
-        SettingsRepository.BUTTON_RESIZE -> getString(R.string.playback_zoom)
         SettingsRepository.BUTTON_PIP -> getString(R.string.picture_in_picture)
         SettingsRepository.BUTTON_QUALITY -> getString(R.string.button_label_quality)
         SettingsRepository.BUTTON_AUDIO -> getString(R.string.button_label_audio)
@@ -986,9 +991,9 @@ class GlobalSettingsActivity : AppCompatActivity() {
             if (categoryIndex != -1) selectCategory(categoryIndex)
             viewToFocus.post {
                 // requestFocus сам прокручивает список к пункту
-                viewToFocus.requestFocus()
+                if (!viewToFocus.requestFocus()) categoryViews[selectedCategory].requestFocus()
 
-                if (focusItemId == R.id.item_update) {
+                if (focusItemId == R.id.item_update && updateViewModel.isUpdateChannelConfigured) {
                     val info = updateViewModel.updateInfo.value
                     if (info != null) {
                         showUpdateDialog(info)
@@ -1022,6 +1027,7 @@ class GlobalSettingsActivity : AppCompatActivity() {
     }
 
     private fun showUpdateDialog(info: UpdateInfo) {
+        if (!updateViewModel.isUpdateChannelConfigured) return
         updateDialog?.dismiss()
 
         updateDialog = Dialog(this, R.style.Theme_App_Dialog)
@@ -1070,7 +1076,9 @@ class GlobalSettingsActivity : AppCompatActivity() {
 
     private fun updateUpdateUI() {
         val info = updateViewModel.updateInfo.value
-        if (info != null) {
+        if (!updateViewModel.isUpdateChannelConfigured) {
+            textUpdate.setText(R.string.update_channel_unconfigured)
+        } else if (info != null) {
             textUpdate.text = getString(R.string.update_btn_update_fmt, info.version)
         } else {
             textUpdate.text = getString(R.string.update_btn_check)

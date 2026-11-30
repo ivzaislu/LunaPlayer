@@ -1204,6 +1204,7 @@
                     </LinearLayout>
 
                     <ImageView
+                        android:id="@+id/update_arrow"
                         android:layout_width="24dp"
                         android:layout_height="24dp"
                         android:contentDescription="@string/pref_update_check"

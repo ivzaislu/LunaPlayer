@@ -574,7 +574,7 @@ class PlayerFragment : Fragment() {
             val settingsRepo = SettingsRepository.getInstance(requireContext().applicationContext)
 
             when (settingsRepo.getUpButtonAction()) {
-                SettingsRepository.UP_ACTION_OSD, SettingsRepository.UP_ACTION_MENU -> { // Боковое меню
+                SettingsRepository.UP_ACTION_MENU -> { // Боковое меню
                     ui.hideControls()
                     showMainMenu()
                 }
