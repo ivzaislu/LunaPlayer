@@ -24,7 +24,8 @@ data class UpdateInfo(
 class UpdateManager(private val context: Context) {
 
     private val client = OkHttpClient()
-    private val repoUrl = "https://api.github.com/repos/usmanec/dddplayer/releases"
+    // До публикации собственного канала релизов Luna не скачиваем APK исходного проекта.
+    private val repoUrl: String? = null
 
     /**
      * Возвращает информацию о более новом релизе или null, если обновлений нет.
@@ -32,7 +33,8 @@ class UpdateManager(private val context: Context) {
      * мог отличить "нет обновлений" от "не удалось проверить".
      */
     suspend fun checkForUpdates(currentVersionName: String?): UpdateInfo? = withContext(Dispatchers.IO) {
-        val request = Request.Builder().url(repoUrl).build()
+        val url = repoUrl ?: throw IOException("Luna Player release feed is not configured")
+        val request = Request.Builder().url(url).build()
         val json = client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
             response.body.string()

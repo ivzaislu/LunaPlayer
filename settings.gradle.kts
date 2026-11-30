@@ -19,7 +19,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "DDD Video Player"
+rootProject.name = "Luna Player"
 include(":app")
 
 // Нативная конвертация Dolby Vision (AAR в app/libs) собирается отдельно и только по запросу:

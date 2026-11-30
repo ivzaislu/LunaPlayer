@@ -48,7 +48,7 @@
         <activity
             android:name=".ui.PlayerActivity"
             android:exported="true"
-            android:taskAffinity="top.rootu.dddplayer.player"
+            android:taskAffinity="${applicationId}.player"
             android:screenOrientation="landscape"
             android:supportsPictureInPicture="true"
             android:resizeableActivity="true"

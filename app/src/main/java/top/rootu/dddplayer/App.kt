@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit
 
 class App : Application(), ImageLoaderFactory {
     companion object {
-        const val USER_AGENT = "DDDPlayer/${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
+        const val USER_AGENT = "LunaPlayer/${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
         lateinit var instance: App
             private set
     }
