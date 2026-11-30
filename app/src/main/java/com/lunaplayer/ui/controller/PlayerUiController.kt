@@ -714,6 +714,10 @@ class PlayerUiController(private val rootView: View) {
         optionsRecycler.visibility = View.GONE
         updateClockVisibility() // Показываем одиночные часы, если они разрешены
 
+        // Автоскрытие OSD не должно отнимать фокус у видимой кнопки пропуска.
+        if (!inPictureInPicture && skipSegmentButton.isVisible && !skipSegmentButton.isInTouchMode &&
+            skipSegmentButton.hasWindowFocus() && !topSettingsPanel.isVisible &&
+            skipSegmentButton.requestFocus()) return
         rootView.findViewById<View>(R.id.root_container).requestFocus()
     }
 

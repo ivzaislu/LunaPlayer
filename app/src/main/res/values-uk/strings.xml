@@ -399,7 +399,7 @@
     <string name="skip_mode_off">Вимк.</string>
     <string name="skip_mode_manual">Кнопка</string>
     <string name="skip_mode_auto">Автоматично</string>
-    <string name="skip_undo">Скасувати пропуск</string>
+    <string name="skip_undo">Повернутися</string>
     <string name="pref_online_segment_search">Онлайн-пошук сегментів</string>
     <string name="pref_online_segment_search_desc">Дозволити передавання IMDb/TMDB ID, номера серії та тривалості базам сегментів</string>
     <string name="online_segment_on">Увімк.</string>

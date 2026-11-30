@@ -425,7 +425,7 @@
     <string name="skip_mode_off">Выкл.</string>
     <string name="skip_mode_manual">Кнопка</string>
     <string name="skip_mode_auto">Автоматически</string>
-    <string name="skip_undo">Отменить пропуск</string>
+    <string name="skip_undo">Вернуться</string>
     <string name="pref_online_segment_search">Онлайн-поиск сегментов</string>
     <string name="pref_online_segment_search_desc">Разрешить передачу IMDb/TMDB ID, номера серии и длительности базам сегментов</string>
     <string name="online_segment_on">Вкл.</string>

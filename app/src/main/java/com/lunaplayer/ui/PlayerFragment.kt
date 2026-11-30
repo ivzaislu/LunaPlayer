@@ -77,6 +77,7 @@ class PlayerFragment : Fragment() {
     private var lastExitBackPressMs = 0L
     private var zoomDialog: Dialog? = null
     private var inPictureInPicture = false
+    private var skipPreviousFocusId = View.NO_ID
     private val viewModel: PlayerViewModel by activityViewModels()
     private val settingsViewModel: SettingsViewModel by viewModels()
     private val updateViewModel: UpdateViewModel by viewModels()
@@ -498,27 +499,39 @@ class PlayerFragment : Fragment() {
         }
     }
     private fun showSkipSegmentButton() {
-        val segment = viewModel.activeSkipSegment.value
         val button = ui.skipSegmentButton
         val undo = viewModel.canUndoSkip.value == true
-        val visible = (segment != null || undo) && !inPictureInPicture
-        if (!visible && button.hasFocus()) {
-            if (ui.controlsView.isVisible) ui.playPauseButton.requestFocus()
-            else view?.requestFocus()
+        val visible = (viewModel.activeSkipSegment.value != null || undo) && !inPictureInPicture
+        if (!visible) {
+            val hadFocus = button.hasFocus()
+            button.isVisible = false
+            if (hadFocus) {
+                val previous = view?.findViewById<View>(skipPreviousFocusId)
+                if (previous?.isShown != true || !previous.requestFocus()) {
+                    if (ui.controlsView.isVisible) ui.playPauseButton.requestFocus()
+                    else view?.requestFocus()
+                }
+            }
+            skipPreviousFocusId = View.NO_ID
+            return
         }
-        button.isVisible = visible
-        if (visible) button.bringToFront()
-        if (undo) {
-            button.setText(R.string.skip_undo)
-        } else if (segment != null) {
-            button.setText(when (segment.kind) {
-                com.lunaplayer.logic.JustPlusSegments.Kind.INTRO -> R.string.skip_intro
-                com.lunaplayer.logic.JustPlusSegments.Kind.RECAP -> R.string.skip_recap
-                com.lunaplayer.logic.JustPlusSegments.Kind.CREDITS -> R.string.skip_credits
-                com.lunaplayer.logic.JustPlusSegments.Kind.AD -> R.string.skip_ad
-                com.lunaplayer.logic.JustPlusSegments.Kind.PREVIEW -> R.string.skip_preview
-                else -> R.string.skip_segment
-            })
+
+        val label = if (undo) R.string.skip_undo else R.string.skip_segment
+        val newAction = !button.isVisible || button.text.toString() != getString(label)
+        button.setText(label)
+        button.setCompoundDrawablesRelativeWithIntrinsicBounds(
+            if (undo) R.drawable.ic_luna_segment_return else R.drawable.ic_luna_segment_skip, 0, 0, 0
+        )
+        button.isVisible = true
+        button.bringToFront()
+
+        // Новый сегмент получает фокус с пульта, но не перехватывает его у открытого меню.
+        if (newAction && !button.hasFocus() && !button.isInTouchMode && button.hasWindowFocus() &&
+            settingsViewModel.isSettingsPanelVisible.value != true &&
+            sideMenuDialog?.isShowing != true && zoomDialog?.isShowing != true &&
+            !ui.isPlaylistDialogShowing) {
+            skipPreviousFocusId = view?.findFocus()?.id ?: View.NO_ID
+            button.requestFocus()
         }
     }
 
