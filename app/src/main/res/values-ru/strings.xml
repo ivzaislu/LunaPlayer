@@ -18,13 +18,8 @@
     <!-- ==================================================== -->
     <!-- Форматирование -->
     <string name="time_ends_at">Конец в %s</string>
-    <string name="top_panel_help_text">▲▼ выбор • OK сохранить • НАЗАД закрыть</string>
 
-    <!-- Режимы 3D -->
-    <!-- Заголовки настроек OSD -->
-    <string name="setting_audio_track">Аудиодорожка</string>
-    <string name="setting_subtitles">Субтитры</string>
-    <!-- Значения настроек OSD -->
+
     <string name="val_custom">Пользов.</string>
     <!-- Управление воспроизведением -->
     <string name="playback_speed">Скорость</string>
@@ -54,8 +49,6 @@
     <string name="menu_main_title">Настройки</string>
     <string name="menu_audio_title">Аудиодорожка (%d)</string>
     <string name="menu_subtitle_title">Субтитры (%d)</string>
-    <string name="menu_quick_settings_title">Панель настройки</string>
-    <string name="menu_quick_settings_desc">Аудиодорожки и субтитры</string>
     <string name="menu_global_settings_title">Глобальные настройки</string>
     <string name="menu_global_settings_desc">Декодер, язык, интерфейс…</string>
     <string name="playlist">Плейлист</string>
@@ -151,7 +144,6 @@
     <string name="pref_language_system">Язык системы</string>
     <string name="pref_up_action">Действие кнопки \'Вверх\'</string>
     <string name="pref_up_action_desc">Что открывать при нажатии \'Вверх\' в плеере</string>
-    <string name="pref_up_action_osd">Панель настройки</string>
     <string name="pref_up_action_menu">Меню настроек (Боковое)</string>
     <string name="pref_up_action_info">Инфопанель, затем боковое меню</string>
     <string name="pref_up_action_none">Ничего</string>
@@ -269,7 +261,7 @@
     <string name="qr_code">QR-код</string>
 
     <!-- ==================================================== -->
-    <!-- VR Config Activity                                   -->
+
     <!-- ==================================================== -->
     <string name="pref_app_language_desc">Изменить язык приложения. Изменение требует перезапуск приложения.</string>
 

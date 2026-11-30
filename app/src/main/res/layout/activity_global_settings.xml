@@ -1047,7 +1047,7 @@
                     <TextView
                         android:id="@+id/text_up_action_value"
                         style="@style/SettingsItemValue"
-                        tools:text="@string/pref_up_action_osd" />
+                        tools:text="@string/pref_up_action_menu" />
                 </LinearLayout>
 
                 <!-- Кнопка OK -->

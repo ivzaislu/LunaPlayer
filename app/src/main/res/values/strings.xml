@@ -18,7 +18,6 @@
     <string name="fps_counter_format" translatable="false">FPS: %d</string>
     <string name="audio_badge_format" translatable="false">%1$s > %2$s</string>
     <string name="time_ends_at">Ends at %s</string>
-    <string name="top_panel_help_text">▲▼ select • OK save • BACK close</string>
 
     <!-- Playback Controls -->
     <string name="playback_speed">Speed</string>
@@ -44,18 +43,12 @@
     <string name="resize_mode_fill">Stretch</string>
     <string name="resize_mode_fill_desc">Full screen (ignores aspect ratio)</string>
 
-    <!-- 3D Modes -->
-    <!-- OSD Settings Titles -->
-    <string name="setting_audio_track">Audio Track</string>
-    <string name="setting_subtitles">Subtitles</string>
-    <!-- OSD Settings Values -->
+
     <string name="val_custom">Custom</string>
     <!-- Side Menu -->
     <string name="menu_main_title">Settings</string>
     <string name="menu_audio_title">Audio Track (%d)</string>
     <string name="menu_subtitle_title">Subtitles (%d)</string>
-    <string name="menu_quick_settings_title">Quick Settings Panel</string>
-    <string name="menu_quick_settings_desc">Audio tracks and subtitles</string>
     <string name="menu_global_settings_title">Global Settings</string>
     <string name="menu_global_settings_desc">Decoder, language, interface…</string>
     <string name="playlist">Playlist</string>
@@ -154,7 +147,6 @@
     <string name="pref_language_system">System Default</string>
     <string name="pref_up_action">\'Up\' Button Action</string>
     <string name="pref_up_action_desc">What to open when pressing \'Up\' in the player</string>
-    <string name="pref_up_action_osd">Quick Settings Panel</string>
     <string name="pref_up_action_menu">Settings Menu (Side)</string>
     <string name="pref_up_action_info">Info panel, then side menu</string>
     <string name="pref_up_action_none">Nothing</string>
@@ -268,7 +260,6 @@
     <string name="log_copied">Copied to clipboard</string>
     <string name="qr_code">QR Code</string>
 
-    <!-- VR Config -->
     <string name="pref_remember_audio">Remember audio track</string>
     <string name="pref_dv_mode_desc">How to play Dolby Vision. Dolby Vision: with the DV decoder. Auto: DV if the screen and decoder support it, otherwise HDR10/HLG. HDR10/HLG: only the base layer, helps with a black screen (often Profile 7). Dolby Vision (P7 → P8.1): Profile 7 films (UHD Blu-ray remuxes) are converted to Profile 8.1 and play in DV on devices without Profile 7 support.</string>
     <string name="dv_mode_off">Dolby Vision</string>

@@ -12,7 +12,6 @@
 
     <!-- Экран плэера -->
     <string name="time_ends_at">Канец у %s</string>
-    <string name="top_panel_help_text">▲▼ выбар • OK захаваць • НАЗАД закрыць</string>
 
     <!-- Кіраванне прайграваннем -->
     <string name="playback_speed">Хуткасць</string>
@@ -38,18 +37,13 @@
     <string name="resize_mode_fill">Расцягнуць</string>
     <string name="resize_mode_fill_desc">Поўны экран (ігнаруе прапорцыі)</string>
 
-    <!-- Рэжымы 3D -->
     <!-- Загалоўкі налад OSD -->
-    <string name="setting_audio_track">Аўдыядарожка</string>
-    <string name="setting_subtitles">Субцітры</string>
     <!-- Значэнні налад OSD -->
     <string name="val_custom">Карыст.</string>
     <!-- Бакавое меню -->
     <string name="menu_main_title">Налады</string>
     <string name="menu_audio_title">Аўдыядарожка (%d)</string>
     <string name="menu_subtitle_title">Субцітры (%d)</string>
-    <string name="menu_quick_settings_title">Панэль налад</string>
-    <string name="menu_quick_settings_desc">Аўдыядарожкі і субцітры</string>
     <string name="menu_global_settings_title">Глабальныя налады</string>
     <string name="menu_global_settings_desc">Дэкодэр, мова, інтэрфейс…</string>
     <string name="playlist">Плэйліст</string>
@@ -138,7 +132,6 @@
     <string name="pref_language_system">Мова сістэмы</string>
     <string name="pref_up_action">Дзеянне кнопкі \'Уверх\'</string>
     <string name="pref_up_action_desc">Што адкрываць пры націску \'Уверх\' у плэеры</string>
-    <string name="pref_up_action_osd">Панэль налад</string>
     <string name="pref_up_action_menu">Меню налад (Бакавое)</string>
     <string name="pref_up_action_info">Інфапанэль, потым бакавое меню</string>
     <string name="pref_up_action_none">Нічога</string>
@@ -244,7 +237,6 @@
     <string name="log_copied">Скапіявана ў буфер абмену</string>
     <string name="qr_code">QR-код</string>
 
-    <!-- VR Config -->
     <string name="pref_app_language_desc">Змяніць мову праграмы. Змена патрабуе перазапуску праграмы.</string>
     <string name="develop_tost">Выбачайце, гэтая функцыя яшчэ распрацоўваецца.</string>
     <string name="pref_remember_audio">Запамінаць аўдыядарожку</string>
