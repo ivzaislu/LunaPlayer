@@ -10,16 +10,22 @@ mkdir -p "$out"
 out="$(cd "$out" && pwd)"
 sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 : "${sdk:?Set ANDROID_HOME or ANDROID_SDK_ROOT}"
-ndk="${ANDROID_NDK_HOME:-$sdk/ndk/27.0.12077973}"
-[[ -d "$ndk/toolchains/llvm/prebuilt/linux-x86_64" ]] || { echo "Android NDK r27 not found: $ndk" >&2; exit 1; }
-
 # Только проверенные ревизии; обе нативные библиотеки собираются из одной версии.
 version="${2:-1.9.0}"
 case "$version" in
-    1.9.0) media_sha=7cc1056f840ce226598d3b990d4a6f7cd17e2831 ;;
-    1.11.1) media_sha=8c6678b657ede1e7883fc164ef73ed483c7796c3 ;;
+    1.9.0)
+        media_sha=7cc1056f840ce226598d3b990d4a6f7cd17e2831
+        ndk_version=27.0.12077973 ;;
+    1.11.1)
+        media_sha=8c6678b657ede1e7883fc164ef73ed483c7796c3
+        ndk_version=28.2.13676358 ;;
     *) echo "Unsupported Media3 version: $version" >&2; exit 1 ;;
 esac
+ndk="${ANDROID_NDK_HOME:-$sdk/ndk/$ndk_version}"
+[[ -d "$ndk/toolchains/llvm/prebuilt/linux-x86_64" ]] || { echo "Android NDK $ndk_version not found: $ndk" >&2; exit 1; }
+actual_ndk="$(sed -n 's/^Pkg.Revision[[:space:]]*=[[:space:]]*//p' "$ndk/source.properties" | tr -d '\r')"
+[[ "$actual_ndk" == "$ndk_version" ]] || { echo "Expected NDK $ndk_version, got $actual_ndk" >&2; exit 1; }
+echo "Building Media3 $version with NDK $actual_ndk"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
@@ -58,7 +64,9 @@ for module in decoder_ffmpeg decoder_av1; do
         printf '\nandroid.ndkVersion = "%s"\n' "$(basename "$ndk")" >> "$media/libraries/$module/build.gradle"
     fi
 done
-printf 'sdk.dir=%s\nndk.dir=%s\n' "$sdk" "$ndk" > "$media/local.properties"
+# ndk.dir applies globally and conflicts with other modules' ndkVersion (CXX1104).
+# Select the side-by-side NDK via each decoder module's android.ndkVersion.
+printf 'sdk.dir=%s\n' "$sdk" > "$media/local.properties"
 (
     cd "$media"
     bash ./gradlew --no-daemon -PexternalBuildDir="$tmp/gradle-output" \

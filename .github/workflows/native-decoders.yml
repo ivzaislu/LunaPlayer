@@ -42,11 +42,15 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y nasm meson ninja-build
-          sdkmanager "platforms;android-35" "platforms;android-36" "ndk;27.0.12077973" "cmake;3.22.1"
+          case "$MEDIA3_VERSION" in
+            1.9.0) ndk=27.0.12077973 ;;
+            1.11.1) ndk=28.2.13676358 ;;
+            *) echo "Unsupported Media3 version: $MEDIA3_VERSION" >&2; exit 1 ;;
+          esac
+          sdkmanager "platforms;android-35" "platforms;android-36" "ndk;$ndk" "cmake;3.22.1"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ndk" >> "$GITHUB_ENV"
       - name: Build fresh native libraries
-        run: |
-          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.0.12077973"
-          bash scripts/build-decoders.sh "$RUNNER_TEMP/luna-decoders" "$MEDIA3_VERSION"
+        run: bash scripts/build-decoders.sh "$RUNNER_TEMP/luna-decoders" "$MEDIA3_VERSION"
       - name: Verify Luna compiles with rebuilt AARs
         run: bash ./gradlew --no-daemon -PlunaMedia3Version="$MEDIA3_VERSION" -PlunaDecoderDir="$RUNNER_TEMP/luna-decoders" assembleDebug
       - name: Test matching Media3 and decoder integration
