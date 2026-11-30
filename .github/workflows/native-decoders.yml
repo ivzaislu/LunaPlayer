@@ -55,6 +55,13 @@ jobs:
         run: bash ./gradlew --no-daemon -PlunaMedia3Version="$MEDIA3_VERSION" -PlunaDecoderDir="$RUNNER_TEMP/luna-decoders" assembleDebug
       - name: Test matching Media3 and decoder integration
         run: bash ./gradlew --no-daemon -PlunaMedia3Version="$MEDIA3_VERSION" -PlunaDecoderDir="$RUNNER_TEMP/luna-decoders" testDebugUnitTest
+      - name: Verify debug APK excludes incompatible LeakCanary
+        run: |
+          bash ./gradlew --no-daemon -PlunaMedia3Version="$MEDIA3_VERSION" -PlunaDecoderDir="$RUNNER_TEMP/luna-decoders" :app:dependencies --configuration debugRuntimeClasspath > "$RUNNER_TEMP/luna-runtime-dependencies.txt"
+          if grep -F 'com.squareup.leakcanary:' "$RUNNER_TEMP/luna-runtime-dependencies.txt"; then
+            echo "Unexpected LeakCanary dependency in playback test APK" >&2
+            exit 1
+          fi
       - name: Upload native libraries and provenance
         if: always()
         uses: actions/upload-artifact@v4

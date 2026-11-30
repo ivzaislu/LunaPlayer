@@ -186,8 +186,15 @@ dependencies {
     // Для загрузки изображений
     implementation(libs.coil)
 
-    // поиск утечек
-    debugImplementation(libs.leakcanary.android)
+    // LeakCanary 2.14 несовместим с Lifecycle в экспериментальном Media3 1.11.1.
+    // Диагностика утечек только по явному запросу разработчика, вне обычных APK.
+    val enableLeakCanary = providers.gradleProperty("lunaLeakCanary").orNull == "true"
+    if (enableLeakCanary) {
+        require(selectedMedia3Version == defaultMedia3Version) {
+            "LeakCanary 2.14 is not compatible with experimental Media3"
+        }
+        debugImplementation(libs.leakcanary.android)
+    }
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
