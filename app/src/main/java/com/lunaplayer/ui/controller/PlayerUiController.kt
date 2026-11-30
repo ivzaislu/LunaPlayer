@@ -29,6 +29,9 @@ import com.lunaplayer.model.MediaItem
 import com.lunaplayer.model.ResizeMode
 import com.lunaplayer.model.SubtitleStyle
 import com.lunaplayer.ui.PosterCard
+import com.lunaplayer.ui.PlayerArtwork
+import coil.dispose
+import coil.load
 import com.lunaplayer.ui.SubtitleStyleOptions
 import com.lunaplayer.ui.adapter.OptionsAdapter
 import com.lunaplayer.ui.adapter.PlaylistAdapter
@@ -65,6 +68,67 @@ class PlayerUiController(private val rootView: View) {
 
     // Info Panel
     val videoTitleTextView: TextView = topInfoPanel.findViewById(R.id.video_title)
+    private val videoLogo: ImageView = topInfoPanel.findViewById(R.id.video_logo)
+    private val loadingArtwork: ImageView = rootView.findViewById(R.id.loading_artwork)
+    private var currentArtwork: PlayerArtwork? = null
+    private var loadingArtworkUri: android.net.Uri? = null
+    private data class PosterKey(val uri: android.net.Uri?, val index: Int, val size: Int, val showIndex: Boolean)
+    private var posterKey: PosterKey? = null
+
+    fun bindInfoArtwork(item: MediaItem?, fallbackTitle: String? = null) {
+        val artwork = item?.let { PlayerArtwork.from(it) }?.let {
+            if (item.justPlus == null && fallbackTitle != null) it.copy(title = fallbackTitle) else it
+        } ?: PlayerArtwork(fallbackTitle, null, null, null, null)
+        if (artwork == currentArtwork) return
+        currentArtwork = artwork
+        videoLogo.dispose()
+        videoLogo.setImageDrawable(null)
+        videoLogo.isVisible = false
+        videoTitleTextView.isVisible = true
+        videoTitleTextView.text = artwork.fallbackTitle
+        val logo = artwork.logo ?: return
+        videoLogo.contentDescription = artwork.title
+        videoLogo.load(logo) {
+            size(480, 180)
+            crossfade(false)
+            listener(onSuccess = { _, result ->
+                if (currentArtwork == artwork && PlayerArtwork.isWideLogo(
+                    result.drawable.intrinsicWidth, result.drawable.intrinsicHeight)) {
+                    videoLogo.isVisible = true
+                    videoTitleTextView.text = artwork.episode
+                    videoTitleTextView.isVisible = !artwork.episode.isNullOrBlank()
+                }
+            })
+        }
+    }
+
+    fun bindLoadingArtwork(uri: android.net.Uri?) {
+        val next = PlayerArtwork.remote(uri).takeUnless { inPictureInPicture }
+        if (loadingArtworkUri == next) return
+        loadingArtworkUri = next
+        loadingArtwork.dispose()
+        loadingArtwork.setImageDrawable(null)
+        loadingArtwork.isVisible = false
+        if (next == null) return
+        loadingArtwork.load(next) {
+            size(1280, 720)
+            crossfade(false)
+            listener(onSuccess = { _, _ ->
+                if (loadingArtworkUri == next && !inPictureInPicture) loadingArtwork.isVisible = true
+            })
+        }
+    }
+
+    fun releaseArtwork() {
+        currentArtwork = null
+        loadingArtworkUri = null
+        posterKey = null
+        videoLogo.dispose()
+        loadingArtwork.dispose()
+        videoPoster.dispose()
+        hideHandler.removeCallbacks(hideInfoPanelRunnable)
+        hideHandler.removeCallbacks(hideGestureRunnable)
+    }
     val videoPoster: ImageView = topInfoPanel.findViewById(R.id.video_poster)
     val posterPlaceholderText: TextView = topInfoPanel.findViewById(R.id.poster_placeholder_text)
     val posterNumberBadge: TextView = topInfoPanel.findViewById(R.id.poster_number_badge)
@@ -162,6 +226,7 @@ class PlayerUiController(private val rootView: View) {
     fun setPictureInPictureMode(enabled: Boolean) {
         inPictureInPicture = enabled
         if (enabled) {
+            bindLoadingArtwork(null)
             playlistDialog?.dismiss()
             hideControls()
             topSettingsPanel.isVisible = false
@@ -219,7 +284,7 @@ class PlayerUiController(private val rootView: View) {
             card.findViewById(R.id.swipe_poster_image),
             card.findViewById(R.id.swipe_poster_placeholder),
             card.findViewById(R.id.swipe_poster_badge),
-            target.posterUri, target.absoluteIndex, isSingleVideo = false, showIndexBadge = showIndexBadge
+            PlayerArtwork.from(target).poster, target.absoluteIndex, isSingleVideo = false, showIndexBadge = showIndexBadge
         )
     }
 
@@ -232,8 +297,8 @@ class PlayerUiController(private val rootView: View) {
         hideHandler.removeCallbacks(hideInfoPanelRunnable)
         topInfoPanel.isVisible = true
         updateClockVisibility()
-        videoTitleTextView.text = item.title ?: item.filename ?: item.uri.lastPathSegment
-        loadPoster(item.posterUri, item.absoluteIndex, playlistSize, showIndex)
+        bindInfoArtwork(item)
+        loadPoster(PlayerArtwork.from(item).poster, item.absoluteIndex, playlistSize, showIndex)
     }
 
     /**
@@ -653,6 +718,9 @@ class PlayerUiController(private val rootView: View) {
     }
 
     fun loadPoster(uri: android.net.Uri?, playlistIndex: Int, playlistSize: Int, showIndex: Boolean) {
+        val key = PosterKey(uri, playlistIndex, playlistSize, showIndex)
+        if (posterKey == key) return
+        posterKey = key
         PosterCard.bind(videoPoster, posterPlaceholderText, posterNumberBadge, uri, playlistIndex, playlistSize <= 1, showIndex)
     }
 

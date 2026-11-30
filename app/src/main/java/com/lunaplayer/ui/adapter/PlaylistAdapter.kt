@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.lunaplayer.R
 import com.lunaplayer.model.MediaItem
 import com.lunaplayer.ui.PosterCard
+import com.lunaplayer.ui.PlayerArtwork
 
 class PlaylistAdapter(
     private val onLoopRequest: (Int) -> Unit, // Колбэк для зацикливания
@@ -123,7 +124,7 @@ class PlaylistAdapter(
             }
 
             poster.scaleType = if (fitPosters) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
-            PosterCard.bind(poster, placeholder, numberBadge, item.posterUri, item.absoluteIndex, isSingleVideo, showIndexBadge)
+            PosterCard.bind(poster, placeholder, numberBadge, PlayerArtwork.from(item).poster, item.absoluteIndex, isSingleVideo, showIndexBadge)
 
             progress.progress = 0
             progress.isVisible = false

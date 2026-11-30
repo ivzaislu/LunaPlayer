@@ -143,6 +143,19 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     val duration: LiveData<Long> = _duration
     private val _videoTitle = MutableLiveData<String?>()
     val videoTitle: LiveData<String?> = _videoTitle
+    private var preparedArtworkId: String? = null
+    private val _loadingArtworkItemId = MutableLiveData<String?>(null)
+    val loadingArtworkItemId: LiveData<String?> = _loadingArtworkItemId
+
+    private fun updateLoadingArtwork() {
+        val p = player
+        val id = p?.currentMediaItem?.mediaId
+        if (p?.playbackState == Player.STATE_READY && id != null) preparedArtworkId = id
+        val next = if (justPlusPlaylist != null && id != null && id != preparedArtworkId &&
+            p?.playbackState == Player.STATE_BUFFERING) id else null
+        if (_loadingArtworkItemId.value != next) _loadingArtworkItemId.value = next
+    }
+
     private val _isBuffering = MutableLiveData<Boolean>()
     val isBuffering: LiveData<Boolean> = _isBuffering
     private val _toastMessage = MutableLiveData<String?>()
@@ -763,6 +776,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
         override fun onPlaybackStateChanged(playbackState: Int) {
             _isBuffering.value = (playbackState == Player.STATE_BUFFERING)
+            updateLoadingArtwork()
             if (playbackState == Player.STATE_READY) {
                 ioRetryCount = 0 // Сброс счетчика, если видео успешно заиграло
                 _duration.value = player?.duration
@@ -787,6 +801,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             if (tryRecoverFromError(error)) {
                 return
             }
+            _loadingArtworkItemId.value = null
             captureJustPlusProgress()
             justPlusReport?.markError(error.localizedMessage ?: error.errorCodeName)
             _fatalError.postValue(error)
@@ -806,8 +821,14 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             ioRetryCount = 0 // Сброс счетчика при смене видео
             setActiveSkipSegment(null)
             handleMediaItemTransition(mediaItem)
+            updateLoadingArtwork()
             updateSkipSegment()
             captureJustPlusProgress()
+        }
+
+        override fun onRenderedFirstFrame() {
+            preparedArtworkId = player?.currentMediaItem?.mediaId
+            _loadingArtworkItemId.value = null
         }
 
         override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -1568,6 +1589,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         val indexedItems = items.mapIndexed { index, item -> item.copy(absoluteIndex = index) }
         hlsFallbackTried.clear()
         _playbackEnded.value = false
+        preparedArtworkId = null
+        _loadingArtworkItemId.value = null
         segmentSkipState.reset()
         resetOnlineSegments()
         resetFileChapters()

@@ -109,21 +109,38 @@
 
     <!-- Заголовок видео -->
     <!-- Привязан слева к постеру, справа к блоку времени -->
-    <TextView
-        android:id="@+id/video_title"
+    <LinearLayout
+        android:id="@+id/video_title_group"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="16dp"
         android:layout_marginEnd="16dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textColor="@color/tv_white"
-        android:textSize="18sp"
-        android:textStyle="bold"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toEndOf="@id/poster_card"
-        app:layout_constraintEnd_toStartOf="@+id/time_container"
-        tools:text="Зверополис 2 (2025) – Русский трейлер" />
+        app:layout_constraintEnd_toStartOf="@id/time_container">
+
+        <ImageView
+            android:id="@+id/video_logo"
+            android:layout_width="104dp"
+            android:layout_height="36dp"
+            android:layout_marginEnd="10dp"
+            android:scaleType="fitCenter"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/video_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textColor="@color/tv_white"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            tools:text="Название фильма / серии" />
+    </LinearLayout>
 
     <!-- Нижний ряд инфо-панели (Бейджи) -->
     <!-- Тоже ограничен справа блоком времени -->
@@ -133,9 +150,9 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        app:layout_constraintTop_toBottomOf="@id/video_title"
+        app:layout_constraintTop_toBottomOf="@id/video_title_group"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="@id/video_title"
+        app:layout_constraintStart_toStartOf="@id/video_title_group"
         app:layout_constraintEnd_toStartOf="@+id/time_container"
         android:layout_marginEnd="16dp">
 

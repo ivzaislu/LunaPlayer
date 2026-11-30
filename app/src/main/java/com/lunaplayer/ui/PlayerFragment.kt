@@ -1125,6 +1125,8 @@ class PlayerFragment : Fragment() {
             }
         }
         viewModel.videoTitle.observe(viewLifecycleOwner) { refreshInfoPanelData() }
+        viewModel.currentWindowIndex.observe(viewLifecycleOwner) { refreshInfoPanelData() }
+        viewModel.loadingArtworkItemId.observe(viewLifecycleOwner) { refreshLoadingArtwork() }
 
         // Инфопанель при смене элемента (по настройке или в эфирном режиме)
         viewModel.showInfoPanelEvent.observe(viewLifecycleOwner) { event ->
@@ -1305,10 +1307,19 @@ class PlayerFragment : Fragment() {
         }
     }
 
+    private fun refreshLoadingArtwork() {
+        val item = viewModel.getPlayingItem()
+        val background = item?.takeIf { it.uuid == viewModel.loadingArtworkItemId.value }?.let {
+            PlayerArtwork.from(it).background
+        }
+        ui.bindLoadingArtwork(background)
+    }
+
     private fun refreshInfoPanelData() {
-        ui.videoTitleTextView.text = viewModel.videoTitle.value
+        val item = viewModel.getPlayingItem()
+        ui.bindInfoArtwork(item, viewModel.videoTitle.value)
         viewModel.player?.let { p ->
-            val posterUri = p.mediaMetadata.artworkUri
+            val posterUri = if (item != null) PlayerArtwork.from(item).poster else p.mediaMetadata.artworkUri
             val index = p.currentMediaItemIndex
             val size = p.mediaItemCount
 
@@ -1616,6 +1627,7 @@ class PlayerFragment : Fragment() {
             zoomDialog?.dismiss()
         }
         ui.setPictureInPictureMode(enabled)
+        refreshLoadingArtwork()
         showSkipSegmentButton()
         if (!enabled) {
             resetDimTimer()
@@ -1641,6 +1653,7 @@ class PlayerFragment : Fragment() {
             TvQuickActions.sendStopAFR(it)
         }
 
+        ui.releaseArtwork()
         _ui = null
         super.onDestroyView()
     }

@@ -119,15 +119,15 @@ object IntentUtils {
                 uri = stream,
                 title = episodeTitle ?: title ?: stream.lastPathSegment,
                 filename = stream.lastPathSegment,
-                posterUri = item.nonBlank("thumbnail")?.toUri(),
+                posterUri = remoteArtworkUri(item.nonBlank("thumbnail")),
                 absoluteIndex = i,
                 headers = headers,
                 subtitles = selectedVoice?.subtitles ?: itemSubtitles,
                 startPositionMs = position ?: 0L,
                 justPlus = JustPlusItem(
                     sourceUri = uri ?: stream, seriesTitle = title, episodeTitle = episodeTitle,
-                    logo = (item.nonBlank("logo") ?: root.nonBlank("logo"))?.toUri(),
-                    background = (item.nonBlank("background") ?: root.nonBlank("background"))?.toUri(),
+                    logo = remoteArtworkUri(item.nonBlank("logo")) ?: remoteArtworkUri(root.nonBlank("logo")),
+                    background = remoteArtworkUri(item.nonBlank("background")) ?: remoteArtworkUri(root.nonBlank("background")),
                     imdbId = item.nonBlank("imdb_id"), tmdbId = item.nonBlank("tmdb_id"),
                     season = (item.get("season") as? Int), episode = (item.get("episode") as? Int),
                     positionMs = position, segments = item.nonBlank("segments"),
@@ -147,6 +147,11 @@ object IntentUtils {
     fun justPlusResultCallback(intent: Intent): PendingIntent? = runCatching {
         intent.getBundleExtra("playlist")?.get("result_callback") as? PendingIntent
     }.getOrNull()
+
+    private fun remoteArtworkUri(value: String?): Uri? = value?.toUri()?.takeIf {
+        it.scheme?.lowercase(java.util.Locale.ROOT) in setOf("https", "http") &&
+            !it.host.isNullOrBlank() && it.userInfo == null
+    }
 
     private fun Bundle.nonBlank(key: String): String? = getString(key)?.takeIf { it.isNotBlank() }
 
