@@ -21,10 +21,11 @@ class AppDatabaseMigrationTest {
                 db.execSQL("INSERT INTO video_settings VALUES ('https://example.com/video', 123, 'SIDE_BY_SIDE', 'ANAGLYPH', 'RC_DUBOIS', 1, 5, 60000, 120000, 'audio-1', 'disabled')")
                 db.version = 2
             }
-            Room.databaseBuilder(context, AppDatabase::class.java, name)
+            val room = Room.databaseBuilder(context, AppDatabase::class.java, name)
                 .addMigrations(AppDatabase.MIGRATION_2_3)
                 .allowMainThreadQueries()
-                .build().use { room ->
+                .build()
+            try {
                     room.openHelper.writableDatabase.query("SELECT * FROM video_settings").use { cursor ->
                         assertEquals(6, cursor.columnCount)
                         assertEquals(1, cursor.count)
@@ -37,7 +38,9 @@ class AppDatabaseMigrationTest {
                         assertEquals("disabled", cursor.getString(cursor.getColumnIndexOrThrow("subtitleTrackId")))
                         assertFalse("inputType" in cursor.columnNames)
                     }
-                }
+            } finally {
+                room.close()
+            }
         } finally {
             context.deleteDatabase(name)
         }
