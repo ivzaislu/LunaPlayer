@@ -5,13 +5,13 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_app">
+    android:background="#101215">
 
     <TextView
         android:id="@+id/subtitle_style_header"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="48dp"
+        android:layout_marginStart="24dp"
         android:layout_marginTop="20dp"
         android:layout_marginEnd="16dp"
         android:text="@string/pref_subtitle_style"
@@ -26,8 +26,8 @@
         android:id="@+id/btn_close"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:layout_marginEnd="40dp"
-        android:background="@drawable/bg_selector_menu_item"
+        android:layout_marginEnd="24dp"
+        android:background="@drawable/bg_luna_osd_button"
         android:contentDescription="@string/close_settings"
         android:focusable="true"
         android:padding="12dp"
@@ -41,14 +41,15 @@
         android:id="@+id/subtitle_options_scroll"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_marginStart="32dp"
+        android:layout_marginStart="20dp"
         android:layout_marginTop="16dp"
         android:clipToPadding="false"
-        android:paddingBottom="24dp"
+        android:paddingBottom="16dp"
+        android:scrollbars="none"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/subtitle_style_header"
-        app:layout_constraintWidth_percent="0.45">
+        app:layout_constraintWidth_percent="0.46">
 
         <LinearLayout
             android:id="@+id/subtitle_options"
@@ -62,11 +63,14 @@
         android:id="@+id/subtitle_preview_frame"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_marginStart="24dp"
+        android:layout_marginStart="16dp"
         android:layout_marginTop="16dp"
-        android:layout_marginEnd="40dp"
+        android:layout_marginEnd="24dp"
         android:background="@drawable/bg_subtitle_preview"
+        android:clipToOutline="true"
         app:layout_constraintDimensionRatio="16:9"
+        app:layout_constraintBottom_toTopOf="@+id/subtitle_style_hint"
+        app:layout_constraintVertical_bias="0"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@id/subtitle_options_scroll"
         app:layout_constraintTop_toBottomOf="@id/subtitle_style_header">
@@ -82,10 +86,15 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
+        android:layout_marginBottom="16dp"
+        android:background="@drawable/bg_luna_osd_info"
+        android:padding="10dp"
         android:text="@string/sub_style_hint"
         android:textColor="@color/text_secondary"
         android:textSize="13sp"
         app:layout_constraintEnd_toEndOf="@id/subtitle_preview_frame"
         app:layout_constraintStart_toStartOf="@id/subtitle_preview_frame"
-        app:layout_constraintTop_toBottomOf="@id/subtitle_preview_frame" />
+        app:layout_constraintTop_toBottomOf="@id/subtitle_preview_frame"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintVertical_bias="0" />
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -17,11 +17,9 @@ import java.util.Locale
 class PlayerTimerController(
     private val scope: CoroutineScope,
     private val onHideControls: () -> Unit,
-    private val onHideSettings: () -> Unit,
     private val clockViews: List<TextView>
 ) {
     private var controlsTimerJob: Job? = null
-    private var settingsTimerJob: Job? = null
     private var clockJob: Job? = null
 
     private var lastTimeStr: String = ""
@@ -73,21 +71,8 @@ class PlayerTimerController(
         controlsTimerJob?.cancel()
     }
 
-    fun resetSettingsTimer() {
-        settingsTimerJob?.cancel()
-        settingsTimerJob = scope.launch {
-            delay(60000) // 60 sec auto-hide
-            onHideSettings()
-        }
-    }
-
-    fun stopSettingsTimer() {
-        settingsTimerJob?.cancel()
-    }
-
     fun cleanup() {
         controlsTimerJob?.cancel()
-        settingsTimerJob?.cancel()
         clockJob?.cancel()
     }
 }

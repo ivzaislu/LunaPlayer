@@ -142,7 +142,6 @@ class PlayerFragment : Fragment() {
         timerController = PlayerTimerController(
             scope = viewLifecycleOwner.lifecycleScope,
             onHideControls = { ui.hideControls() },
-            onHideSettings = {},
             clockViews = listOf(ui.standaloneClock, ui.textClock)
         )
 

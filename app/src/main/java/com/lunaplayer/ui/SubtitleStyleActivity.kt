@@ -126,7 +126,7 @@ class SubtitleStyleActivity : AppCompatActivity() {
     private fun createResetRow(container: LinearLayout): View {
         val row = layoutInflater.inflate(R.layout.item_subtitle_option, container, false)
         row.findViewById<TextView>(R.id.option_title).setText(R.string.sub_opt_reset)
-        listOf(R.id.option_prev, R.id.option_value, R.id.option_next).forEach { row.findViewById<View>(it).visibility = View.GONE }
+        row.findViewById<View>(R.id.option_value_row).visibility = View.GONE
         row.setOnClickListener { updateStyle(SubtitleStyle()) }
         return row
     }
