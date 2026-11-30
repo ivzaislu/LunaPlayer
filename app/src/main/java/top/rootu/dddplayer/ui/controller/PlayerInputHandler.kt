@@ -68,7 +68,6 @@ class PlayerInputHandler(
 
                 KeyEvent.KEYCODE_BACK -> {
                     settingsViewModel.closePanel()
-                    viewModel.restoreSettings()
                 }
             }
             return true
