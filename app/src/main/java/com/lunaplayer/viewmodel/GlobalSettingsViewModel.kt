@@ -24,6 +24,8 @@ class GlobalSettingsViewModel(application: Application) : AndroidViewModel(appli
 
     private val _videoDecoderPriority = MutableLiveData(repository.getVideoDecoderPriority())
     val videoDecoderPriority: LiveData<Int> = _videoDecoderPriority
+    private val _av1ThroughputEnabled = MutableLiveData(repository.isAv1ThroughputEnabled())
+    val av1ThroughputEnabled: LiveData<Boolean> = _av1ThroughputEnabled
     private val _audioDecoderPriority = MutableLiveData(repository.getAudioDecoderPriority())
     val audioDecoderPriority: LiveData<Int> = _audioDecoderPriority
 
@@ -248,6 +250,11 @@ class GlobalSettingsViewModel(application: Application) : AndroidViewModel(appli
         DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON -> DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
         DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER -> DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF
         else -> DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON
+    }
+
+    fun toggleAv1Throughput(enabled: Boolean) {
+        repository.setAv1ThroughputEnabled(enabled)
+        _av1ThroughputEnabled.value = enabled
     }
 
     fun toggleVideoDecoderPriority() {

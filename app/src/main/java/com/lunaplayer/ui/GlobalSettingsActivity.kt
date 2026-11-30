@@ -442,6 +442,9 @@ class GlobalSettingsActivity : AppCompatActivity() {
 
         // Decoder
         itemDecoder.setOnClickListener { settingsViewModel.toggleVideoDecoderPriority() }
+        findViewById<View>(R.id.item_av1_throughput).setOnClickListener {
+            settingsViewModel.toggleAv1Throughput(!findViewById<SwitchCompat>(R.id.switch_av1_throughput).isChecked)
+        }
         findViewById<View>(R.id.item_audio_decoder).setOnClickListener { settingsViewModel.toggleAudioDecoderPriority() }
         itemAutoPip.setOnClickListener {
             settingsViewModel.toggleAutoPip(!switchAutoPip.isChecked)
@@ -705,6 +708,9 @@ class GlobalSettingsActivity : AppCompatActivity() {
     private fun observeViewModel() {
         // Playback
         settingsViewModel.isAutoPipEnabled.observe(this) { switchAutoPip.isChecked = it }
+        settingsViewModel.av1ThroughputEnabled.observe(this) {
+            findViewById<SwitchCompat>(R.id.switch_av1_throughput).isChecked = it
+        }
         settingsViewModel.videoDecoderPriority.observe(this) { mode ->
             textDecoderValue.text = settingsViewModel.getDecoderValueString(mode)
             textDecoderDesc.setText(settingsViewModel.getDecoderDescResId(mode, video = true))

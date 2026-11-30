@@ -413,4 +413,6 @@
     <string name="settings_cat_network">网络与缓冲</string>
     <string name="update_channel_unconfigured">未配置更新渠道</string>
     <string name="osd_subtitle_badge">字幕: %s</string>
+    <string name="pref_av1_throughput">AV1：并行解码（实验）</string>
+    <string name="pref_av1_throughput_desc">提高 dav1d 软件解码的帧并行度，可能增加内存占用。视频画质不变。</string>
 </resources>

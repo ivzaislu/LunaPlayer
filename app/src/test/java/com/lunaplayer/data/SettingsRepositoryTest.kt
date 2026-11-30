@@ -310,4 +310,16 @@ class SettingsRepositoryTest {
         assertFalse(vm.isCheckingUpdates.value ?: true)
         assertEquals(listOf("TV"), repo.getSavedPlaylists().map { it.name })
     }
+
+    @Test
+    fun `experimental AV1 throughput is opt in and restarts the player`() {
+        val repo = repo()
+        assertFalse(repo.isAv1ThroughputEnabled())
+        val before = repo.getHardSettingsSignature()
+        repo.setAv1ThroughputEnabled(true)
+        assertTrue(repo.isAv1ThroughputEnabled())
+        assertNotEquals(before, repo.getHardSettingsSignature())
+        repo.setAv1ThroughputEnabled(false)
+        assertEquals(before, repo.getHardSettingsSignature())
+    }
 }

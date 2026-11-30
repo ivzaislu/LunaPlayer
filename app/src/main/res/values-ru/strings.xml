@@ -427,4 +427,6 @@
     <string name="settings_cat_network">Сеть и буфер</string>
     <string name="update_channel_unconfigured">Канал обновлений не настроен</string>
     <string name="osd_subtitle_badge">Суб: %s</string>
+    <string name="pref_av1_throughput">AV1: параллельное декодирование (эксперимент)</string>
+    <string name="pref_av1_throughput_desc">Увеличивает глубину обработки кадров в программном dav1d. Может увеличить расход памяти. Качество видео не меняется.</string>
 </resources>

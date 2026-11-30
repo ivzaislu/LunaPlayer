@@ -432,6 +432,14 @@
                         tools:text="HW+SW" />
                 </LinearLayout>
 
+                <LinearLayout android:id="@+id/item_av1_throughput" style="@style/LunaSettingsItemContainer">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:duplicateParentState="true">
+                        <TextView style="@style/SettingsItemTitle" android:text="@string/pref_av1_throughput" />
+                        <TextView style="@style/SettingsItemDesc" android:text="@string/pref_av1_throughput_desc" />
+                    </LinearLayout>
+                    <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track" android:id="@+id/switch_av1_throughput" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clickable="false" android:focusable="false" />
+                </LinearLayout>
+
                 <!-- Dolby Vision -->
                 <LinearLayout
                     android:id="@+id/item_dv"
