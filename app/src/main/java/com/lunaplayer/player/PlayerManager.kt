@@ -875,9 +875,11 @@ class PlayerManager(
     /**
      * Перезагружает плейлист с измененными элементами (например, добавлены субтитры) с той же позиции.
      */
-    fun reloadPlaylistItems(items: List<MediaItem>, index: Int, positionMs: Long) {
+    fun reloadPlaylistItems(items: List<MediaItem>, index: Int, positionMs: Long,
+                            shouldPlay: Boolean = true, resetTrackMetadata: Boolean = false) {
+        if (resetTrackMetadata) currentTrackInfo = emptyMap()
         headersByMediaId = items.associate { it.uuid to it.headers }
-        reloadMediaItems(items.map { buildExoItem(it) }, index, positionMs)
+        reloadMediaItems(items.map { buildExoItem(it) }, index, positionMs, shouldPlay)
     }
 
     fun loadPlaylist(items: List<MediaItem>, startIndex: Int, startPosMs: Long = 0) {
@@ -913,14 +915,14 @@ class PlayerManager(
      * Источники собираются через [buildMediaSources], чтобы сохранить
      * кастомные экстракторы и ParsingDataSource.
      */
-    fun reloadMediaItems(items: List<Media3MediaItem>, index: Int, positionMs: Long) {
+    fun reloadMediaItems(items: List<Media3MediaItem>, index: Int, positionMs: Long, shouldPlay: Boolean = true) {
         val player = exoPlayer ?: return
         currentMediaItems = items
         currentWindowIndex = index
         currentPosition = positionMs
         player.setMediaSources(buildMediaSources(items), index, positionMs)
+        player.playWhenReady = shouldPlay
         player.prepare()
-        player.play()
     }
 
     fun releasePlayer(isFinalRelease: Boolean = false, saveState: Boolean = true) {

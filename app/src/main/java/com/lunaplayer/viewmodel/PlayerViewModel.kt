@@ -32,6 +32,7 @@ import kotlinx.coroutines.launch
 import com.lunaplayer.R
 import com.lunaplayer.data.SettingsRepository
 import com.lunaplayer.data.VideoSettings
+import com.lunaplayer.logic.JustPlusVariantLogic
 import com.lunaplayer.logic.StreamTypeLogic
 import com.lunaplayer.logic.TrackLogic
 import com.lunaplayer.model.AspectRatioMode
@@ -69,7 +70,8 @@ data class VideoQualityOption(
     val bitrate: Int,
     val group: Tracks.Group?,
     val trackIndex: Int,
-    val isAuto: Boolean = false
+    val isAuto: Boolean = false,
+    val externalLabel: String? = null
 )
 
 // Обертка для одноразовых событий LiveData
@@ -288,6 +290,9 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     var justPlusPlaylist: JustPlusPlaylist? = null
         private set
     private var justPlusReport: JustPlusReportSession? = null
+    private var preferredExternalQuality: String? = null
+    private data class VariantRestore(val id: String, val audioId: String?, val subtitleId: String?)
+    private var variantRestore: VariantRestore? = null
     private val justPlusReportTimer = object : Runnable {
         override fun run() {
             if (player?.isPlaying != true) return
@@ -309,6 +314,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         val media = p.currentMediaItem ?: return
         val duration = if (p.isCurrentMediaItemLive) -1L else p.duration
         val position = if (completed && duration > 0) duration else p.currentPosition
+        val item = _currentPlaylist.value?.firstOrNull { it.uuid == media.mediaId }
+        if (item != null) justPlusReport?.updateVoice(item.uuid, item.justPlus?.voiceLabel)
         justPlusReport?.record(media.mediaId, media.localConfiguration?.uri?.toString(),
             position, duration, p.isPlaying)
     }
@@ -663,6 +670,11 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         // Сбрасываем отложенные ID дорожек при переходе на новое видео
         pendingAudioId = null
         pendingSubtitleId = null
+        variantRestore?.takeIf { it.id == mediaItem?.mediaId }?.let {
+            pendingAudioId = it.audioId
+            pendingSubtitleId = it.subtitleId
+            variantRestore = null
+        }
         audioChosenByUser = false
         audioChoicePendingStat = false
         audioTrackResolved = false
@@ -678,6 +690,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             _hasNext.value = p.hasNextMediaItem()
             _playlistSize.value = p.mediaItemCount
             _currentWindowIndex.value = p.currentMediaItemIndex
+            _currentQualityName.value = getPlayingItem()?.let(JustPlusVariantLogic::currentQuality)?.label ?: "Auto"
 
             // Сбрасываем ошибку видео при ЛЮБОМ переходе
             _videoDisabledError.value = null
@@ -927,7 +940,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         // Пытаемся применить отложенную аудиодорожку
         var finalAudioIdx = audioIdx
         pendingAudioId?.let { id ->
-            val foundIdx = audioOptions.indexOfFirst { it.format?.id == id }
+            val foundIdx = if (id == "disabled") 0 else audioOptions.indexOfFirst { it.format?.id == id }
             if (foundIdx != -1) {
                 finalAudioIdx = foundIdx
                 selectTrackByIndex(C.TRACK_TYPE_AUDIO, foundIdx)
@@ -1008,14 +1021,21 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
 
         // 3. Видео (Quality)
-        val videoOptions = TrackLogic.extractVideoTracks(tracks)
+        val item = getPlayingItem()
+        val externalQualities = item?.let(JustPlusVariantLogic::sortedQualities).orEmpty()
+        val videoOptions = if (externalQualities.isNotEmpty()) {
+            externalQualities.map { quality ->
+                VideoQualityOption(quality.label, 0, JustPlusVariantLogic.resolution(quality.label) ?: 0,
+                    0, null, -1, externalLabel = quality.label)
+            }
+        } else TrackLogic.extractVideoTracks(tracks)
         _videoQualityOptions.postValue(videoOptions)
         // Пустой список приходит при перезагрузке источника - кнопки не прячем, чтобы не мигали
         if (!tracks.isEmpty) {
             _trackCounts.postValue(
                 TrackCounts(
                     video = videoOptions.count { !it.isAuto },
-                    audio = audioOptions.count { !it.isOff },
+                    audio = maxOf(audioOptions.count { !it.isOff }, item?.justPlus?.voices?.size ?: 0),
                     subtitles = subtitleOptions.count { !it.isOff }
                 )
             )
@@ -1085,6 +1105,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         finishPreviousJustPlus()
         justPlusPlaylist = playlist
         justPlusReport = JustPlusReportSession(playlist)
+        preferredExternalQuality = null
+        variantRestore = null
         setHistorySource(null)
         // Внешний плейлист не разворачиваем как M3U: его индексы принадлежат LAMPA.
         loadPlaylist(playlist.items, playlist.startIndex)
@@ -1101,6 +1123,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         loadMediaJob?.cancel()
         finishPreviousJustPlus()
         justPlusPlaylist = null
+        preferredExternalQuality = null
+        variantRestore = null
         if (items.size != 1 || (!forceM3uProbe && !playerManager.isM3uCandidate(items))) {
             loadPlaylist(items, startIndex)
             return
@@ -1413,14 +1437,14 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun getMainMenuItems(context: Context): List<MenuItem> {
-        val currentAudioName = currentAudioTrack.value?.let { TrackLogic.buildTrackLabel(it, context) } ?: ""
+        val currentAudioName = getPlayingItem()?.justPlus?.voiceLabel ?: currentAudioTrack.value?.let { TrackLogic.buildTrackLabel(it, context) } ?: ""
         val currentSubtitleName = currentSubtitleTrack.value?.let { TrackLogic.buildTrackLabel(it, context) } ?: ""
         val currentSpeed = PlaybackSpeed.label(_playbackSpeed.value ?: 1.0f)
 
         return listOf(
             MenuItem(
                 "audio",
-                context.getString(R.string.menu_audio_title, (audioOptions.size - 1).coerceAtLeast(0)),
+                context.getString(R.string.menu_audio_title, audioMenuCount()),
                 currentAudioName,
                 R.drawable.ic_audio_track
             ),
@@ -1537,11 +1561,84 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         return null
     }
 
+    fun audioMenuCount(): Int {
+        val voices = getPlayingItem()?.justPlus?.voices.orEmpty()
+        return if (voices.isEmpty()) audioOptions.count { !it.isOff } else
+            voices.size + if (audioOptions.count { !it.isOff } > 1) audioOptions.count { !it.isOff } else 0
+    }
+
     fun getAudioTrackMenuItems(context: Context): List<MenuItem> {
-        return audioOptions.mapIndexed { index, option ->
+        val item = getPlayingItem()
+        val voices = item?.justPlus?.voices.orEmpty()
+        val external = voices.mapIndexed { index, voice ->
+            MenuItem("voice:$index", voice.label, isSelected = voice.label == item?.justPlus?.voiceLabel)
+        }
+        val internal = audioOptions.mapIndexed { index, option ->
             val name = TrackLogic.buildTrackLabel(option, context)
             MenuItem(index.toString(), name, isSelected = index == currentAudioIndex)
         }
+        return if (voices.isNotEmpty() && audioOptions.count { !it.isOff } <= 1) external else external + internal
+    }
+
+    fun selectAudioMenuItem(id: String) {
+        if (!id.startsWith("voice:")) {
+            id.toIntOrNull()?.let { selectTrackByIndex(C.TRACK_TYPE_AUDIO, it, fromUser = true) }
+            return
+        }
+        val item = getPlayingItem() ?: return
+        val voice = id.removePrefix("voice:").toIntOrNull()?.let { item.justPlus?.voices?.getOrNull(it) } ?: return
+        if (voice.label == item.justPlus?.voiceLabel) return
+        val quality = preferredExternalQuality ?: JustPlusVariantLogic.currentQuality(item)?.label
+        switchExternalVariant(voiceChanged = true) { entry, current ->
+            JustPlusVariantLogic.voice(entry, voice.label, quality, matchLabel = !current)
+        }
+    }
+
+    // Все варианты принадлежат тому же элементу: сохраняем UUID, индекс, позицию и паузу.
+    private fun switchExternalVariant(voiceChanged: Boolean, transform: (MediaItem, Boolean) -> MediaItem) {
+        val p = player ?: return
+        val items = _currentPlaylist.value ?: return
+        val current = getPlayingItem() ?: return
+        if (justPlusPlaylist == null) return
+        val updated = items.map { transform(it, it.uuid == current.uuid) }
+        val next = updated.firstOrNull { it.uuid == current.uuid } ?: return
+        if (updated == items) return
+        val index = p.currentMediaItemIndex
+        val position = p.currentPosition.coerceAtLeast(0L)
+        val shouldPlay = p.playWhenReady
+        captureJustPlusProgress()
+        val audio = if (voiceChanged) null else
+            if (_currentAudioTrack.value?.isOff == true) "disabled" else _currentAudioTrack.value?.format?.id
+        val subtitle = if (current.subtitles != next.subtitles) null else
+            if (_currentSubtitleTrack.value?.isOff == true) "disabled" else _currentSubtitleTrack.value?.format?.id
+        if (voiceChanged) sessionAudioSignature = null
+        variantRestore = VariantRestore(current.uuid, audio, subtitle)
+        _currentPlaylist.value = updated
+        _playlistUiState.value?.let { state ->
+            val byId = updated.associateBy { it.uuid }
+            _playlistUiState.value = state.copy(items = state.items.map { byId[it.uuid] ?: it })
+        }
+        _currentQualityName.value = JustPlusVariantLogic.currentQuality(next)?.label ?: "Auto"
+        // Источник сменился: старые overrides содержат TrackGroup другого файла.
+        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+            .clearOverridesOfType(C.TRACK_TYPE_VIDEO)
+            .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
+            .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+            .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+            .build()
+        playerManager.reloadPlaylistItems(updated, index, position, shouldPlay, resetTrackMetadata = true)
+        // Media3 может не вызвать transition при замене источника с прежним mediaId.
+        variantRestore?.takeIf { it.id == current.uuid }?.let {
+            pendingAudioId = it.audioId
+            pendingSubtitleId = it.subtitleId
+            audioTrackResolved = false
+            subtitleResolved = false
+            audioChosenByUser = false
+            currentUri = next.uri.toString()
+            variantRestore = null
+        }
+        captureJustPlusProgress()
     }
 
     fun getSubtitleMenuItems(context: Context): List<MenuItem> {
@@ -1710,6 +1807,13 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun setVideoQuality(option: VideoQualityOption) {
+        option.externalLabel?.let { label ->
+            preferredExternalQuality = label
+            switchExternalVariant(voiceChanged = false) { item, current ->
+                JustPlusVariantLogic.quality(item, label, matchResolution = !current)
+            }
+            return
+        }
         player?.let { p ->
             val builder = p.trackSelectionParameters.buildUpon()
             if (option.isAuto) {

@@ -126,6 +126,20 @@ class JustPlusReportSessionTest {
     }
 
     @Test
+    fun `switching stream updates voice and uri without opening a new visit`() {
+        val s = session()
+        s.record("first", "https://example.com/original", 20000, 100000, true, 1)
+        s.updateVoice("first", "LostFilm")
+        s.record("first", "https://example.com/dub", 20000, 100000, false, 2)
+        s.record("first", "https://example.com/dub", 21000, 100000, true, 3)
+        val r = s.report(context, "user")
+        assertEquals("LostFilm", r.getStringExtra("voice_label"))
+        assertEquals("https://example.com/dub", r.getStringExtra("uri"))
+        assertEquals(1, history(r).size)
+        assertArrayEquals(intArrayOf(21, -1, -1), r.getIntArrayExtra("positions_sec"))
+    }
+
+    @Test
     fun `history limit does not reset positions`() {
         val s = session()
         s.record("third", null, 1000, 90000, true, 1)

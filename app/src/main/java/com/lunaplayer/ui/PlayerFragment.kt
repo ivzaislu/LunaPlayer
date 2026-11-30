@@ -665,8 +665,7 @@ class PlayerFragment : Fragment() {
     private fun showAudioTrackMenu() {
         val menuItems = viewModel.getAudioTrackMenuItems(requireContext())
         if (menuItems.isEmpty()) return
-        // -1, потому что первый элемент - "Off"
-        val trackCount = (menuItems.size - 1).coerceAtLeast(0)
+        val trackCount = viewModel.audioMenuCount()
 
         showSideMenu(
             getString(R.string.menu_audio_title, trackCount),
@@ -675,7 +674,7 @@ class PlayerFragment : Fragment() {
             if (selected == null) {
                 showMainMenu("audio")
             } else {
-                selected.id.toIntOrNull()?.let { viewModel.selectTrackByIndex(C.TRACK_TYPE_AUDIO, it, fromUser = true) }
+                viewModel.selectAudioMenuItem(selected.id)
                 sideMenuDialog?.dismiss()
             }
         }

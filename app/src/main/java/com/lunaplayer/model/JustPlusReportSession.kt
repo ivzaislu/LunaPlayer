@@ -20,6 +20,7 @@ internal class JustPlusReportSession(val playlist: JustPlusPlaylist) {
     private var active: Visit? = null
     private var currentIndex = playlist.startIndex
     private var currentUri = playlist.items[currentIndex].uri.toString()
+    private val voiceLabels = playlist.items.map { it.justPlus?.voiceLabel }.toMutableList()
     private var error: String? = null
     private var lastSent: Snapshot? = null
     private var final: Snapshot? = null
@@ -92,6 +93,12 @@ internal class JustPlusReportSession(val playlist: JustPlusPlaylist) {
         active = null
     }
 
+    fun updateVoice(mediaId: String, voiceLabel: String?) {
+        if (final != null) return
+        val index = indices[mediaId] ?: return
+        voiceLabels[index] = voiceLabel
+    }
+
     fun markError(message: String) {
         if (final == null) error = message
     }
@@ -119,7 +126,7 @@ internal class JustPlusReportSession(val playlist: JustPlusPlaylist) {
         }
         return Snapshot(currentIndex, currentUri, positions[currentIndex].coerceAtLeast(0),
             durations[currentIndex].coerceAtLeast(0), positions.toList(), visits.toList(), endBy,
-            error.takeIf { endBy == "error" }, playlist.items[currentIndex].justPlus?.voiceLabel)
+            error.takeIf { endBy == "error" }, voiceLabels[currentIndex])
     }
 
     /** Интервальный/фоновый отчёт не закрывает сессию. */
