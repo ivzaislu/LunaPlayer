@@ -9,6 +9,10 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
+import org.json.JSONArray
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import kotlin.math.roundToLong
@@ -37,7 +41,7 @@ internal class OnlineSegmentFinder(
         }
     }
 
-    enum class Source(val priority: Int) { SKIPDB(3), THEINTRODB(2), INTRODB(1) }
+    enum class Source(val priority: Int) { ANISKIP(4), SKIPDB(3), THEINTRODB(2), INTRODB(1) }
     data class Candidate(val source: Source, val segment: JustPlusSegments.Segment)
     data class Match(val segment: JustPlusSegments.Segment, val votes: Int)
     private data class Cached(val result: List<Match>, val expiresAt: Long)
@@ -53,6 +57,7 @@ internal class OnlineSegmentFinder(
             if (key.imdb != null) {
                 add(Source.SKIPDB)
                 add(Source.INTRODB)
+                if (key.season != null && key.episode != null) add(Source.ANISKIP)
             }
             if (key.tmdb != null || key.imdb != null) add(Source.THEINTRODB)
         }
@@ -60,8 +65,10 @@ internal class OnlineSegmentFinder(
             sources.map { source ->
                 async(Dispatchers.IO) {
                     try {
-                        request(url(source, key))?.let { parse(source, it, key.durationMs) }
-                    } catch (_: Exception) { null }
+                        if (source == Source.ANISKIP) animeSegments(key)
+                        else request(url(source, key))?.let { parse(source, it, key.durationMs) }
+                    } catch (e: CancellationException) { throw e }
+                    catch (_: Exception) { null }
                 }
             }.awaitAll()
         }
@@ -76,7 +83,82 @@ internal class OnlineSegmentFinder(
         return matches
     }
 
+    private suspend fun animeSegments(key: Key): List<Candidate>? {
+        val imdb = key.imdb ?: return emptyList()
+        val season = key.season ?: return emptyList()
+        val episode = key.episode ?: return emptyList()
+        val body = request(armUrl(imdb)) ?: return null
+        currentCoroutineContext().ensureActive()
+        val mal = resolveMal(body, season) ?: return emptyList()
+        val atLength = request(aniskipUrl(mal, episode, key.durationMs)) ?: return null
+        currentCoroutineContext().ensureActive()
+        val direct = parseAniSkip(atLength, key.durationMs)
+        if (direct.isNotEmpty()) return direct
+        // Нулевой episodeLength означает все версии, но принимаем только близкую к файлу.
+        val anyLength = request(aniskipUrl(mal, episode, 0L)) ?: return null
+        currentCoroutineContext().ensureActive()
+        return parseAniSkip(anyLength, key.durationMs)
+    }
+
     companion object {
+        internal fun armUrl(imdb: String): HttpUrl =
+            "https://arm.haglund.dev/api/v2/imdb".toHttpUrl().newBuilder()
+                .addQueryParameter("id", imdb).build()
+
+        // Не используем догадки о TVDB, сезоне без номера и абсолютной нумерации.
+        // При неоднозначном сопоставлении лучше не запрашивать тайминги чужой серии.
+        internal fun resolveMal(json: String, season: Int): Long? {
+            if (json.trim() == "{}") return null
+            val entries = JSONArray(json)
+            val ids = (0 until minOf(entries.length(), 512)).mapNotNull { i ->
+                val row = entries.optJSONObject(i) ?: return@mapNotNull null
+                if (row.optString("media").equals("MOVIE", true) ||
+                    row.optInt("themoviedb-season", -1) != season) return@mapNotNull null
+                row.optLong("myanimelist", -1).takeIf { it > 0 }
+            }.distinct()
+            return ids.singleOrNull()
+        }
+
+        internal fun aniskipUrl(mal: Long, episode: Int, durationMs: Long): HttpUrl =
+            "https://api.aniskip.com/v2/skip-times".toHttpUrl().newBuilder()
+                .addPathSegment(mal.toString()).addPathSegment(episode.toString())
+                .addQueryParameter("types", "op")
+                .addQueryParameter("types", "ed")
+                .addQueryParameter("types", "recap")
+                .addQueryParameter("episodeLength", (durationMs / 1000.0).toString())
+                .build()
+
+        internal fun parseAniSkip(json: String, duration: Long): List<Candidate> {
+            val rows = JSONObject(json).optJSONArray("results") ?: return emptyList()
+            val tolerance = (duration / 100).coerceIn(3000L, 10000L)
+            val matches = (0 until minOf(rows.length(), 128)).mapNotNull { i ->
+                val row = rows.optJSONObject(i) ?: return@mapNotNull null
+                val kind = when (row.optString("skipType")) {
+                    "op" -> JustPlusSegments.Kind.INTRO
+                    "ed" -> JustPlusSegments.Kind.CREDITS
+                    "recap" -> JustPlusSegments.Kind.RECAP
+                    else -> return@mapNotNull null
+                }
+                val length = millis(row.optDouble("episodeLength"), true)
+                    ?.takeIf { it > 0 } ?: return@mapNotNull null
+                val delta = abs(length - duration)
+                if (delta > tolerance) return@mapNotNull null
+                val interval = row.optJSONObject("interval") ?: return@mapNotNull null
+                val start = millis(interval.optDouble("startTime"), true) ?: return@mapNotNull null
+                val end = millis(interval.optDouble("endTime"), true) ?: return@mapNotNull null
+                if (start >= duration || end <= start || end > duration + 1500L) return@mapNotNull null
+                val stop = minOf(end, duration)
+                if (stop - start !in 1000L..(duration / 3)) return@mapNotNull null
+                Candidate(Source.ANISKIP, JustPlusSegments.Segment(start, stop, kind)) to delta
+            }
+            return matches.groupBy { it.first.segment.kind }.values.mapNotNull { group ->
+                val closest = group.minOf { it.second }
+                // Равнозначные, но конфликтующие версии не выбираем произвольно.
+                val best = group.filter { it.second == closest }.map { it.first }.distinct()
+                best.singleOrNull()
+            }
+        }
+
         private val client = OkHttpClient.Builder()
             .callTimeout(5, TimeUnit.SECONDS)
             .connectTimeout(3, TimeUnit.SECONDS)
@@ -99,6 +181,7 @@ internal class OnlineSegmentFinder(
 
         internal fun url(source: Source, key: Key): HttpUrl {
             val builder = when (source) {
+                Source.ANISKIP -> throw IllegalArgumentException("AniSkip requires MAL mapping")
                 Source.SKIPDB -> "https://api.skipdb.tv/api/segments".toHttpUrl().newBuilder()
                     .addQueryParameter("imdb_id", key.imdb)
                     .addQueryParameter("duration", (key.durationMs / 1000).toString())
@@ -118,6 +201,7 @@ internal class OnlineSegmentFinder(
         }
 
         internal fun parse(source: Source, json: String, duration: Long): List<Candidate> {
+            if (source == Source.ANISKIP) return parseAniSkip(json, duration)
             val root = JSONObject(json)
             val container = if (source == Source.SKIPDB) root.optJSONObject("segments") ?: return emptyList() else root
             val types = mapOf("intro" to JustPlusSegments.Kind.INTRO, "recap" to JustPlusSegments.Kind.RECAP,

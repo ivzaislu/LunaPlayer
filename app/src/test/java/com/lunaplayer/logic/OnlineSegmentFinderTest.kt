@@ -57,6 +57,57 @@ class OnlineSegmentFinderTest {
     }
 
     @Test
+    fun `ARM only resolves an unambiguous exact TMDB season`() {
+        val mappings = """[
+            {"media":"TV","myanimelist":100,"themoviedb-season":1},
+            {"media":"TV","myanimelist":200,"themoviedb-season":2},
+            {"media":"MOVIE","myanimelist":300,"themoviedb-season":2},
+            {"media":"TV","myanimelist":400,"thetvdb-season":3}
+        ]"""
+        assertEquals(200L, OnlineSegmentFinder.resolveMal(mappings, 2))
+        assertNull(OnlineSegmentFinder.resolveMal(mappings, 3))
+        assertNull(OnlineSegmentFinder.resolveMal("""[{"myanimelist":1,"themoviedb-season":1},{"myanimelist":2,"themoviedb-season":1}]""", 1))
+        assertNull(OnlineSegmentFinder.resolveMal("""[{"myanimelist":1}]""", 1))
+    }
+
+    @Test
+    fun `AniSkip picks matching cut and rejects unknown duration`() {
+        val json = """{"results":[
+            {"skipType":"op","episodeLength":100,"interval":{"startTime":10,"endTime":20}},
+            {"skipType":"op","episodeLength":102,"interval":{"startTime":40,"endTime":50}},
+            {"skipType":"ed","episodeLength":120,"interval":{"startTime":90,"endTime":99}},
+            {"skipType":"recap","episodeLength":0,"interval":{"startTime":0,"endTime":4}}
+        ]}"""
+        val result = OnlineSegmentFinder.parseAniSkip(json, 100000L)
+        assertEquals(listOf(OnlineSegmentFinder.Candidate(Source.ANISKIP, Segment(10000, 20000, Kind.INTRO))), result)
+        assertEquals(1, OnlineSegmentFinder.vote(result).single().votes)
+        assertEquals(listOf("op", "ed", "recap"), OnlineSegmentFinder.aniskipUrl(200, 2, 100000).queryParameterValues("types"))
+    }
+
+    @Test
+    fun `anime lookup uses mapped season and shares cache and consensus`() = runBlocking {
+        val urls = java.util.Collections.synchronizedList(mutableListOf<okhttp3.HttpUrl>())
+        val finder = OnlineSegmentFinder(request = { url ->
+            urls.add(url)
+            when (url.host) {
+                "arm.haglund.dev" -> """[{"media":"TV","myanimelist":200,"themoviedb-season":1}]"""
+                "api.aniskip.com" -> if (url.queryParameter("episodeLength") == "0.0")
+                    """{"results":[{"skipType":"op","episodeLength":100,"interval":{"startTime":10,"endTime":20}}]}"""
+                    else """{"results":[]}"""
+                "api.skipdb.tv" -> """{"segments":{"intro":{"start_ms":11000,"end_ms":21000}}}"""
+                else -> "{}"
+            }
+        }, now = { 0L })
+        val result = finder.find(key)
+        assertEquals(2, result.single().votes)
+        assertEquals(Segment(10000, 20000, Kind.INTRO), result.single().segment)
+        assertEquals(listOf("skip-times", "200", "2"), urls.first { it.host == "api.aniskip.com" }.pathSegments.takeLast(3))
+        assertEquals(6, urls.size)
+        finder.find(key)
+        assertEquals(6, urls.size)
+    }
+
+    @Test
     fun `cache expires and keys include duration`() = runBlocking {
         var clock = 0L
         val calls = AtomicInteger()
@@ -65,13 +116,13 @@ class OnlineSegmentFinderTest {
             "{}"
         }, now = { clock })
         assertTrue(finder.find(key).isEmpty())
-        assertEquals(3, calls.get())
+        assertEquals(4, calls.get())
         finder.find(key)
-        assertEquals(3, calls.get())
+        assertEquals(4, calls.get())
         finder.find(key.copy(durationMs = 101000))
-        assertEquals(6, calls.get())
+        assertEquals(8, calls.get())
         clock = 600001
         finder.find(key)
-        assertEquals(9, calls.get())
+        assertEquals(12, calls.get())
     }
 }
