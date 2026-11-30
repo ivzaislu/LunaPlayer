@@ -37,6 +37,7 @@ import com.lunaplayer.data.VideoSettings
 import com.lunaplayer.logic.JustPlusVariantLogic
 import com.lunaplayer.logic.JustPlusSegments
 import com.lunaplayer.logic.FileChapterReader
+import com.lunaplayer.logic.OnlineSegmentFinder
 import com.lunaplayer.logic.SegmentSkipState
 import com.lunaplayer.logic.StreamTypeLogic
 import com.lunaplayer.logic.TrackLogic
@@ -296,6 +297,47 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         private set
     private var justPlusReport: JustPlusReportSession? = null
     private var preferredExternalQuality: String? = null
+    private val onlineSegmentFinder = OnlineSegmentFinder()
+    private var onlineSegmentKey: Pair<String, OnlineSegmentFinder.Key>? = null
+    private var onlineSegmentJob: kotlinx.coroutines.Job? = null
+    private var onlineSegments = emptyList<OnlineSegmentFinder.Match>()
+    private var localSegments = emptyList<JustPlusSegments.Segment>()
+
+    private fun resetOnlineSegments() {
+        onlineSegmentJob?.cancel()
+        onlineSegmentJob = null
+        onlineSegmentKey = null
+        onlineSegments = emptyList()
+        segmentDurationMs = -1L
+    }
+
+    private fun loadOnlineSegments(p: Player) {
+        val item = getPlayingItem()
+        val meta = item?.justPlus
+        val id = p.currentMediaItem?.mediaId
+        val key = if (repository.isOnlineSegmentSearchEnabled() && item?.uuid == id &&
+            p.playbackState == Player.STATE_READY && meta != null) {
+            OnlineSegmentFinder.Key.create(meta.imdbId, meta.tmdbId, meta.season, meta.episode, p.duration)
+        } else null
+        // Во время буферизации не отменяем уже начатый поиск для того же элемента.
+        if (p.playbackState != Player.STATE_READY && onlineSegmentKey?.first == id &&
+            repository.isOnlineSegmentSearchEnabled()) return
+        val lookup = if (id != null && key != null) id to key else null
+        if (lookup == onlineSegmentKey) return
+        resetOnlineSegments()
+        onlineSegmentKey = lookup
+        if (lookup == null) return
+        onlineSegmentJob = viewModelScope.launch {
+            val found = onlineSegmentFinder.find(lookup.second)
+            if (onlineSegmentKey == lookup && player?.currentMediaItem?.mediaId == lookup.first &&
+                repository.isOnlineSegmentSearchEnabled()) {
+                onlineSegments = found
+                segmentDurationMs = -1L
+                updateSkipSegment()
+            }
+        }
+    }
+
     private var chapterKey: Pair<String, Uri>? = null
     private var chapterJob: kotlinx.coroutines.Job? = null
     private var fileChapters = emptyList<FileChapterReader.Chapter>()
@@ -365,9 +407,11 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         if (p == null || p.isCurrentMediaItemLive ||
             !p.isCurrentMediaItemSeekable || p.duration <= 0) {
             setActiveSkipSegment(null)
+            if (onlineSegmentKey != null) resetOnlineSegments()
             updateSegmentMarkers(emptyList())
             return
         }
+        loadOnlineSegments(p)
         val json = getPlayingItem()?.justPlus?.segments
         if (segmentJson != json) {
             segmentJson = json
@@ -376,7 +420,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
         if (segmentDurationMs != p.duration) {
             segmentDurationMs = p.duration
-            scaledSegments = FileChapterReader.merge(fileChapters, segmentTimeline.scaled(p.duration), p.duration)
+            localSegments = FileChapterReader.merge(fileChapters, segmentTimeline.scaled(p.duration), p.duration)
+            scaledSegments = OnlineSegmentFinder.merge(localSegments, onlineSegments, p.duration)
         }
         updateSegmentMarkers(scaledSegments)
         if (p.playbackState != Player.STATE_READY || isUserInteracting ||
@@ -398,7 +443,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         // В таком случае даже автоматический режим предлагает кнопку, но не перематывает сам.
         val reference = segmentTimeline.referenceDurationMs
         val fromChapter = FileChapterReader.merge(fileChapters, emptyList(), p.duration).contains(segment)
-        val reliable = fromChapter || reference == null ||
+        val online = onlineSegments.firstOrNull { it.segment == segment && segment !in localSegments }
+        val reliable = if (online != null) online.votes >= 2 else fromChapter || reference == null ||
             kotlin.math.abs(p.duration.toDouble() - reference) <= reference * 0.1
         if (allowAuto && mode == SettingsRepository.SEGMENT_SKIP_AUTO && reliable &&
             p.isPlaying && segmentSkipState.canAutoSkip(segment)) {
@@ -1305,6 +1351,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         hlsFallbackTried.clear()
         _playbackEnded.value = false
         segmentSkipState.reset()
+        resetOnlineSegments()
         resetFileChapters()
         clearSkipUndo()
         updateSegmentMarkers(emptyList())
@@ -2029,6 +2076,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         finishPreviousJustPlus()
         super.onCleared()
         handler.removeCallbacks(progressUpdater)
+        resetOnlineSegments()
         resetFileChapters()
         clearSkipUndo()
         playerManager.releasePlayer(isFinalRelease = true, saveState = false)

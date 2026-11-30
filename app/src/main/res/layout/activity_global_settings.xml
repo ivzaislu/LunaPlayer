@@ -176,6 +176,27 @@
                         style="@style/SettingsItemValue" />
                 </LinearLayout>
 
+                <LinearLayout
+                    android:id="@+id/item_online_segment_search"
+                    style="@style/SettingsItemContainer">
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:duplicateParentState="true"
+                        android:orientation="vertical">
+                        <TextView
+                            style="@style/SettingsItemTitle"
+                            android:text="@string/pref_online_segment_search" />
+                        <TextView
+                            style="@style/SettingsItemDesc"
+                            android:text="@string/pref_online_segment_search_desc" />
+                    </LinearLayout>
+                    <TextView
+                        android:id="@+id/text_online_segment_search"
+                        style="@style/SettingsItemValue" />
+                </LinearLayout>
+
                 <!-- External position (intent) -->
                 <LinearLayout
                     android:id="@+id/item_external_position"

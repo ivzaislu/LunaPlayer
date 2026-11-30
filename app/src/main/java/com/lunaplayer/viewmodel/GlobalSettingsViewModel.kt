@@ -102,6 +102,14 @@ class GlobalSettingsViewModel(application: Application) : AndroidViewModel(appli
     private val _clockTransparency = MutableLiveData(repository.getClockTransparency())
     val clockTransparency: LiveData<Int> = _clockTransparency
 
+    private val _onlineSegmentSearch = MutableLiveData(repository.isOnlineSegmentSearchEnabled())
+    val onlineSegmentSearch: LiveData<Boolean> = _onlineSegmentSearch
+
+    fun setOnlineSegmentSearch(enabled: Boolean) {
+        repository.setOnlineSegmentSearchEnabled(enabled)
+        _onlineSegmentSearch.value = enabled
+    }
+
     private val _introSkipMode = MutableLiveData(repository.getSegmentSkipMode(false))
     val introSkipMode: LiveData<Int> = _introSkipMode
     private val _creditsSkipMode = MutableLiveData(repository.getSegmentSkipMode(true))

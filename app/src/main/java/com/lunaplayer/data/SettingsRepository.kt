@@ -515,6 +515,9 @@ class SettingsRepository private constructor(context: Context) {
         saveAudioTrackStats(stats)
     }
 
+    fun isOnlineSegmentSearchEnabled(): Boolean = prefs.getBoolean("online_segment_search", false)
+    fun setOnlineSegmentSearchEnabled(enabled: Boolean) = prefs.edit { putBoolean("online_segment_search", enabled) }
+
     fun getSegmentSkipMode(credits: Boolean): Int =
         prefs.getInt(if (credits) "segment_skip_credits" else "segment_skip_intro", SEGMENT_SKIP_MANUAL)
             .coerceIn(SEGMENT_SKIP_OFF, SEGMENT_SKIP_AUTO)

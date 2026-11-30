@@ -555,6 +555,13 @@ class GlobalSettingsActivity : AppCompatActivity() {
                 }
             }
         }
+        findViewById<View>(R.id.item_online_segment_search).setOnClickListener {
+            val options = listOf(getString(R.string.skip_mode_off), getString(R.string.online_segment_on))
+            showSingleChoiceDialog(getString(R.string.pref_online_segment_search), options,
+                if (settingsViewModel.onlineSegmentSearch.value == true) 1 else 0) {
+                settingsViewModel.setOnlineSegmentSearch(it == 1)
+            }
+        }
         itemResumeAction.setOnClickListener {
             val options = listOf(getString(R.string.resume_mode_ask), getString(R.string.resume_mode_always), getString(R.string.resume_mode_never))
             showSingleChoiceDialog(getString(R.string.pref_resume_mode), options, settingsViewModel.resumeModeAction.value ?: 0) {
@@ -767,6 +774,10 @@ class GlobalSettingsActivity : AppCompatActivity() {
         }
         settingsViewModel.creditsSkipMode.observe(this) {
             findViewById<TextView>(R.id.text_skip_credits_mode).text = skipModeLabel(it)
+        }
+        settingsViewModel.onlineSegmentSearch.observe(this) { enabled ->
+            findViewById<TextView>(R.id.text_online_segment_search).text =
+                getString(if (enabled) R.string.online_segment_on else R.string.skip_mode_off)
         }
         settingsViewModel.resumeModeAction.observe(this) { action ->
             textResumeActionValue.text = when (action) {

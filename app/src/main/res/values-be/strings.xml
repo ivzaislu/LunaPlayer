@@ -400,4 +400,7 @@
     <string name="skip_mode_manual">Кнопка</string>
     <string name="skip_mode_auto">Аўтаматычна</string>
     <string name="skip_undo">Скасаваць пропуск</string>
+    <string name="pref_online_segment_search">Анлайн-пошук сегментаў</string>
+    <string name="pref_online_segment_search_desc">Дазволіць перадачу IMDb/TMDB ID, нумара серыі і працягласці базам сегментаў</string>
+    <string name="online_segment_on">Укл.</string>
 </resources>
