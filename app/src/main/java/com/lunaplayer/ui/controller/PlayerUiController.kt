@@ -175,9 +175,21 @@ class PlayerUiController(private val rootView: View) {
         loadingArtworkUri = null
         posterKey = null
         videoLogo.dispose()
+        videoLogo.setImageDrawable(null)
         loadingArtwork.dispose()
+        loadingArtwork.setImageDrawable(null)
         videoPoster.dispose()
+        videoPoster.setImageDrawable(null)
+        for (card in listOf(cardPrev, cardNext)) {
+            card.findViewById<ImageView>(R.id.swipe_poster_image).apply {
+                dispose()
+                setImageDrawable(null)
+            }
+        }
+        boundSwipeCards.clear()
         bindInitialLoadingInfo(null)
+        listOf(dimOverlay, overlayPrev, overlayNext, seekOverlay, gestureContainer,
+            rewindOverlay, ffwdOverlay).forEach { it.animate().withEndAction(null).cancel() }
         hideHandler.removeCallbacks(hideInfoPanelRunnable)
         hideHandler.removeCallbacks(hideGestureRunnable)
     }
@@ -255,6 +267,22 @@ class PlayerUiController(private val rootView: View) {
         ffwdOverlay.isVisible = false
     }
 
+    private data class TimeLabelKey(
+        val live: Boolean,
+        val positionSeconds: Long,
+        val remainingSeconds: Long?,
+        val endMinute: Long?
+    )
+    private var lastTimeLabelKey: TimeLabelKey? = null
+
+    private data class BufferLabelKey(
+        val aheadSeconds: Long,
+        val percent: Int,
+        val bandwidthBps: Long?,
+        val videoBitrateBps: Long?
+    )
+    private var lastBufferLabelKey: BufferLabelKey? = null
+
     private val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
     private val timeFormatSeconds = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
 
@@ -275,6 +303,8 @@ class PlayerUiController(private val rootView: View) {
             hideHandler.removeCallbacks(hideGestureRunnable)
             hideHandler.removeCallbacks(hideInfoPanelRunnable)
             topInfoPanel.isVisible = false
+            dimTarget = 0f
+            dimOverlay.alpha = 0f
             listOf(seekOverlay, gestureContainer, rewindOverlay, ffwdOverlay,
                 overlayPrev, overlayNext, dimOverlay, skipSegmentButton).forEach {
                 it.animate().cancel()
@@ -590,14 +620,26 @@ class PlayerUiController(private val rootView: View) {
         isLive: Boolean,
         liveOffsetMs: Long
     ) {
+        // Текст имеет точность до секунды (время окончания — до минуты).
+        // Не форматируем и не обновляем TextView пять раз в секунду без изменения значения.
+        val now = System.currentTimeMillis()
+        val safeOffset = if (liveOffsetMs != androidx.media3.common.C.TIME_UNSET) liveOffsetMs else 0L
+        val remaining = if (durationMs > 0) (durationMs - currentMs).coerceAtLeast(0) else null
+        val endTime = remaining?.let { now + (it / speed).toLong() }
+        val key = if (isLive) {
+            TimeLabelKey(true, (now - safeOffset) / 1000, abs(safeOffset) / 1000, null)
+        } else {
+            TimeLabelKey(false, currentMs / 1000, remaining?.div(1000), endTime?.div(60000))
+        }
+        if (lastTimeLabelKey == key) return
+        lastTimeLabelKey = key
         val colorWhite = ContextCompat.getColor(rootView.context, R.color.tv_white)
         val colorRed = ContextCompat.getColor(rootView.context, R.color.error_red)
 
         if (isLive) {
             // Вычисляем реальное время: Сейчас + Смещение (оно отрицательное)
             // Если liveOffsetMs = TIME_UNSET, считаем что это 0 (прямой эфир)
-            val safeOffset = if (liveOffsetMs != androidx.media3.common.C.TIME_UNSET) liveOffsetMs else 0L
-            val wallClockTime = System.currentTimeMillis() - safeOffset
+            val wallClockTime = now - safeOffset
 
             timeCurrentTextView.text = timeFormatSeconds.format(Date(wallClockTime))
 
@@ -609,7 +651,7 @@ class PlayerUiController(private val rootView: View) {
                 textEndsAt.setTextColor(colorRed)
             } else {
                 textDuration.append(" ")
-                timeDurationTextView.text = textDuration.append(
+                textDuration.append(
                     rootView.context.getString(R.string.seek_delta_format, "-", formatTime(absOffset))
                 )
                 timeDurationTextView.setTextColor(colorWhite)
@@ -626,15 +668,10 @@ class PlayerUiController(private val rootView: View) {
         timeCurrentTextView.text = formatTime(currentMs)
         timeDurationTextView.setTextColor(colorWhite)
         textEndsAt.setTextColor(colorWhite)
-        if (durationMs > 0) {
-            val remainingMs = (durationMs - currentMs).coerceAtLeast(0)
-            timeDurationTextView.text = rootView.context.getString(R.string.seek_delta_format, "-", formatTime(remainingMs))
+        if (remaining != null && endTime != null) {
+            timeDurationTextView.text = rootView.context.getString(R.string.seek_delta_format, "-", formatTime(remaining))
 
-            // Если скорость 2.0x, то 10 минут видео пройдут за 5 минут реального времени
-            val realTimeLeftMs = (remainingMs / speed).toLong()
-            val endTimeMs = System.currentTimeMillis() + realTimeLeftMs
-
-            val endTimeStr = timeFormat.format(Date(endTimeMs))
+            val endTimeStr = timeFormat.format(Date(endTime))
             textEndsAt.text = rootView.context.getString(R.string.time_ends_at, endTimeStr)
             textEndsAt.isVisible = true
         } else {
@@ -851,12 +888,16 @@ class PlayerUiController(private val rootView: View) {
     fun updateBufferDisplay(percent: Int, displayMode: Int, stats: com.lunaplayer.player.BufferStats?) {
         if (displayMode == SettingsRepository.BUFFER_DISPLAY_PANEL) {
             bufferingValueTextView.isVisible = true
+            val key = BufferLabelKey((stats?.aheadMs ?: 0L) / 1000L, percent, stats?.bandwidthBps, stats?.videoBitrateBps)
+            if (lastBufferLabelKey == key) return
+            lastBufferLabelKey = key
             val context = rootView.context
-            val speed = stats?.bandwidthBps?.let { String.format(java.util.Locale.getDefault(), "%.2f", it / 1_000_000.0) } ?: "—"
-            val bitrate = stats?.videoBitrateBps?.let { String.format(java.util.Locale.getDefault(), "%.2f", it / 1_000_000.0) } ?: "—"
-            bufferingValueTextView.text = context.getString(R.string.buffer_info_format,
-                (stats?.aheadMs ?: 0L) / 1000L, percent, speed, bitrate)
+            val speed = key.bandwidthBps?.let { String.format(Locale.getDefault(), "%.2f", it / 1_000_000.0) } ?: "—"
+            val bitrate = key.videoBitrateBps?.let { String.format(Locale.getDefault(), "%.2f", it / 1_000_000.0) } ?: "—"
+            val label = context.getString(R.string.buffer_info_format, key.aheadSeconds, percent, speed, bitrate)
+            if (bufferingValueTextView.text.toString() != label) bufferingValueTextView.text = label
         } else {
+            lastBufferLabelKey = null
             bufferingValueTextView.isVisible = false
         }
     }
@@ -877,7 +918,12 @@ class PlayerUiController(private val rootView: View) {
         }
     }
 
+    private var dimTarget = 0f
+
     fun animateDimming(targetAlpha: Float) {
+        if (dimTarget == targetAlpha) return
+        dimTarget = targetAlpha
+        dimOverlay.animate().withEndAction(null).cancel()
         if (targetAlpha > 0f) {
             dimOverlay.isVisible = true
             dimOverlay.animate()

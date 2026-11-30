@@ -11,6 +11,7 @@ import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import coil.dispose
 import com.lunaplayer.R
 import com.lunaplayer.model.MediaItem
 import com.lunaplayer.ui.PosterCard
@@ -49,7 +50,7 @@ class PlaylistAdapter(
         playingItemUuid = uuid
         // Обновляем только прежнюю и новую активную строку, не перезагружая все постеры.
         currentList.forEachIndexed { index, item ->
-            if (item.uuid == previous || item.uuid == uuid) notifyItemChanged(index)
+            if (item.uuid == previous || item.uuid == uuid) notifyItemChanged(index, PlayingStatePayload)
         }
     }
 
@@ -70,6 +71,21 @@ class PlaylistAdapter(
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = getItem(position)
         holder.bind(item, item.uuid == playingItemUuid)
+    }
+
+    private object PlayingStatePayload
+
+    override fun onBindViewHolder(holder: ViewHolder, position: Int, payloads: MutableList<Any>) {
+        if (payloads.isNotEmpty() && payloads.all { it === PlayingStatePayload }) {
+            holder.bindPlayingState(getItem(position).uuid == playingItemUuid)
+        } else {
+            super.onBindViewHolder(holder, position, payloads)
+        }
+    }
+
+    override fun onViewRecycled(holder: ViewHolder) {
+        holder.releasePoster()
+        super.onViewRecycled(holder)
     }
 
     inner class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
@@ -119,15 +135,24 @@ class PlaylistAdapter(
 
         fun bind(item: MediaItem, isPlaying: Boolean) {
             title.text = item.title ?: item.filename ?: "Video ${item.absoluteIndex + 1}"
-            itemView.isSelected = false
-            itemView.isActivated = isPlaying
-            playing.isVisible = isPlaying
+            bindPlayingState(isPlaying)
 
             poster.scaleType = if (fitPosters) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
             PosterCard.bind(poster, placeholder, numberBadge, PlayerArtwork.from(item).poster, item.absoluteIndex, isSingleVideo, showIndexBadge)
 
             progress.progress = 0
             progress.isVisible = false
+        }
+
+        fun bindPlayingState(isPlaying: Boolean) {
+            itemView.isSelected = false
+            itemView.isActivated = isPlaying
+            playing.isVisible = isPlaying
+        }
+
+        fun releasePoster() {
+            poster.dispose()
+            poster.setImageDrawable(null)
         }
     }
 

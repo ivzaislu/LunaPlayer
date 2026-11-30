@@ -1015,7 +1015,7 @@ class PlayerFragment : Fragment() {
 
     private fun applyBufferDisplayMode(mode: Int) {
         bufferDisplayMode = mode
-        updateBufferDisplay(viewModel.bufferedPercentage.value ?: 0)
+        updateBufferDisplay(viewModel.bufferStats.value?.percent ?: 0)
     }
 
     private fun updateBufferDisplay(percent: Int) {
@@ -1204,11 +1204,7 @@ class PlayerFragment : Fragment() {
 
         viewModel.isBuffering.observe(viewLifecycleOwner) { refreshLoadingArtwork() }
 
-        viewModel.bufferedPercentage.observe(viewLifecycleOwner) { percent ->
-            if (viewModel.isBuffering.value == true) refreshLoadingArtwork()
-            updateBufferDisplay(percent)
-        }
-
+        // Один снимок статистики содержит и процент, и остальные данные буфера.
         viewModel.bufferStats.observe(viewLifecycleOwner) { stats ->
             if (viewModel.isBuffering.value == true) refreshLoadingArtwork()
             updateBufferDisplay(stats.percent)

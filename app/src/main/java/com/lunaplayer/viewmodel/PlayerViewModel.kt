@@ -777,9 +777,10 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private fun updateBufferInfo(p: Player) {
-        _bufferedPosition.value = p.bufferedPosition
+        val buffered = p.bufferedPosition
+        if (_bufferedPosition.value != buffered) _bufferedPosition.value = buffered
 
-        val ahead = (p.bufferedPosition - p.currentPosition).coerceAtLeast(0L)
+        val ahead = (buffered - p.currentPosition).coerceAtLeast(0L)
         val remaining = if (!p.isCurrentMediaItemLive && p.duration > 0L)
             (p.duration - p.currentPosition).coerceAtLeast(0L) else null
         val target = remaining?.coerceAtMost(NetworkBufferLoadControl.MAX_BUFFER_MS.toLong())
@@ -792,7 +793,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         val stats = BufferStats(ahead, percent, if (network) playerManager.getMeasuredBandwidthBps() else null,
             videoBitrate, p.currentMediaItem?.mediaId)
         if (_bufferStats.value != stats) _bufferStats.value = stats
-        _bufferedPercentage.value = percent
+        if (_bufferedPercentage.value != percent) _bufferedPercentage.value = percent
     }
 
     private val playerListener = object : Player.Listener {
