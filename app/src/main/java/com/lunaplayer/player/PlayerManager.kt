@@ -119,7 +119,6 @@ class PlayerManager(
     private var playWhenReady = true
 
     // Пишется из IO-потока парсера, читается из потоков загрузки и главного потока
-    @Volatile
     private val trackInfoByMediaId = ConcurrentHashMap<String, Map<Int, UnifiedMetadataReader.TrackInfo>>()
     var onMetadataAvailable: (() -> Unit)? = null
     var onPlayerCreated: ((ExoPlayer) -> Unit)? = null
