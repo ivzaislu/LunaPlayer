@@ -232,7 +232,37 @@ object TrackLogic {
         return "$title$techInfoStr ($langCode)"
     }
 
-    private fun getTechInfo(format: Format): String {
+    /** Короткая подпись только для OSD; полные названия в меню дорожек не меняются. */
+    fun audioBadge(option: TrackOption?, output: String?): String {
+        if (option == null || option.isOff) return ""
+        val format = option.format ?: return ""
+        val language = primaryLanguage(format.language)?.uppercase(java.util.Locale.ROOT).orEmpty()
+        val input = getTechInfo(format, includeBitrate = false)
+        val out = output.orEmpty().trim()
+            .replace(" (IEC 61937)", " IEC")
+            .replace(" (5 fronts)", "")
+            .replace(" stereo", " 2.0")
+            .replace(" mono", " 1.0")
+            .replace(" quad", " 4.0")
+        // Не дублируем число каналов, но сохраняем его при даунмиксе.
+        val compactOut = if ((out == "PCM 2.0" && format.channelCount == 2) ||
+            (out == "PCM 1.0" && format.channelCount == 1)) "PCM" else out
+        val technical = when {
+            input.isEmpty() -> compactOut
+            out.isEmpty() || out == input || compactOut == input -> input
+            else -> "$input → $compactOut"
+        }
+        return listOf(language, technical).filter { it.isNotBlank() }.joinToString(" · ")
+    }
+
+    fun subtitleBadge(option: TrackOption?): String {
+        if (option == null || option.isOff) return ""
+        val format = option.format ?: return ""
+        return primaryLanguage(format.language)?.uppercase(java.util.Locale.ROOT)
+            ?: getTechInfo(format).ifBlank { "#${option.index}" }
+    }
+
+    private fun getTechInfo(format: Format, includeBitrate: Boolean = true): String {
         val mime = format.sampleMimeType ?: return ""
 
         // --- АУДИО ---
@@ -266,7 +296,7 @@ object TrackLogic {
                 else -> if (format.channelCount != Format.NO_VALUE && format.channelCount > 0) "${format.channelCount}ch" else ""
             }
 
-            val bitrate = if (format.bitrate != Format.NO_VALUE) {
+            val bitrate = if (includeBitrate && format.bitrate > 0) {
                 "${format.bitrate / 1000}k"
             } else {
                 ""

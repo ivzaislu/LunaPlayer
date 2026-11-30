@@ -185,7 +185,11 @@
             android:shadowRadius="3"
             android:textSize="12sp"
             android:layout_marginEnd="10dp"
-            tools:text="1080p" />
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:visibility="gone"
+            tools:visibility="visible"
+            tools:text="1080p · AVC · 24fps" />
 
         <TextView
             android:id="@+id/badge_audio"
@@ -203,7 +207,9 @@
             android:layout_marginEnd="10dp"
             android:maxLines="1"
             android:ellipsize="end"
-            tools:text="AC3 5.1" />
+            android:visibility="gone"
+            tools:visibility="visible"
+            tools:text="AAC 2.0 → PCM" />
 
         <TextView
             android:id="@+id/badge_subtitle"
@@ -220,7 +226,9 @@
             android:textSize="12sp"
             android:maxLines="1"
             android:ellipsize="end"
-            tools:text="Rus" />
+            android:visibility="gone"
+            tools:visibility="visible"
+            tools:text="Sub: RU" />
 
     </LinearLayout>
 

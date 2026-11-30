@@ -412,4 +412,5 @@
     <string name="luna_loading_buffering">正在缓冲…</string>
     <string name="settings_cat_network">网络与缓冲</string>
     <string name="update_channel_unconfigured">未配置更新渠道</string>
+    <string name="osd_subtitle_badge">字幕: %s</string>
 </resources>

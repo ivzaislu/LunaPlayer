@@ -400,4 +400,5 @@
     <string name="luna_loading_buffering">Буферизація…</string>
     <string name="settings_cat_network">Мережа та буфер</string>
     <string name="update_channel_unconfigured">Канал оновлень не налаштовано</string>
+    <string name="osd_subtitle_badge">Суб: %s</string>
 </resources>

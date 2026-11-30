@@ -1185,8 +1185,9 @@ class PlayerFragment : Fragment() {
             updateAudioBadge()
         }
         viewModel.currentSubtitleTrack.observe(viewLifecycleOwner) { trackOption ->
-            val name = trackOption?.let { TrackLogic.buildTrackLabel(it, requireContext()) } ?: ""
-            ui.badgeSubtitle.text = name
+            val name = TrackLogic.subtitleBadge(trackOption)
+            ui.badgeSubtitle.isVisible = name.isNotEmpty()
+            ui.badgeSubtitle.text = if (name.isNotEmpty()) getString(R.string.osd_subtitle_badge, name) else ""
         }
         viewModel.playbackSpeed.observe(viewLifecycleOwner) { speed ->
             ui.buttonSpeed.text = PlaybackSpeed.label(speed)
@@ -1396,17 +1397,15 @@ class PlayerFragment : Fragment() {
     // "↳" - туннельный режим: видео выводится напрямую аппаратным декодером
     private fun updateVideoBadge() {
         val info = viewModel.videoResolution.value.orEmpty()
-        ui.badgeResolution.text = if (viewModel.tunnelingActive.value == true) "$info ↳" else info
+        ui.badgeResolution.isVisible = info.isNotBlank()
+        ui.badgeResolution.text = if (info.isNotBlank() && viewModel.tunnelingActive.value == true) "$info ↳" else info
     }
 
 
     private fun updateAudioBadge() {
-        val track = viewModel.currentAudioTrack.value
-        val res = track?.let { TrackLogic.buildTrackLabel(it, requireContext()) } ?: ""
-        val audioOut = viewModel.audioOutputInfo.value ?: ""
-
-        val text = if (audioOut.isNotEmpty()) getString(R.string.audio_badge_format, res, audioOut) else res
-        ui.badgeAudio.text = text
+        val label = TrackLogic.audioBadge(viewModel.currentAudioTrack.value, viewModel.audioOutputInfo.value)
+        ui.badgeAudio.isVisible = label.isNotBlank()
+        ui.badgeAudio.text = label
     }
 
     private fun showPlaylist() {

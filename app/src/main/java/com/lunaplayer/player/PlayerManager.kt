@@ -493,7 +493,7 @@ class PlayerManager(
         }.apply {
             // Режим для остальных рендереров; видео и аудио берут свои настройки в build*Renderers
             setExtensionRendererMode(settingsRepo.getVideoDecoderPriority())
-            setEnableDecoderFallback(true) // Разрешаем софтовый декодер
+            setEnableDecoderFallback(true) // Перебор доступных MediaCodec при ошибке инициализации, не универсальный SW-декодер
         }
 
         // Объем буфера из настроек применяется только к сетевому видео,
@@ -574,6 +574,38 @@ class PlayerManager(
 
         measuredBandwidthBps = null
         player.addAnalyticsListener(object : AnalyticsListener {
+            override fun onVideoDecoderInitialized(
+                eventTime: AnalyticsListener.EventTime,
+                decoderName: String,
+                initializedTimestampMs: Long,
+                initializationDurationMs: Long
+            ) {
+                Log.i("LunaCodec", "video decoder=$decoderName initMs=$initializationDurationMs")
+            }
+
+            override fun onAudioDecoderInitialized(
+                eventTime: AnalyticsListener.EventTime,
+                decoderName: String,
+                initializedTimestampMs: Long,
+                initializationDurationMs: Long
+            ) {
+                Log.i("LunaCodec", "audio decoder=$decoderName initMs=$initializationDurationMs")
+            }
+
+            override fun onVideoCodecError(eventTime: AnalyticsListener.EventTime, videoCodecError: Exception) {
+                val diagnostic = (videoCodecError as? android.media.MediaCodec.CodecException)?.diagnosticInfo
+                Log.w("LunaCodec", "video codec error=${videoCodecError.javaClass.simpleName}, diagnostic=$diagnostic")
+            }
+
+            override fun onAudioCodecError(eventTime: AnalyticsListener.EventTime, audioCodecError: Exception) {
+                val diagnostic = (audioCodecError as? android.media.MediaCodec.CodecException)?.diagnosticInfo
+                Log.w("LunaCodec", "audio codec error=${audioCodecError.javaClass.simpleName}, diagnostic=$diagnostic")
+            }
+
+            override fun onDroppedVideoFrames(eventTime: AnalyticsListener.EventTime, droppedFrames: Int, elapsedMs: Long) {
+                if (droppedFrames > 0) Log.w("LunaCodec", "dropped video frames=$droppedFrames elapsedMs=$elapsedMs")
+            }
+
             override fun onLoadError(
                 eventTime: AnalyticsListener.EventTime,
                 loadEventInfo: androidx.media3.exoplayer.source.LoadEventInfo,
@@ -598,6 +630,7 @@ class PlayerManager(
                 format: Format,
                 decoderReuseEvaluation: androidx.media3.exoplayer.DecoderReuseEvaluation?
             ) {
+                Log.i("LunaCodec", "video format=${format.sampleMimeType}, codecs=${format.codecs}, size=${format.width}x${format.height}, fps=${format.frameRate}, hdr=${MediaFormatHelper.getHdrInfo(format)}, bitrate=${format.bitrate}")
                 onVideoFormatChanged?.invoke(format)
             }
 

@@ -278,6 +278,15 @@ object MediaFormatHelper {
     /**
      * Форматирует разрешение видео
      */
+    /** Краткая строка OSD, без указания контейнера и повторения Dolby Vision. */
+    fun shortVideoBadge(format: Format, fps: Float): String {
+        val resolution = if (format.width > 0 && format.height > 0) "${format.height}p" else ""
+        val hdr = getHdrInfo(format)
+        val codec = getShortVideoCodecName(format).takeUnless { it == "DV" && hdr.startsWith("DV") }.orEmpty()
+        val rate = if (fps.isFinite() && fps > 0f) "${formatFrameRate(fps)}fps" else ""
+        return listOf(resolution, codec, rate, hdr).filter { it.isNotBlank() }.joinToString(" · ")
+    }
+
     fun formatResolution(width: Int, height: Int): String {
         return when {
             width <= 0 || height <= 0 -> ""

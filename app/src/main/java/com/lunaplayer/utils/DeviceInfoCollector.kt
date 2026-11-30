@@ -186,7 +186,15 @@ object DeviceInfoCollector {
                     val caps = info.getCapabilitiesForType(mime)
                     val video = caps.videoCapabilities
                     val parts = mutableListOf(if (isHardware(info)) "HW" else "SW")
-                    if (video != null) parts += "${video.supportedWidths.upper}×${video.supportedHeights.upper}"
+                    if (video != null) {
+                        parts += "${video.supportedWidths.upper}×${video.supportedHeights.upper}"
+                        // Верхние границы по ширине/высоте не гарантируют поддержку их сочетания.
+                        val uhd = runCatching { video.isSizeSupported(3840, 2160) }.getOrNull()
+                        val fps24 = runCatching { video.areSizeAndRateSupported(3840, 2160, 24.0) }.getOrNull()
+                        val fps60 = runCatching { video.areSizeAndRateSupported(3840, 2160, 60.0) }.getOrNull()
+                        fun flag(value: Boolean?) = when (value) { true -> "+"; false -> "−"; null -> "?" }
+                        parts += "UHD ${flag(uhd)} / 24fps ${flag(fps24)} / 60fps ${flag(fps60)}"
+                    }
                     parts += DeviceInfoLogic.profileFeatures(mime, caps.profileLevels.map { it.profile })
                     "${info.name} (${parts.joinToString(", ")})"
                 }.toMutableList()

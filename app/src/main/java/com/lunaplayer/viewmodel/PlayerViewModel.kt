@@ -832,6 +832,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
 
         override fun onPlayerError(error: PlaybackException) {
+            // Код и тип причины помогают отделить сбой декодера от сети. Без URI и заголовков.
+            Log.w("LunaCodec", "playback error=${error.errorCodeName}, cause=${error.cause?.javaClass?.simpleName}")
             if (tryRecoverFromError(error)) {
                 return
             }
@@ -1089,6 +1091,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private fun handleMediaItemTransition(mediaItem: Media3MediaItem?) {
+        _videoResolution.value = ""
         afrAppliedForCurrentItem = false
         fpsDetector.stop(player)
         fpsDetector.reset() // Сброс для нового видео
@@ -1259,44 +1262,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             fps = tryGetFpsFromDeepSources()
         }
 
-        val originalUri = player?.currentMediaItem?.localConfiguration?.uri
-
-        val manifest = player?.currentManifest
-
-        val container = MediaFormatHelper.getShortContainerName(
-            format.containerMimeType,
-            originalUri,
-            manifest
-        )
-
-        val codec = MediaFormatHelper.getShortVideoCodecName(format)
-        val hdr = MediaFormatHelper.getHdrInfo(format)
-        val fpsStr = MediaFormatHelper.formatFrameRate(fps)
-
-        val builder = StringBuilder()
-
-        if (container.isNotEmpty()) {
-            builder.append(container)
-            if (codec.isNotEmpty()) builder.append("($codec) ")
-            else builder.append(" ")
-        } else if (codec.isNotEmpty()) {
-            builder.append("$codec ")
-        }
-
-        builder.append(MediaFormatHelper.formatResolution(format.width, format.height))
-
-        if (fpsStr.isNotEmpty()) {
-            builder.append("@$fpsStr")
-            if (fpsDetector.detectedFrameRate != null && fpsDetector.detectedFrameRate!! > 0f) {
-                builder.append("'")
-            }
-        }
-
-        if (hdr.isNotEmpty()) {
-            builder.append(" $hdr")
-        }
-
-        _videoResolution.postValue(builder.toString().trim())
+        _videoResolution.postValue(MediaFormatHelper.shortVideoBadge(format, fps))
 
         // ЛОГИКА ТРИГГЕРА AFR
         if (!afrAppliedForCurrentItem) {
