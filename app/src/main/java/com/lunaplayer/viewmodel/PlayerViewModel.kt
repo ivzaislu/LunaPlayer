@@ -153,7 +153,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         val p = player
         val id = p?.currentMediaItem?.mediaId
         if (p?.playbackState == Player.STATE_READY && id != null) preparedArtworkId = id
-        val next = if (justPlusPlaylist != null && id != null && id != preparedArtworkId &&
+        // Идентификатор начальной загрузки нужен и для локальных файлов без обложки Just+.
+        val next = if (id != null && id != preparedArtworkId &&
             p?.playbackState == Player.STATE_BUFFERING) id else null
         if (_loadingArtworkItemId.value != next) _loadingArtworkItemId.value = next
     }

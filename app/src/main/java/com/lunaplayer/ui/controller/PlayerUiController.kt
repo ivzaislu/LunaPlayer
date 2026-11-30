@@ -57,6 +57,14 @@ class PlayerUiController(private val rootView: View) {
     // Buffering
     val bufferingContainer: View = rootView.findViewById(R.id.buffering_container)
     val bufferingPercentage: TextView = rootView.findViewById(R.id.buffering_percentage)
+    private val bufferingIndicator: ProgressBar = rootView.findViewById(R.id.buffering_indicator)
+    private val initialLoadingContainer: View = rootView.findViewById(R.id.initial_loading_container)
+    private val initialLoadingLogo: ImageView = rootView.findViewById(R.id.initial_loading_logo)
+    private val initialLoadingTitle: TextView = rootView.findViewById(R.id.initial_loading_title)
+    private val initialLoadingEpisode: TextView = rootView.findViewById(R.id.initial_loading_episode)
+    private val initialLoadingStatus: TextView = rootView.findViewById(R.id.initial_loading_status)
+    private val initialLoadingProgress: ProgressBar = rootView.findViewById(R.id.initial_loading_progress)
+    private var initialArtwork: PlayerArtwork? = null
 
     // Panels
     val controlsView: View = rootView.findViewById(R.id.playback_controls)
@@ -115,6 +123,36 @@ class PlayerUiController(private val rootView: View) {
         }
     }
 
+    private fun bindInitialLoadingInfo(artwork: PlayerArtwork?) {
+        if (initialArtwork == artwork) return
+        initialArtwork = artwork
+        initialLoadingLogo.dispose()
+        initialLoadingLogo.setImageDrawable(null)
+        initialLoadingLogo.isVisible = false
+        initialLoadingTitle.text = artwork?.title
+        initialLoadingTitle.isVisible = !artwork?.title.isNullOrBlank()
+        initialLoadingEpisode.text = artwork?.episode
+        initialLoadingEpisode.isVisible = !artwork?.episode.isNullOrBlank()
+        val logo = artwork?.logo ?: return
+        initialLoadingLogo.load(logo) {
+            size(480, 180)
+            crossfade(false)
+            listener(onSuccess = { _, result ->
+                if (initialArtwork == artwork && PlayerArtwork.isWideLogo(
+                    result.drawable.intrinsicWidth, result.drawable.intrinsicHeight)) {
+                    initialLoadingLogo.isVisible = true
+                    initialLoadingTitle.isVisible = false
+                }
+            })
+        }
+    }
+
+    private fun positionInitialLoader() {
+        // При открытом OSD оставляем индикатор над панелью управления.
+        val offset = if (controlsView.isVisible) 120f * rootView.resources.displayMetrics.density else 0f
+        initialLoadingContainer.translationY = -offset
+    }
+
     fun releaseArtwork() {
         currentArtwork = null
         loadingArtworkUri = null
@@ -122,6 +160,7 @@ class PlayerUiController(private val rootView: View) {
         videoLogo.dispose()
         loadingArtwork.dispose()
         videoPoster.dispose()
+        bindInitialLoadingInfo(null)
         hideHandler.removeCallbacks(hideInfoPanelRunnable)
         hideHandler.removeCallbacks(hideGestureRunnable)
     }
@@ -212,7 +251,7 @@ class PlayerUiController(private val rootView: View) {
     fun setPictureInPictureMode(enabled: Boolean) {
         inPictureInPicture = enabled
         if (enabled) {
-            bindLoadingArtwork(null)
+            updateBufferingState(false, null, null)
             playlistDialog?.dismiss()
             hideControls()
             hideHandler.removeCallbacks(hideGestureRunnable)
@@ -463,7 +502,7 @@ class PlayerUiController(private val rootView: View) {
         showErrorHint(error)
         errorScreen.isVisible = true
         errorScreen.setBackgroundColor("#CC000000".toColorInt())
-        bufferingContainer.isVisible = false
+        updateBufferingState(false, null, null)
     }
 
     fun showVideoErrorState(error: PlaybackException) {
@@ -472,7 +511,7 @@ class PlayerUiController(private val rootView: View) {
         showErrorHint(error)
         errorScreen.isVisible = true
         errorScreen.setBackgroundColor("#80000000".toColorInt())
-        bufferingContainer.isVisible = false
+        updateBufferingState(false, null, null)
     }
 
     fun hideError() {
@@ -630,6 +669,7 @@ class PlayerUiController(private val rootView: View) {
     fun showControls(focusOnSeekBar: Boolean = false) {
         if (inPictureInPicture) return
         controlsView.visibility = View.VISIBLE
+        positionInitialLoader()
         topInfoPanel.visibility = View.VISIBLE
         updateClockVisibility() // Скрываем одиночные часы, т.к. показана панель
 
@@ -638,6 +678,7 @@ class PlayerUiController(private val rootView: View) {
 
     fun hideControls() {
         controlsView.visibility = View.GONE
+        positionInitialLoader()
         topInfoPanel.visibility = View.GONE
         updateClockVisibility() // Показываем одиночные часы, если они разрешены
 
@@ -747,11 +788,28 @@ class PlayerUiController(private val rootView: View) {
         }
     }
 
-    fun updateBufferingState(isBuffering: Boolean, percent: Int) {
-        bufferingContainer.isVisible = isBuffering
-        if (isBuffering) {
-            bufferingPercentage.text = rootView.context.getString(R.string.percentage_int_format, percent)
+    /** Процент — заполнение буфера, а не доля загруженного фильма. */
+    internal fun updateBufferingState(isBuffering: Boolean, percent: Int?, artwork: PlayerArtwork?) {
+        val visible = isBuffering && !inPictureInPicture && !errorScreen.isVisible
+        val initial = visible && artwork != null
+        bindLoadingArtwork(if (initial) artwork?.background else null)
+        bindInitialLoadingInfo(if (initial) artwork else null)
+        initialLoadingContainer.isVisible = initial
+        bufferingContainer.isVisible = visible && !initial
+        if (!visible) return
+
+        val progress = if (initial) initialLoadingProgress else bufferingIndicator
+        val label = if (initial) initialLoadingStatus else bufferingPercentage
+        val context = rootView.context
+        val fill = percent?.coerceIn(0, 100)
+        progress.isIndeterminate = fill == null
+        if (fill != null) {
+            progress.progress = fill
+            label.text = context.getString(R.string.buffer_percentage, fill)
+        } else {
+            label.setText(if (initial) R.string.luna_loading_preparing else R.string.luna_loading_buffering)
         }
+        if (initial) positionInitialLoader()
     }
 
     /**

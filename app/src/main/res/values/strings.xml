@@ -426,4 +426,6 @@
     <string name="pref_online_segment_search_desc">Allow sending IMDb/TMDB IDs, episode numbers and duration to skip databases</string>
     <string name="online_segment_on">On</string>
     <string name="buffer_info_format">Buffer (%1$d s) %2$d%% · Speed %3$s Mbps · Video %4$s Mbps</string>
+    <string name="luna_loading_preparing">Preparing playback…</string>
+    <string name="luna_loading_buffering">Buffering…</string>
 </resources>

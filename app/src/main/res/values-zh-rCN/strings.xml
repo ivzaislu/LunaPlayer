@@ -416,4 +416,6 @@
     <string name="pref_online_segment_search_desc">允许向片段数据库发送 IMDb/TMDB ID、剧集编号和时长</string>
     <string name="online_segment_on">开启</string>
     <string name="buffer_info_format">缓冲（%1$d 秒）%2$d%% · 速度 %3$s Mbps · 视频码率 %4$s Mbps</string>
+    <string name="luna_loading_preparing">正在准备播放…</string>
+    <string name="luna_loading_buffering">正在缓冲…</string>
 </resources>

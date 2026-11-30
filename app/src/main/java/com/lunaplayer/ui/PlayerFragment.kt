@@ -1160,15 +1160,10 @@ class PlayerFragment : Fragment() {
             }
         }
 
-        viewModel.isBuffering.observe(viewLifecycleOwner) { isBuffering ->
-            val percent = viewModel.bufferedPercentage.value ?: 0
-            ui.updateBufferingState(isBuffering, percent)
-        }
+        viewModel.isBuffering.observe(viewLifecycleOwner) { refreshLoadingArtwork() }
 
         viewModel.bufferedPercentage.observe(viewLifecycleOwner) { percent ->
-            if (viewModel.isBuffering.value == true) {
-                ui.updateBufferingState(true, percent)
-            }
+            if (viewModel.isBuffering.value == true) refreshLoadingArtwork()
             updateBufferDisplay(percent)
         }
 
@@ -1262,11 +1257,18 @@ class PlayerFragment : Fragment() {
     }
 
     private fun refreshLoadingArtwork() {
+        val player = viewModel.player
+        val buffering = player?.playbackState == Player.STATE_BUFFERING &&
+            viewModel.fatalError.value == null && viewModel.videoDisabledError.value == null
         val item = viewModel.getPlayingItem()
-        val background = item?.takeIf { it.uuid == viewModel.loadingArtworkItemId.value }?.let {
-            PlayerArtwork.from(it).background
+        val artwork = item?.takeIf { it.uuid == viewModel.loadingArtworkItemId.value }?.let {
+            PlayerArtwork.from(it)
         }
-        ui.bindLoadingArtwork(background)
+        val stats = viewModel.bufferStats.value
+        val ahead = if (player != null) (player.bufferedPosition - player.currentPosition).coerceAtLeast(0L) else 0L
+        // Не показываем устаревшие проценты при переходе между видео или неизвестном запасе.
+        val percent = stats?.takeIf { ahead > 0 && it.aheadMs > 0 && abs(it.aheadMs - ahead) <= 1000L }?.percent
+        ui.updateBufferingState(buffering, percent, artwork)
     }
 
     private fun refreshInfoPanelData() {

@@ -404,4 +404,6 @@
     <string name="pref_online_segment_search_desc">Дозволити передавання IMDb/TMDB ID, номера серії та тривалості базам сегментів</string>
     <string name="online_segment_on">Увімк.</string>
     <string name="buffer_info_format">Буфер (%1$d с) %2$d%% · Швидкість %3$s Мбіт/с · Бітрейт %4$s Мбіт/с</string>
+    <string name="luna_loading_preparing">Підготовка відтворення…</string>
+    <string name="luna_loading_buffering">Буферизація…</string>
 </resources>
