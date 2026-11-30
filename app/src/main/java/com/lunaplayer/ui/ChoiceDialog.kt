@@ -32,8 +32,11 @@ object ChoiceDialog {
         fitWindow(dialog, context)
         val focusIndex = if (items.isEmpty()) 0 else currentIndex.coerceIn(0, items.lastIndex)
         recycler.post {
+            if (!dialog.isShowing || items.isEmpty()) return@post
             (recycler.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(focusIndex, 0)
-            recycler.postDelayed({ recycler.findViewHolderForAdapterPosition(focusIndex)?.itemView?.requestFocus() }, 50)
+            recycler.postDelayed({
+                if (dialog.isShowing) recycler.findViewHolderForAdapterPosition(focusIndex)?.itemView?.requestFocus()
+            }, 50)
         }
         return dialog
     }
@@ -57,7 +60,10 @@ object ChoiceDialog {
         dialog.show()
         fitWindow(dialog, context)
         recycler.post {
-            recycler.postDelayed({ recycler.findViewHolderForAdapterPosition(0)?.itemView?.requestFocus() }, 50)
+            if (!dialog.isShowing || items.isEmpty()) return@post
+            recycler.postDelayed({
+                if (dialog.isShowing) recycler.findViewHolderForAdapterPosition(0)?.itemView?.requestFocus()
+            }, 50)
         }
         return dialog
     }

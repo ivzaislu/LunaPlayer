@@ -72,6 +72,9 @@ class PlayerFragment : Fragment() {
     // Время первого нажатия "Назад" для подтверждения выхода
     private var lastExitBackPressMs = 0L
     private var zoomDialog: Dialog? = null
+    private var resumeDialog: Dialog? = null
+    private var groupDialog: Dialog? = null
+    private var sideMenuGeneration = 0L
     private var inPictureInPicture = false
     private var skipPreviousFocusId = View.NO_ID
     private var skipFocusPending = false
@@ -286,6 +289,7 @@ class PlayerFragment : Fragment() {
     }
 
     fun handleKeyEvent(event: KeyEvent): Boolean {
+        if (_ui == null || !::inputHandler.isInitialized) return false
 
         // Осветляем экран, если пользователь нажал любую кнопку на пульте
         if (event.action == KeyEvent.ACTION_DOWN) {
@@ -847,6 +851,7 @@ class PlayerFragment : Fragment() {
         onChange: (Int) -> Unit,
         onDismiss: () -> Unit
     ) {
+        zoomDialog?.setOnDismissListener(null)
         zoomDialog?.dismiss()
         zoomDialog = Dialog(requireContext(), R.style.Theme_App_Dialog)
         zoomDialog?.setContentView(R.layout.dialog_zoom_level)
@@ -890,8 +895,14 @@ class PlayerFragment : Fragment() {
             false // Передаем дальше
         }
 
-        zoomDialog?.setOnDismissListener { onDismiss() }
-        zoomDialog?.show()
+        val dialog = zoomDialog ?: return
+        dialog.setOnDismissListener {
+            if (zoomDialog === dialog) {
+                zoomDialog = null
+                if (_ui != null && !inPictureInPicture) onDismiss()
+            }
+        }
+        dialog.show()
         seekBar?.requestFocus()
     }
 
@@ -915,6 +926,8 @@ class PlayerFragment : Fragment() {
         onItemLongClick: ((MenuItem) -> Unit)? = null,
         onItemSelected: (MenuItem?) -> Unit
     ) {
+        if (_ui == null || inPictureInPicture || activity?.isFinishing == true) return
+        val generation = ++sideMenuGeneration
         viewModel.stopZap()
         timerController.stopControlsTimer()
         ui.hideControls()
@@ -933,6 +946,7 @@ class PlayerFragment : Fragment() {
         var isSelectionMade = false
 
         sideMenuDialog?.setOnDismissListener {
+            if (generation != sideMenuGeneration || _ui == null || inPictureInPicture) return@setOnDismissListener
             timerController.resetControlsTimer()
             if (!isSelectionMade) {
                 onItemSelected(null)
@@ -969,6 +983,8 @@ class PlayerFragment : Fragment() {
         sideMenuItems = items
         sideMenuAdapter?.submitList(items) {
             recycler?.post {
+                if (generation != sideMenuGeneration || sideMenuDialog?.isShowing != true ||
+                    items.isEmpty()) return@post
                 var targetIndex = -1
                 if (initialFocusId != null) {
                     targetIndex = items.indexOfFirst { it.id == initialFocusId }
@@ -983,8 +999,10 @@ class PlayerFragment : Fragment() {
                 // Скроллим и фокусируемся
                 recycler.scrollToPosition(targetIndex)
                 recycler.postDelayed({
-                    val vh = recycler.findViewHolderForAdapterPosition(targetIndex)
-                    vh?.itemView?.requestFocus()
+                    if (generation == sideMenuGeneration && sideMenuDialog?.isShowing == true &&
+                        sideMenuAdapter?.currentList?.getOrNull(targetIndex)?.id == items[targetIndex].id) {
+                        recycler.findViewHolderForAdapterPosition(targetIndex)?.itemView?.requestFocus()
+                    }
                 }, 50)
             }
         }
@@ -1275,8 +1293,11 @@ class PlayerFragment : Fragment() {
         }
 
         viewModel.showResumeDialogEvent.observe(viewLifecycleOwner) { data ->
-            if (data != null) {
+            if (data != null && !inPictureInPicture) {
                 showResumeDialog(data.first, data.second)
+            } else if (data == null) {
+                resumeDialog?.dismiss()
+                resumeDialog = null
             }
         }
     }
@@ -1323,12 +1344,16 @@ class PlayerFragment : Fragment() {
     }
 
     private fun showResumeDialog(position: Long, duration: Long) {
+        if (_ui == null || inPictureInPicture || activity?.isFinishing == true) return
+        resumeDialog?.setOnCancelListener(null)
+        resumeDialog?.dismiss()
         val timeStr = ui.formatTime(position)
         val totalStr = ui.formatTime(duration)
 
         timerController.stopControlsTimer()
 
         val dialog = Dialog(requireContext(), R.style.Theme_App_Dialog)
+        resumeDialog = dialog
         dialog.setContentView(R.layout.dialog_resume)
         dialog.setCanceledOnTouchOutside(false)
 
@@ -1407,8 +1432,9 @@ class PlayerFragment : Fragment() {
             shouldLoop = isM3u || viewModel.isLive.value == true,
             fitPosters = isM3u,
             isSingleVideo = (viewModel.player?.mediaItemCount ?: 0) <= 1,
-            onItemSelected = { indexInList ->
-                val item = viewModel.playlistUiState.value?.items?.getOrNull(indexInList)
+            onItemSelected = { uuid ->
+                // UUID берём из реально показанной строки, а не из нового списка группы.
+                val item = viewModel.currentPlaylist.value?.firstOrNull { it.uuid == uuid }
                 if (item != null) {
                     isSelectionMade = true
                     viewModel.playPlaylistItem(item.absoluteIndex)
@@ -1417,7 +1443,7 @@ class PlayerFragment : Fragment() {
             onDismiss = {
                 // Группу сменили, но ничего не выбрали - возвращаем группу текущего элемента
                 if (!isSelectionMade) viewModel.revertToPlayingGroup()
-                timerController.resetControlsTimer()
+                if (!inPictureInPicture && _ui != null) timerController.resetControlsTimer()
             }
         )
 
@@ -1453,8 +1479,9 @@ class PlayerFragment : Fragment() {
         val currentIndex = groups.indexOf(state.groupName).coerceAtLeast(0)
         val displayGroups = groups.map { it ?: getString(R.string.group_all) }
 
-        ChoiceDialog.show(requireContext(), getString(R.string.select_group), displayGroups, currentIndex) { selectedIdx ->
-            viewModel.selectGroup(groups[selectedIdx])
+        groupDialog?.dismiss()
+        groupDialog = ChoiceDialog.show(requireContext(), getString(R.string.select_group), displayGroups, currentIndex) { selectedIdx ->
+            if (_ui != null && !inPictureInPicture) viewModel.selectGroup(groups[selectedIdx])
         }
     }
 
@@ -1575,8 +1602,7 @@ class PlayerFragment : Fragment() {
         if (enabled) {
             dimJob?.cancel()
             timerController.stopControlsTimer()
-            sideMenuDialog?.dismiss()
-            zoomDialog?.dismiss()
+            closeAuxiliaryDialogs()
         }
         ui.setPictureInPictureMode(enabled)
         refreshLoadingArtwork()
@@ -1584,10 +1610,33 @@ class PlayerFragment : Fragment() {
         if (!enabled) {
             resetDimTimer()
             timerController.resetControlsTimer()
+            viewModel.showResumeDialogEvent.value?.let { showResumeDialog(it.first, it.second) }
         }
     }
 
+    /** При уходе с экрана закрываем окна без перехода обратно в меню или изменения позиции. */
+    private fun closeAuxiliaryDialogs() {
+        sideMenuGeneration++
+        sideMenuDialog?.setOnDismissListener(null)
+        zoomDialog?.setOnDismissListener(null)
+        resumeDialog?.setOnCancelListener(null)
+        groupDialog?.dismiss()
+        groupDialog = null
+        resumeDialog?.dismiss()
+        resumeDialog = null
+        zoomDialog?.dismiss()
+        zoomDialog = null
+        sideMenuDialog?.dismiss()
+        sideMenuDialog?.findViewById<RecyclerView>(R.id.menu_recycler)?.adapter = null
+        sideMenuDialog = null
+        sideMenuAdapter = null
+        sideMenuItems = emptyList()
+    }
+
     override fun onDestroyView() {
+        closeAuxiliaryDialogs()
+        dimJob?.cancel()
+        dimJob = null
         view?.viewTreeObserver?.takeIf { it.isAlive }?.removeOnWindowFocusChangeListener(skipWindowFocusListener)
         skipFocusPending = false
         skipPreviousFocusId = View.NO_ID

@@ -44,8 +44,13 @@ class PlaylistAdapter(
         }
 
     fun setPlayingItemUuid(uuid: String?) {
+        if (playingItemUuid == uuid) return
+        val previous = playingItemUuid
         playingItemUuid = uuid
-        notifyDataSetChanged() // Перерисовываем список
+        // Обновляем только прежнюю и новую активную строку, не перезагружая все постеры.
+        currentList.forEachIndexed { index, item ->
+            if (item.uuid == previous || item.uuid == uuid) notifyItemChanged(index)
+        }
     }
 
     // Метод для обновления настройки извне

@@ -162,6 +162,14 @@ class PlayerUiController(private val rootView: View) {
     }
 
     fun releaseArtwork() {
+        playlistGeneration++
+        playlistDialog?.setOnDismissListener(null)
+        playlistDialog?.dismiss()
+        playlistDialog?.findViewById<RecyclerView>(R.id.playlist_recycler)?.adapter = null
+        playlistDialog = null
+        playlistAdapter = null
+        playlistOnItemSelected = null
+        playlistOnDismiss = null
         controlsView.removeOnLayoutChangeListener(controlsLayoutListener)
         currentArtwork = null
         loadingArtworkUri = null
@@ -204,6 +212,7 @@ class PlayerUiController(private val rootView: View) {
     // Playlist Dialog
     private var playlistDialog: Dialog? = null
     private var playlistAdapter: PlaylistAdapter? = null
+    private var playlistGeneration = 0L
 
     val errorScreen: View = rootView.findViewById(R.id.error_screen)
     val errorText: TextView = rootView.findViewById(R.id.error_text)
@@ -707,12 +716,12 @@ class PlayerUiController(private val rootView: View) {
     }
 
     // Колбэки текущего показа плейлиста (диалог переиспользуется между показами)
-    private var playlistOnItemSelected: ((Int) -> Unit)? = null
+    private var playlistOnItemSelected: ((String) -> Unit)? = null
     private var playlistOnDismiss: (() -> Unit)? = null
 
     /**
      * @param items элементы для показа (может быть отфильтрованный по группе список)
-     * @param onItemSelected позиция в [items]
+     * @param onItemSelected UUID реально выбранной строки
      */
     fun showPlaylistDialog(
         items: List<MediaItem>,
@@ -721,7 +730,7 @@ class PlayerUiController(private val rootView: View) {
         shouldLoop: Boolean,
         fitPosters: Boolean,
         isSingleVideo: Boolean,
-        onItemSelected: (Int) -> Unit,
+        onItemSelected: (String) -> Unit,
         onDismiss: () -> Unit
     ) {
         val context = rootView.context
@@ -747,12 +756,18 @@ class PlayerUiController(private val rootView: View) {
                     }, 50)
                 },
                 onItemClick = { index ->
-                    playlistOnItemSelected?.invoke(index)
-                    playlistDialog?.dismiss()
+                    val uuid = playlistAdapter?.currentList?.getOrNull(index)?.uuid
+                    if (uuid != null && isPlaylistDialogShowing) {
+                        playlistOnItemSelected?.invoke(uuid)
+                        playlistDialog?.dismiss()
+                    }
                 }
             )
             recycler?.adapter = playlistAdapter
-            playlistDialog?.setOnDismissListener { playlistOnDismiss?.invoke() }
+            playlistDialog?.setOnDismissListener {
+                playlistGeneration++
+                playlistOnDismiss?.invoke()
+            }
         }
 
         playlistAdapter?.shouldLoop = shouldLoop
@@ -785,6 +800,7 @@ class PlayerUiController(private val rootView: View) {
     }
 
     fun updatePlaylistItems(items: List<MediaItem>, playingUuid: String?) {
+        val generation = ++playlistGeneration
         playlistAdapter?.setPlayingItemUuid(playingUuid)
         playlistAdapter?.submitList(items) {
             val recycler = playlistDialog?.findViewById<RecyclerView>(R.id.playlist_recycler) ?: return@submitList
@@ -792,10 +808,14 @@ class PlayerUiController(private val rootView: View) {
 
             // Используем post, чтобы скролл сработал после того, как RecyclerView обновит лейаут
             recycler.post {
+                if (generation != playlistGeneration || !isPlaylistDialogShowing || items.isEmpty()) return@post
                 recycler.scrollToPosition(targetIdx)
-                // Ждем, пока скролл завершится и элемент появится, затем фокусируемся
+                // Не переносим фокус по устаревшему индексу после смены группы.
                 recycler.postDelayed({
-                    recycler.findViewHolderForAdapterPosition(targetIdx)?.itemView?.requestFocus()
+                    if (generation == playlistGeneration && isPlaylistDialogShowing &&
+                        playlistAdapter?.currentList?.getOrNull(targetIdx)?.uuid == items[targetIdx].uuid) {
+                        recycler.findViewHolderForAdapterPosition(targetIdx)?.itemView?.requestFocus()
+                    }
                 }, 50)
             }
         }
