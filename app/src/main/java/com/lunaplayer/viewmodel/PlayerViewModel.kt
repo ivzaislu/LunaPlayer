@@ -303,12 +303,16 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private val sessionSubtitleChoices = mutableMapOf<String, SessionTrackChoice>()
     private var viewerAudioPick: JustPlusTrackLogic.Pick? = null
     private var viewerSubtitlePick: JustPlusTrackLogic.Pick? = null
+    private val habitualVoiceItems = mutableSetOf<String>()
+    private val seededAudioItems = mutableSetOf<String>()
 
     private fun resetSessionTrackChoices() {
         sessionAudioChoices.clear()
         sessionSubtitleChoices.clear()
         viewerAudioPick = null
         viewerSubtitlePick = null
+        habitualVoiceItems.clear()
+        seededAudioItems.clear()
     }
 
     private fun externalSubtitleIndex(option: TrackOption): Int? =
@@ -371,11 +375,20 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             } else TrackLogic.autoSubtitleIndex(options, mode, preferredSubtitleLanguages(),
                 audioOptions.getOrNull(currentAudioIndex)?.format?.language) ?: 0
         } else selected
+        val memory = if (!subtitle && oldIndex == null && player?.isCurrentMediaItemLive == false) {
+            repository.titleDubMemory.get(item.justPlus)?.audio?.takeIf {
+                val voice = item.justPlus?.voiceLabel
+                (voice == null && it.voiceLabel == null) ||
+                    (voice != null && it.voiceLabel != null && JustPlusTrackLogic.labelMatches(it.voiceLabel, voice))
+            }
+        } else null
         val choice = if (oldIndex != null) JustPlusTrackLogic.Choice(oldIndex, requireNotNull(saved).reason)
         else JustPlusTrackLogic.choose(tracks,
             if (subtitle) itemPrefs.subtitle else itemPrefs.audio,
             if (subtitle) session.trackPreferences.subtitle else session.trackPreferences.audio,
-            subtitle, viewer, selectedSubs, fallback)
+            subtitle, viewer, selectedSubs, fallback, memory,
+            habits = { language -> if (subtitle || player?.isCurrentMediaItemLive != false) emptyList()
+                else repository.titleDubMemory.audioHabits(language) })
         if (choice == null) return selected
         val track = tracks.firstOrNull { it.menuIndex == choice.menuIndex }
         choices[item.uuid] = SessionTrackChoice(JustPlusTrackLogic.pick(track, tracks),
@@ -405,6 +418,9 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         } else {
             viewerAudioPick = pick
             sessionAudioChoices[item.uuid] = entry
+            if (track != null && track.supported && player?.isCurrentMediaItemLive == false) {
+                repository.titleDubMemory.rememberAudio(item.justPlus, track)
+            }
         }
     }
 
@@ -421,7 +437,26 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 (current?.menuIndex ?: 0)
             return JustPlusTrackLogic.report(current, numbered, if (matches) saved!!.reason else "player", subtitle)
         }
-        justPlusReport?.updateTracks(item.uuid, report(false), report(true))
+        val audio = report(false)
+        justPlusReport?.updateTracks(item.uuid, audio, report(true))
+        if (player?.isPlaying == true && player?.isCurrentMediaItemLive == false) {
+            if (habitualVoiceItems.remove(item.uuid)) {
+                item.justPlus?.voiceLabel?.let { repository.titleDubMemory.rememberVoice(item.justPlus, it, manual = false) }
+            }
+            // Записываем автоматический выбор только если привычка действительно совпала
+            // с играющей дорожкой и вызывающее приложение не выбрало её явно.
+            val decision = sessionAudioChoices[item.uuid]
+            if (decision?.reason in setOf("languages", "player") && audio?.chosenBy == decision?.reason &&
+                audio?.index == decision?.mediaIndex && seededAudioItems.add(item.uuid)) {
+                val options = TrackLogic.extractAudioTracks(tracks, playerManager.getTrackMetadata()).first
+                val selected = sessionTracks(options, false).firstOrNull { it.selected && it.supported }
+                val language = selected?.let(JustPlusTrackLogic::inferredLanguage)
+                if (selected != null && language != null &&
+                    repository.titleDubMemory.audioHabits(language).any { JustPlusTrackLogic.labelMatches(it, selected.label) }) {
+                    repository.titleDubMemory.rememberAudio(item.justPlus, selected, manual = false)
+                }
+            }
+        }
     }
 
     private var preferredExternalQuality: String? = null
@@ -1474,8 +1509,28 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         variantRestore = null
         setHistorySource(null)
         // Внешний плейлист не разворачиваем как M3U: его индексы принадлежат LAMPA.
-        loadPlaylist(playlist.items, playlist.startIndex)
+        val preferred = preferredVoiceLanguages()
+        val resolved = playlist.items.map { item ->
+            val memory = repository.titleDubMemory.get(item.justPlus)
+            val (choice, habitual) = JustPlusVariantLogic.initialVoice(item, memory?.voice, preferred,
+                repository.titleDubMemory::voiceHabits)
+            if (habitual) habitualVoiceItems.add(choice.uuid)
+            choice
+        }
+        loadPlaylist(resolved, playlist.startIndex)
         scheduleJustPlusReport()
+    }
+
+    private fun preferredVoiceLanguages(): List<String> {
+        val raw = when (val pref = repository.getPreferredAudioLang()) {
+            SettingsRepository.TRACK_DEFAULT -> emptyList()
+            SettingsRepository.TRACK_DEVICE -> {
+                val locales = LocaleListCompat.getAdjustedDefault()
+                (0 until locales.size()).mapNotNull { locales.get(it)?.language }
+            }
+            else -> listOf(pref)
+        }
+        return raw.mapNotNull(JustPlusTrackLogic::normalizeLanguage).distinct()
     }
 
     private fun sessionResumeMode(): Int = when (justPlusPlaylist?.askResume) {
@@ -1967,6 +2022,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
         val item = getPlayingItem() ?: return
         val voice = id.removePrefix("voice:").toIntOrNull()?.let { item.justPlus?.voices?.getOrNull(it) } ?: return
+        if (justPlusPlaylist != null) repository.titleDubMemory.rememberVoice(item.justPlus, voice.label)
+        habitualVoiceItems.remove(item.uuid)
         if (voice.label == item.justPlus?.voiceLabel) return
         val quality = preferredExternalQuality ?: JustPlusVariantLogic.currentQuality(item)?.label
         switchExternalVariant(voiceChanged = true) { entry, current ->
@@ -1993,8 +2050,14 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             if (_currentSubtitleTrack.value?.isOff == true) "disabled" else _currentSubtitleTrack.value?.format?.id
         if (voiceChanged) {
             sessionAudioSignature = null
-            sessionAudioChoices.remove(current.uuid)
-            if (current.subtitles != next.subtitles) sessionSubtitleChoices.remove(current.uuid)
+            viewerAudioPick = null
+            updated.zip(items).forEach { (changed, original) ->
+                if (changed.justPlus?.voiceLabel != original.justPlus?.voiceLabel) {
+                    sessionAudioChoices.remove(changed.uuid)
+                    habitualVoiceItems.remove(changed.uuid)
+                    if (changed.subtitles != original.subtitles) sessionSubtitleChoices.remove(changed.uuid)
+                }
+            }
         }
         variantRestore = VariantRestore(current.uuid, audio, subtitle)
         _currentPlaylist.value = updated

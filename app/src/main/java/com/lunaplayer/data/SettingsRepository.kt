@@ -21,6 +21,7 @@ class SettingsRepository private constructor(context: Context) {
     private val db = AppDatabase.getDatabase(context)
     private val prefs: SharedPreferences =
         context.getSharedPreferences("global_prefs", Context.MODE_PRIVATE)
+    internal val titleDubMemory = TitleDubMemory(prefs)
 
     init {
         // Удаляем только устаревшие ключи 3D, не затрагивая аудио и данные пользователя.

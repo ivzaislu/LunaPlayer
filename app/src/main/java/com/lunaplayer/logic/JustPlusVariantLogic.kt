@@ -1,5 +1,6 @@
 package com.lunaplayer.logic
 
+import com.lunaplayer.data.TitleDubMemory
 import com.lunaplayer.model.MediaItem
 import com.lunaplayer.model.JustPlusQuality
 import com.lunaplayer.model.JustPlusVoice
@@ -26,6 +27,27 @@ internal object JustPlusVariantLogic {
             ?: if (matchResolution && number != null) meta.qualities.firstOrNull { resolution(it.label) == number } else null
         return choice?.let { item.copy(uri = it.uri) } ?: item
     }
+
+    // Явно выбранная вызывающим приложением озвучка важнее межсессионной памяти.
+    fun initialVoice(item: MediaItem, remembered: TitleDubMemory.Voice?,
+                     preferredLanguages: List<String>, habits: (String) -> List<String>): Pair<MediaItem, Boolean> {
+        val voices = item.justPlus?.voices.orEmpty()
+        if (voices.size < 2 || voices.any { it.selected }) return item to false
+        remembered?.let {
+            matchingVoice(voices, it.label)?.let { candidate -> return voice(item, candidate.label) to false }
+        }
+        for (language in preferredLanguages) {
+            val options = voices.filter { JustPlusTrackLogic.voiceLanguage(it.label) == language }
+            for (label in habits(language)) {
+                matchingVoice(options, label)?.let { candidate -> return voice(item, candidate.label) to true }
+            }
+        }
+        return item to false
+    }
+
+    private fun matchingVoice(voices: List<JustPlusVoice>, label: String): JustPlusVoice? =
+        voices.firstOrNull { it.label.equals(label, true) }
+            ?: voices.filter { JustPlusTrackLogic.labelMatches(label, it.label) }.singleOrNull()
 
     fun voice(item: MediaItem, label: String, preferredQuality: String? = null,
               matchLabel: Boolean = false): MediaItem {

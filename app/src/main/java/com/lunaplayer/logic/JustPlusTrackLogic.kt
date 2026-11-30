@@ -1,5 +1,6 @@
 package com.lunaplayer.logic
 
+import com.lunaplayer.data.TitleDubMemory
 import com.lunaplayer.model.JustPlusTrackRequest
 import com.lunaplayer.model.JustPlusTrackReport
 import java.util.Locale
@@ -38,6 +39,13 @@ internal object JustPlusTrackLogic {
             "deutsch", "german", "немецкий" -> "deu"
             else -> null
         }
+    }
+
+    fun voiceLanguage(label: String): String? {
+        val tags = label.split('|', '/', '[', ']', '(', ')', ',').mapNotNull { part ->
+            inferredLanguage(Track(0, 0, null, part.trim()))
+        }.distinct()
+        return tags.singleOrNull()
     }
 
     private fun words(label: String): Set<String> =
@@ -85,7 +93,8 @@ internal object JustPlusTrackLogic {
 
     fun choose(tracks: List<Track>, item: JustPlusTrackRequest, root: JustPlusTrackRequest,
                subtitle: Boolean, viewer: Pick?, selectedSubtitle: Set<Int> = emptySet(),
-               fallbackMenuIndex: Int? = null): Choice? {
+               fallbackMenuIndex: Int? = null, remembered: TitleDubMemory.Audio? = null,
+               habits: (String) -> List<String> = { emptyList() }): Choice? {
         val playable = tracks.filter { it.supported }
         if (playable.isEmpty()) return null
         viewer?.let { resolvePick(it, tracks, subtitle) }?.let { return Choice(it, "viewer") }
@@ -113,19 +122,39 @@ internal object JustPlusTrackLogic {
         }
         explicit(item, subtitle)?.let { return it }
         explicit(root, false)?.let { return it }
-        val prefs = item.languages ?: root.languages
+        if (!subtitle && remembered?.label != null) {
+            val candidates = playable.filter {
+                (remembered.language == null || inferredLanguage(it) == remembered.language) &&
+                    it.commentary == remembered.commentary && labelMatches(remembered.label, it.label)
+            }
+            candidates.firstOrNull { it.label.equals(remembered.label, true) }
+                ?.let { return Choice(it.menuIndex, "remembered") }
+            candidates.singleOrNull()?.let { return Choice(it.menuIndex, "remembered") }
+        }
+        fun habitual(matches: List<Track>, language: String): Track? {
+            for (label in habits(language)) {
+                val candidates = matches.filter { !it.commentary && labelMatches(label, it.label) }
+                (candidates.firstOrNull { it.label.equals(label, true) } ?: candidates.singleOrNull())?.let { return it }
+            }
+            return null
+        }
+        val prefs = item.languages ?: root.languages ?: if (subtitle) null else listOfNotNull(remembered?.language)
         for (language in prefs.orEmpty()) {
             val matches = playable.filter { inferredLanguage(it) == language }
             if (matches.isNotEmpty()) {
                 val best = if (subtitle) matches.firstOrNull { !it.forced && !it.sdh } ?: matches.first()
-                    else matches.firstOrNull { it.selected && !it.commentary } ?: matches.firstOrNull { !it.commentary } ?: matches.first()
+                    else habitual(matches, language) ?: matches.firstOrNull { it.selected && !it.commentary } ?: matches.firstOrNull { !it.commentary } ?: matches.first()
                 return Choice(best.menuIndex, "languages")
             }
         }
         if (subtitle && fallbackMenuIndex == 0) return Choice(0, "player")
         val fallback = playable.firstOrNull { it.menuIndex == fallbackMenuIndex } ?: playable.firstOrNull { it.selected }
         return if (subtitle) Choice(fallback?.menuIndex ?: 0, "player")
-            else fallback?.let { Choice(it.menuIndex, "player") }
+            else fallback?.let { track ->
+                val language = inferredLanguage(track)
+                val refined = language?.let { habitual(playable.filter { t -> inferredLanguage(t) == language }, it) }
+                Choice((refined ?: track).menuIndex, "player")
+            }
     }
 
     fun report(track: Track?, tracks: List<Track>, reason: String, subtitle: Boolean): JustPlusTrackReport? {
