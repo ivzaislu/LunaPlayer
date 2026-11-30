@@ -40,9 +40,7 @@ import top.rootu.dddplayer.model.MenuItem
 import top.rootu.dddplayer.model.PlaybackSpeed
 import top.rootu.dddplayer.player.DoviBridge
 import top.rootu.dddplayer.ui.adapter.SideMenuAdapter
-import top.rootu.dddplayer.ui.calibration.CalibrationWizardActivity
 import top.rootu.dddplayer.utils.LocaleUtils
-import top.rootu.dddplayer.model.StereoOutputMode
 import top.rootu.dddplayer.viewmodel.GlobalSettingsViewModel
 import top.rootu.dddplayer.viewmodel.UpdateViewModel
 
@@ -57,7 +55,6 @@ class GlobalSettingsActivity : AppCompatActivity() {
         SettingsCategory(R.id.section_video, R.string.settings_cat_video, R.drawable.ic_settings_video),
         SettingsCategory(R.id.section_audio, R.string.settings_cat_audio, R.drawable.ic_settings_audio),
         SettingsCategory(R.id.section_subtitles, R.string.settings_cat_subtitles, R.drawable.ic_settings_subtitles),
-        SettingsCategory(R.id.section_3d, R.string.settings_cat_3d, R.drawable.ic_settings_3d),
         SettingsCategory(R.id.section_control, R.string.settings_cat_control, R.drawable.ic_settings_remote),
         SettingsCategory(R.id.section_app, R.string.pref_sec_app, R.drawable.ic_settings_info)
     )
@@ -116,10 +113,6 @@ class GlobalSettingsActivity : AppCompatActivity() {
     private lateinit var textSubLangValue: TextView
     private lateinit var itemSubtitleAuto: LinearLayout
     private lateinit var textSubtitleAutoValue: TextView
-    private lateinit var itemDefault3dMode: LinearLayout
-    private lateinit var textDefault3dModeValue: TextView
-    private lateinit var itemCalibrateVr: LinearLayout
-    private lateinit var itemCalibrateAnaglyph: LinearLayout
     private lateinit var itemDownmix: LinearLayout
     private lateinit var switchDownmix: SwitchCompat
     private lateinit var itemDownmixConfig: LinearLayout
@@ -377,10 +370,6 @@ class GlobalSettingsActivity : AppCompatActivity() {
         textSubLangValue = findViewById(R.id.text_sub_lang_value)
         itemSubtitleAuto = findViewById(R.id.item_subtitle_auto)
         textSubtitleAutoValue = findViewById(R.id.text_subtitle_auto_value)
-        itemDefault3dMode = findViewById(R.id.item_default_3d_mode)
-        textDefault3dModeValue = findViewById(R.id.text_default_3d_mode_value)
-        itemCalibrateVr = findViewById(R.id.item_calibrate_vr)
-        itemCalibrateAnaglyph = findViewById(R.id.item_calibrate_anaglyph)
         itemDownmix = findViewById(R.id.item_downmix)
         switchDownmix = findViewById(R.id.switch_downmix)
         itemDownmixConfig = findViewById(R.id.item_downmix_config)
@@ -518,17 +507,6 @@ class GlobalSettingsActivity : AppCompatActivity() {
 
         // Boost
         itemBoost.setOnClickListener { settingsViewModel.cycleLoudnessBoost() }
-
-        // Визарды калибровки
-        itemDefault3dMode.setOnClickListener {
-            val current = default3dModes.indexOf(settingsViewModel.default3dMode.value).coerceAtLeast(0)
-            showSingleChoiceDialog(getString(R.string.pref_default_3d_mode), default3dModes.map { default3dModeLabel(it) }, current) {
-                settingsViewModel.setDefault3dMode(default3dModes[it])
-            }
-        }
-        itemCalibrateVr.setOnClickListener { startCalibration(CalibrationWizardActivity.MODE_VR) }
-        itemCalibrateAnaglyph.setOnClickListener { startCalibration(CalibrationWizardActivity.MODE_ANAGLYPH) }
-        findViewById<View>(R.id.item_reset_calibration).setOnClickListener { showResetCalibrationDialog() }
 
         // Crash Test
         var crashCounter = 0
@@ -826,7 +804,6 @@ class GlobalSettingsActivity : AppCompatActivity() {
 
 
         settingsViewModel.isLiveModeEnabled.observe(this) { switchLiveMode.isChecked = it }
-        settingsViewModel.default3dMode.observe(this) { textDefault3dModeValue.text = default3dModeLabel(it) }
         settingsViewModel.subtitleAutoMode.observe(this) { mode ->
             textSubtitleAutoValue.text = when (mode) {
                 SettingsRepository.SUB_AUTO_OFF -> getString(R.string.sub_auto_off)
@@ -896,10 +873,6 @@ class GlobalSettingsActivity : AppCompatActivity() {
         }
     }
 
-    private fun startCalibration(mode: String) {
-        startActivity(Intent(this, CalibrationWizardActivity::class.java).putExtra(CalibrationWizardActivity.EXTRA_MODE, mode))
-    }
-
     /** Открытые компоненты и их лицензии. Пункт открывает страницу проекта (если есть браузер). */
     private fun showLicensesDialog() {
         val dialog = Dialog(this, R.style.Theme_App_Dialog)
@@ -943,37 +916,6 @@ class GlobalSettingsActivity : AppCompatActivity() {
             if (customLanguage) applyAppLocale(SettingsRepository.LANG_SYSTEM_DEFAULT)
         }
     }
-
-    // Сброс калибровки к значениям приложения: VR, анаглиф или все
-    private fun showResetCalibrationDialog() {
-        val options = listOf(
-            getString(R.string.reset_calibration_vr),
-            getString(R.string.reset_calibration_anaglyph),
-            getString(R.string.reset_calibration_all)
-        )
-        showSingleChoiceDialog(getString(R.string.pref_reset_calibration), options, -1) { index ->
-            val repository = SettingsRepository.getInstance(this)
-            if (index == 0 || index == 2) repository.resetVrCalibration()
-            if (index == 1 || index == 2) repository.resetAnaglyphCalibration()
-            Toast.makeText(this, R.string.reset_calibration_done, Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    // Варианты 3D режима по умолчанию: null - "Не обрабатывать"
-    private val default3dModes = listOf(
-        null, StereoOutputMode.ANAGLYPH, StereoOutputMode.CARDBOARD_VR,
-        StereoOutputMode.LEFT_ONLY, StereoOutputMode.RIGHT_ONLY
-    )
-
-    private fun default3dModeLabel(mode: StereoOutputMode?): String = getString(
-        when (mode) {
-            null -> R.string.default_3d_none
-            StereoOutputMode.ANAGLYPH -> R.string.output_mode_anaglyph
-            StereoOutputMode.CARDBOARD_VR -> R.string.output_mode_vr
-            StereoOutputMode.LEFT_ONLY -> R.string.default_3d_left
-            StereoOutputMode.RIGHT_ONLY -> R.string.default_3d_right
-        }
-    )
 
     private fun getControlButtonLabel(key: String): String = when (key) {
         SettingsRepository.BUTTON_SPEED -> getString(R.string.playback_speed)
