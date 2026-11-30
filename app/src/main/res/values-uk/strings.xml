@@ -185,9 +185,9 @@
     <string name="pref_track_change_info">Інформація при зміні треку</string>
     <string name="pref_track_change_info_desc">Відображати верхню інфопанель при зміні треку</string>
     <string name="pref_buffer_display">Відображення буфера</string>
-    <string name="pref_buffer_display_desc">Де показувати відсоток буферизації</string>
+    <string name="pref_buffer_display_desc">Де показувати інформацію про буфер і мережу</string>
     <string name="buffer_off">Вимк</string>
-    <string name="buffer_panel">В панелі управління</string>
+    <string name="buffer_panel">Над панеллю керування</string>
     <string name="buffer_clock">Поруч з годинником та в інфопанелі</string>
     <string name="pref_buffer_size">Розмір буфера</string>
     <string name="pref_buffer_size_desc">Пам\'ять для буферизації мережевого відео. «Авто» тримає запас 15–50 секунд: довантажує відео, коли попереду лишається менше 15 с, і зупиняється на 50 с. З розміром у МБ плеєр завантажує наперед, доки не заповнить цей обсяг. Локальні файли завжди використовують «Авто»</string>
@@ -406,4 +406,5 @@
     <string name="buffer_info_format">Буфер (%1$d с) %2$d%% · Швидкість %3$s Мбіт/с · Бітрейт %4$s Мбіт/с</string>
     <string name="luna_loading_preparing">Підготовка відтворення…</string>
     <string name="luna_loading_buffering">Буферизація…</string>
+    <string name="settings_cat_network">Мережа та буфер</string>
 </resources>

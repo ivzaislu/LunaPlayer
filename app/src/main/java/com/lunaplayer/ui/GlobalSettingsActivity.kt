@@ -56,6 +56,7 @@ class GlobalSettingsActivity : AppCompatActivity() {
         SettingsCategory(R.id.section_video, R.string.settings_cat_video, R.drawable.ic_settings_video),
         SettingsCategory(R.id.section_audio, R.string.settings_cat_audio, R.drawable.ic_settings_audio),
         SettingsCategory(R.id.section_subtitles, R.string.settings_cat_subtitles, R.drawable.ic_settings_subtitles),
+        SettingsCategory(R.id.section_network, R.string.settings_cat_network, R.drawable.ic_luna_settings_network),
         SettingsCategory(R.id.section_control, R.string.settings_cat_control, R.drawable.ic_settings_remote),
         SettingsCategory(R.id.section_app, R.string.pref_sec_app, R.drawable.ic_settings_info)
     )
@@ -199,7 +200,9 @@ class GlobalSettingsActivity : AppCompatActivity() {
         setContentView(R.layout.activity_global_settings)
 
         bindViews()
-        setupCategories(savedInstanceState?.getInt(STATE_CATEGORY) ?: 0)
+        val savedSection = savedInstanceState?.getInt(STATE_SECTION, View.NO_ID) ?: View.NO_ID
+        val restoredCategory = categories.indexOfFirst { it.sectionId == savedSection }
+        setupCategories(if (restoredCategory >= 0) restoredCategory else savedInstanceState?.getInt(STATE_CATEGORY) ?: 0)
         setupListeners()
         observeViewModel()
         // После пересоздания (смена языка) пункт из интента повторно не открываем
@@ -222,6 +225,7 @@ class GlobalSettingsActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(STATE_CATEGORY, selectedCategory)
+        outState.putInt(STATE_SECTION, categories[selectedCategory].sectionId)
     }
 
     private fun setupCategories(initialCategory: Int) {
@@ -248,6 +252,7 @@ class GlobalSettingsActivity : AppCompatActivity() {
         selectedCategory = index
         categories.forEachIndexed { i, category -> findViewById<View>(category.sectionId).isVisible = i == index }
         categoryViews.forEachIndexed { i, view -> view.isSelected = i == index }
+        findViewById<TextView>(R.id.settings_category_heading).setText(categories[index].titleRes)
         scrollView.scrollTo(0, 0)
     }
 
@@ -1225,6 +1230,7 @@ class GlobalSettingsActivity : AppCompatActivity() {
 
     private companion object {
         const val STATE_CATEGORY = "settings_category"
+        const val STATE_SECTION = "settings_section"
     }
 
     override fun onDestroy() {
