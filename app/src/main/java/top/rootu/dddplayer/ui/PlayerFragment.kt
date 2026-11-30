@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.media.AudioManager
-import android.opengl.GLSurfaceView
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -20,7 +19,6 @@ import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
-import android.view.Surface
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -45,7 +43,6 @@ import top.rootu.dddplayer.BuildConfig
 import top.rootu.dddplayer.R
 import top.rootu.dddplayer.data.SettingsRepository
 import top.rootu.dddplayer.logic.AnaglyphLogic
-import top.rootu.dddplayer.logic.StereoFormatLogic
 import top.rootu.dddplayer.logic.TrackLogic
 import top.rootu.dddplayer.model.AspectRatioMode
 import top.rootu.dddplayer.model.MenuItem
@@ -53,8 +50,6 @@ import top.rootu.dddplayer.model.PlaybackSpeed
 import top.rootu.dddplayer.model.ResizeMode
 import top.rootu.dddplayer.model.StereoInputType
 import top.rootu.dddplayer.model.StereoOutputMode
-import top.rootu.dddplayer.renderer.OnSurfaceReadyListener
-import top.rootu.dddplayer.renderer.StereoRenderer
 import top.rootu.dddplayer.ui.adapter.ChoiceAdapter
 import top.rootu.dddplayer.ui.adapter.SideMenuAdapter
 import top.rootu.dddplayer.ui.controller.PlayerInputHandler
@@ -77,7 +72,7 @@ import top.rootu.dddplayer.viewmodel.UpdateViewModel
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-class PlayerFragment : Fragment(), OnSurfaceReadyListener {
+class PlayerFragment : Fragment() {
 
     private var dimJob: Job? = null
 
@@ -89,7 +84,6 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
     private val settingsViewModel: SettingsViewModel by viewModels()
     private val updateViewModel: UpdateViewModel by viewModels()
 
-    private var stereoRenderer: StereoRenderer? = null
     private var sideMenuDialog: Dialog? = null
     private var sideMenuAdapter: SideMenuAdapter? = null
     // Пункты, показанные в боковом меню сейчас (клики по пунктам другого меню игнорируются)
@@ -141,8 +135,6 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
     private var currentSwipeTargetIsNext: Boolean? = null
     private var currentSwipeIsExit: Boolean = false
 
-    // Храним ссылку на GL Surface
-    private var glSurface: Surface? = null
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -234,8 +226,7 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
             private var lastFocusY = 0f
 
             override fun onScaleBegin(detector: ScaleGestureDetector): Boolean {
-                // Только 2D видео и если не начат свайп одним пальцем
-                if (viewModel.inputType.value != StereoInputType.NONE || touchHandler.isScrolling) return false
+                if (touchHandler.isScrolling) return false
                 pinchZoom = if (viewModel.resizeMode.value == ResizeMode.SCALE) {
                     (viewModel.zoomScale.value ?: 100).toFloat()
                 } else {
@@ -278,32 +269,6 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
             true // Поглощаем событие
         }
 
-        // ==========================================
-        // НАСТРОЙКА OPENGL ES (Детекция GLES 3.0)
-        // ==========================================
-        val activityManager = requireContext().getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
-        val configurationInfo = activityManager.deviceConfigurationInfo
-        // Проверяем поддержку OpenGL ES 3.0 (0x30000)
-        val supportsEs3 = configurationInfo.reqGlEsVersion >= 0x30000
-        viewModel.setDeviceSupportsEs3(supportsEs3)
-
-        // При принудительном GLES 2.0 создаем и контекст ES 2.0: это обходит и проблемы
-        // самого ES 3.0 драйвера, а не только шейдеров
-        val preferEs3 = viewModel.renderApiMode.value != SettingsRepository.RENDER_API_GLES2
-        val contextIsEs3 = supportsEs3 && preferEs3
-        ui.glSurfaceView.setEGLContextClientVersion(if (contextIsEs3) 3 else 2)
-
-        ui.glSurfaceView.setEGLConfigChooser(8, 8, 8, 8, 16, 0)
-
-        stereoRenderer = StereoRenderer(ui.glSurfaceView, this, contextIsEs3, preferEs3).apply {
-            onEs3ShadersUnavailable = {
-                // Вызывается в GL потоке
-                activity?.runOnUiThread { viewModel.setDeviceSupportsEs3(false) }
-            }
-        }
-        ui.glSurfaceView.setRenderer(stereoRenderer)
-        ui.glSurfaceView.renderMode = GLSurfaceView.RENDERMODE_WHEN_DIRTY
-
         return view
     }
 
@@ -320,6 +285,8 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
         setupBackPressedHandler()
         timerController.startClock()
 
+        viewModel.player?.let(::attachSurfaceToPlayer)
+
         // Подписываемся на событие пересоздания плеера
         viewModel.playerRecreatedEvent.observe(viewLifecycleOwner) { newPlayer ->
             // Плеер обновился. Нужно привязать Surface.
@@ -328,16 +295,7 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
     }
 
     private fun attachSurfaceToPlayer(player: Player) {
-        // Проверяем текущий режим, чтобы привязать нужную поверхность
-        if (viewModel.inputType.value != StereoInputType.NONE) {
-            // 3D режим -> GL Surface
-            if (glSurface != null) {
-                player.setVideoSurface(glSurface)
-            }
-        } else {
-            // 2D режим -> Standard SurfaceView
-            player.setVideoSurfaceView(ui.standardSurfaceView)
-        }
+        player.setVideoSurfaceView(ui.standardSurfaceView)
     }
 
     fun handleKeyEvent(event: KeyEvent): Boolean {
@@ -1206,12 +1164,12 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
 
         viewModel.isBuffering.observe(viewLifecycleOwner) { isBuffering ->
             val percent = viewModel.bufferedPercentage.value ?: 0
-            ui.updateBufferingState(isBuffering, viewModel.outputMode.value, percent)
+            ui.updateBufferingState(isBuffering, percent)
         }
 
         viewModel.bufferedPercentage.observe(viewLifecycleOwner) { percent ->
             if (viewModel.isBuffering.value == true) {
-                ui.updateBufferingState(true, viewModel.outputMode.value, percent)
+                ui.updateBufferingState(true, percent)
             }
             updateBufferDisplay(percent)
         }
@@ -1220,66 +1178,7 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
             ui.seekBar.secondaryProgress = bufferedPos.toInt()
         }
 
-        // Переключение поверхностей (HDR Fix)
-        viewModel.inputType.observe(viewLifecycleOwner) { type ->
-            val isStereo = type != StereoInputType.NONE
-            ui.setSurfaceMode(isStereo)
-            viewModel.player?.let { player ->
-                if (isStereo) {
-                    ui.glSurfaceView.onResume()
-                    stereoRenderer?.setInputType(type)
-                    if (glSurface != null) player.setVideoSurface(glSurface)
-                } else {
-                    ui.glSurfaceView.onPause()
-                    player.setVideoSurfaceView(ui.standardSurfaceView)
-                }
-            }
-            ui.updateStereoLayout(viewModel.outputMode.value, viewModel.screenSeparation.value ?: 0f)
-            updateStereoBadge()
-        }
-
-        // Обновление рендерера
-        viewModel.swapEyes.observe(viewLifecycleOwner) { swap ->
-            stereoRenderer?.setSwapEyes(swap)
-            updateStereoBadge()
-        }
-        viewModel.outputMode.observe(viewLifecycleOwner) { mode ->
-            stereoRenderer?.setOutputMode(mode)
-            ui.updateStereoLayout(mode, viewModel.screenSeparation.value ?: 0f)
-            updateStereoBadge()
-        }
-        viewModel.anaglyphType.observe(viewLifecycleOwner) { stereoRenderer?.setAnaglyphType(it) }
-        viewModel.renderApiMode.observe(viewLifecycleOwner) { mode ->
-            val forceLegacy = (mode == SettingsRepository.RENDER_API_GLES2)
-            val applied = stereoRenderer?.setRenderApi(forceLegacy) ?: true
-            if (!applied && settingsViewModel.isSettingsPanelVisible.value == true) {
-                // Контекст ES 2.0 нельзя переключить на лету
-                Toast.makeText(requireContext(), R.string.msg_render_api_restart, Toast.LENGTH_SHORT).show()
-            }
-
-            // Обновляем текст в OSD
-            if (settingsViewModel.currentSettingType.value == SettingType.RENDER_API) {
-                updateSettingsText()
-            }
-        }
-        viewModel.singleFrameSize.observe(viewLifecycleOwner) { (w, h) ->
-            stereoRenderer?.setSingleFrameDimensions(w, h)
-            // Размер кадра пересчитывается при смене видео - уточняем Half/Full в бейдже
-            updateStereoBadge()
-        }
-        viewModel.depth.observe(viewLifecycleOwner) { stereoRenderer?.setDepth(it) }
-        viewModel.screenSeparation.observe(viewLifecycleOwner) {
-            stereoRenderer?.setScreenSeparation(it)
-            ui.updateStereoLayout(viewModel.outputMode.value, it)
-        }
-
-        // VR параметры через делегат
-        viewModel.anaglyphDelegate.vrK1.observe(viewLifecycleOwner) { updateVrParams() }
-        viewModel.anaglyphDelegate.vrK2.observe(viewLifecycleOwner) { updateVrParams() }
-        viewModel.anaglyphDelegate.vrScale.observe(viewLifecycleOwner) { updateVrParams() }
-
-        viewModel.anaglyphDelegate.currentMatrices.observe(viewLifecycleOwner) { (l, r) -> applyAnaglyphMatrices(l, r) }
-
+        // Видео всегда выводится напрямую в SurfaceView, без промежуточного GL.
         // Панель настроек (SettingsViewModel)
         settingsViewModel.isSettingsPanelVisible.observe(viewLifecycleOwner) { isVisible ->
             ui.topSettingsPanel.isVisible = isVisible
@@ -1297,25 +1196,8 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
         val updateTextObserver = { _: Any -> updateSettingsText() }
         settingsViewModel.currentSettingType.observe(viewLifecycleOwner, updateTextObserver)
 
-        // Наблюдаем за всеми параметрами, которые могут изменить текст в OSD
-        viewModel.inputType.observe(viewLifecycleOwner, updateTextObserver)
-        viewModel.outputMode.observe(viewLifecycleOwner, updateTextObserver)
-        viewModel.anaglyphType.observe(viewLifecycleOwner, updateTextObserver)
-        viewModel.swapEyes.observe(viewLifecycleOwner, updateTextObserver)
-        viewModel.depth.observe(viewLifecycleOwner, updateTextObserver)
-        viewModel.screenSeparation.observe(viewLifecycleOwner, updateTextObserver)
-
-        viewModel.anaglyphDelegate.customHueOffsetL.observe(viewLifecycleOwner, updateTextObserver)
-        viewModel.anaglyphDelegate.customHueOffsetR.observe(viewLifecycleOwner, updateTextObserver)
-        viewModel.anaglyphDelegate.customLeakL.observe(viewLifecycleOwner, updateTextObserver)
-        viewModel.anaglyphDelegate.customLeakR.observe(viewLifecycleOwner, updateTextObserver)
-        viewModel.anaglyphDelegate.customSpaceLms.observe(viewLifecycleOwner, updateTextObserver)
-        viewModel.anaglyphDelegate.isMatrixValid.observe(viewLifecycleOwner, updateTextObserver)
-
         viewModel.cues.observe(viewLifecycleOwner) { cues ->
             ui.subtitleView.setCues(cues)
-            ui.subtitleViewLeft.setCues(cues)
-            ui.subtitleViewRight.setCues(cues)
         }
 
         viewModel.toastMessage.observe(viewLifecycleOwner) { msg ->
@@ -1459,21 +1341,6 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
         btnResume.requestFocus()
     }
 
-    // Переставленные линзы очков (например, голубая слева): изображение левого глаза - в цвет линзы B
-    private fun applyAnaglyphMatrices(left: FloatArray, right: FloatArray) {
-        val swapped = SettingsRepository.getInstance(requireContext().applicationContext).isAnaglyphLensSwapped()
-        if (swapped) stereoRenderer?.setAnaglyphMatrices(right, left) else stereoRenderer?.setAnaglyphMatrices(left, right)
-    }
-
-    private fun updateVrParams() {
-        stereoRenderer?.setDistortion(
-            viewModel.anaglyphDelegate.vrK1.value ?: 0.34f,
-            viewModel.anaglyphDelegate.vrK2.value ?: 0.10f,
-            viewModel.anaglyphDelegate.vrScale.value ?: 1.2f
-        )
-        updateSettingsText()
-    }
-
     private fun updateSettingsText() {
         if (settingsViewModel.isSettingsPanelVisible.value != true) return
         val type = settingsViewModel.currentSettingType.value ?: return
@@ -1547,18 +1414,6 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
         ui.badgeResolution.text = if (viewModel.tunnelingActive.value == true) "$info ↳" else info
     }
 
-    private fun updateStereoBadge() {
-        val size = viewModel.videoSize
-        ui.updateStereoBadge(
-            StereoFormatLogic.badgeLabel(
-                viewModel.inputType.value ?: StereoInputType.NONE,
-                size?.width?.toFloat() ?: 0f,
-                size?.height?.toFloat() ?: 0f,
-                viewModel.outputMode.value,
-                viewModel.swapEyes.value ?: false
-            )
-        )
-    }
 
     private fun updateAudioBadge() {
         val track = viewModel.currentAudioTrack.value
@@ -1712,15 +1567,6 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
         })
     }
 
-    override fun onSurfaceReady(surface: Surface) {
-        this.glSurface = surface
-        viewModel.player?.let { player ->
-            if (viewModel.inputType.value != StereoInputType.NONE) {
-                activity?.runOnUiThread { player.setVideoSurface(surface) }
-            }
-        }
-    }
-
     override fun onResume() {
         super.onResume()
         // Обновляем настройку свайпа при возврате на экран
@@ -1734,8 +1580,6 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
         // Обновляем видимость часов и стиль субтитров (на случай, если изменили в настройках)
         ui.updateClockTransparency(settingsRepo.getClockTransparency())
         ui.applySubtitleStyle(settingsRepo.getSubtitleStyle())
-        // Калибровка VR и анаглифа могла измениться в визарде
-        viewModel.reloadCalibrationIfChanged()
         applyBufferDisplayMode(settingsRepo.getBufferDisplayMode())
 
         // Проверяем, нужно ли перезапустить плеер из-за смены настроек
@@ -1753,9 +1597,6 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
         }
         if (viewModel.resumePlayWhenReady) {
             viewModel.player?.play()
-        }
-        if (viewModel.inputType.value != StereoInputType.NONE) {
-            ui.glSurfaceView.onResume()
         }
     }
 
@@ -1777,7 +1618,6 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
             }
         }
         viewModel.saveCurrentSettings()
-        ui.glSurfaceView.onPause()
         super.onStop()
     }
 
@@ -1806,11 +1646,6 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
         timerController.cleanup()
         inputHandler.cleanup()
         doubleTapResetHandler.removeCallbacksAndMessages(null)
-
-        // Освобождаем GL ресурсы
-        stereoRenderer?.release()
-        stereoRenderer = null
-        glSurface = null
 
         // Восстанавливаем оригинальный режим ТВ при выходе
         activity?.let {

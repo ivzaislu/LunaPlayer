@@ -28,10 +28,7 @@ import top.rootu.dddplayer.data.SettingsRepository
 import top.rootu.dddplayer.logic.PlaybackErrorLogic
 import top.rootu.dddplayer.model.MediaItem
 import top.rootu.dddplayer.model.ResizeMode
-import top.rootu.dddplayer.model.StereoInputType
-import top.rootu.dddplayer.model.StereoOutputMode
 import top.rootu.dddplayer.model.SubtitleStyle
-import top.rootu.dddplayer.renderer.StereoGLSurfaceView
 import top.rootu.dddplayer.ui.PosterCard
 import top.rootu.dddplayer.ui.SubtitleStyleOptions
 import top.rootu.dddplayer.ui.adapter.OptionsAdapter
@@ -49,23 +46,16 @@ class PlayerUiController(private val rootView: View) {
     // Surfaces & Containers
     val aspectRatioFrame: AspectRatioFrameLayout = rootView.findViewById(R.id.aspect_ratio_frame)
     val standardSurfaceView: SurfaceView = rootView.findViewById(R.id.surface_view_standard)
-    val glSurfaceView: StereoGLSurfaceView = rootView.findViewById(R.id.gl_surface_view)
 
     // Views
     val dimOverlay: View = rootView.findViewById(R.id.dim_overlay)
     val touchZoneTop: View = rootView.findViewById(R.id.touch_zone_top)
     val subtitleView: SubtitleView = rootView.findViewById(R.id.subtitle_view)
-    val subtitleSplitContainer: View = rootView.findViewById(R.id.subtitle_split_container)
-    val subtitleViewLeft: SubtitleView = rootView.findViewById(R.id.subtitle_view_left)
-    val subtitleViewRight: SubtitleView = rootView.findViewById(R.id.subtitle_view_right)
     val standaloneClock: OutlineTextView = rootView.findViewById(R.id.standalone_clock)
 
     // Buffering
-    val bufferingSplitContainer: View = rootView.findViewById(R.id.buffering_split_container)
     val bufferingContainer: View = rootView.findViewById(R.id.buffering_container)
     val bufferingPercentage: TextView = rootView.findViewById(R.id.buffering_percentage)
-    val loaderLeft: ProgressBar = rootView.findViewById(R.id.loader_left)
-    val loaderRight: ProgressBar = rootView.findViewById(R.id.loader_right)
 
     // Panels
     val controlsView: View = rootView.findViewById(R.id.playback_controls)
@@ -79,7 +69,7 @@ class PlayerUiController(private val rootView: View) {
     val posterNumberBadge: TextView = topInfoPanel.findViewById(R.id.poster_number_badge)
     val textClock: TextView = topInfoPanel.findViewById(R.id.text_clock)
     val textEndsAt: TextView = topInfoPanel.findViewById(R.id.text_ends_at)
-    val badgeStereo: TextView = topInfoPanel.findViewById(R.id.badge_stereo)
+    val badgeStereo: TextView = topInfoPanel.findViewById<TextView>(R.id.badge_stereo).apply { isVisible = false }
     val badgeResolution: TextView = topInfoPanel.findViewById(R.id.badge_resolution)
     val badgeAudio: TextView = topInfoPanel.findViewById(R.id.badge_audio)
     val badgeSubtitle: TextView = topInfoPanel.findViewById(R.id.badge_subtitle)
@@ -436,7 +426,6 @@ class PlayerUiController(private val rootView: View) {
         errorScreen.isVisible = true
         errorScreen.setBackgroundColor("#CC000000".toColorInt())
         bufferingContainer.isVisible = false
-        bufferingSplitContainer.isVisible = false
     }
 
     fun showVideoErrorState(error: PlaybackException) {
@@ -446,7 +435,6 @@ class PlayerUiController(private val rootView: View) {
         errorScreen.isVisible = true
         errorScreen.setBackgroundColor("#80000000".toColorInt())
         bufferingContainer.isVisible = false
-        bufferingSplitContainer.isVisible = false
     }
 
     fun hideError() {
@@ -603,16 +591,6 @@ class PlayerUiController(private val rootView: View) {
             // Если длительность неизвестна (стрим?)
             timeDurationTextView.text = "--:--"
             textEndsAt.isVisible = false
-        }
-    }
-
-    fun setSurfaceMode(isStereo: Boolean) {
-        if (isStereo) {
-            aspectRatioFrame.visibility = View.GONE
-            glSurfaceView.visibility = View.VISIBLE
-        } else {
-            aspectRatioFrame.visibility = View.VISIBLE
-            glSurfaceView.visibility = View.GONE
         }
     }
 
@@ -807,19 +785,10 @@ class PlayerUiController(private val rootView: View) {
         }
     }
 
-    fun updateBufferingState(isBuffering: Boolean, mode: StereoOutputMode?, percent: Int) {
+    fun updateBufferingState(isBuffering: Boolean, percent: Int) {
+        bufferingContainer.isVisible = isBuffering
         if (isBuffering) {
-            if (mode == StereoOutputMode.CARDBOARD_VR && glSurfaceView.isVisible) {
-                bufferingContainer.isVisible = false
-                bufferingSplitContainer.isVisible = true
-            } else {
-                bufferingContainer.isVisible = true
-                bufferingSplitContainer.isVisible = false
-                bufferingPercentage.text = rootView.context.getString(R.string.percentage_int_format, percent)
-            }
-        } else {
-            bufferingContainer.isVisible = false
-            bufferingSplitContainer.isVisible = false
+            bufferingPercentage.text = rootView.context.getString(R.string.percentage_int_format, percent)
         }
     }
 
@@ -835,38 +804,9 @@ class PlayerUiController(private val rootView: View) {
         }
     }
 
-    /** Стиль субтитров из настроек - для обычного слоя и двойного (Cardboard VR). */
+    /** Стиль субтитров из настроек. */
     fun applySubtitleStyle(style: SubtitleStyle) {
-        listOf(subtitleView, subtitleViewLeft, subtitleViewRight).forEach { SubtitleStyleOptions.apply(it, style) }
-    }
-
-    fun updateStereoLayout(mode: StereoOutputMode?, separation: Float) {
-        if (!glSurfaceView.isVisible) {
-            subtitleView.isVisible = true
-            subtitleSplitContainer.isVisible = false
-            return
-        }
-
-        if (mode == StereoOutputMode.CARDBOARD_VR) {
-            subtitleView.isVisible = false
-            subtitleSplitContainer.isVisible = true
-        } else {
-            subtitleView.isVisible = true
-            subtitleSplitContainer.isVisible = false
-        }
-
-        val screenWidth = rootView.resources.displayMetrics.widthPixels
-        val shiftPx = separation * screenWidth
-        subtitleViewLeft.translationX = -shiftPx
-        subtitleViewRight.translationX = shiftPx
-        loaderLeft.translationX = -shiftPx
-        loaderRight.translationX = shiftPx
-    }
-
-    /** Бейдж стереоформата ("3D (HSBS) RL", "2D (OU) L"); null - видео не стерео, бейдж скрыт */
-    fun updateStereoBadge(label: String?) {
-        badgeStereo.text = label.orEmpty()
-        badgeStereo.isVisible = label != null
+        SubtitleStyleOptions.apply(subtitleView, style)
     }
 
     fun formatTime(millis: Long): String {

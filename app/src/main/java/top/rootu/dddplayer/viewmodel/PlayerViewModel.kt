@@ -33,7 +33,6 @@ import top.rootu.dddplayer.data.SettingsRepository
 import top.rootu.dddplayer.data.VideoSettings
 import top.rootu.dddplayer.logic.AnaglyphLogic
 import top.rootu.dddplayer.logic.SettingsMutator
-import top.rootu.dddplayer.logic.StereoFormatLogic
 import top.rootu.dddplayer.logic.StreamTypeLogic
 import top.rootu.dddplayer.logic.TrackLogic
 import top.rootu.dddplayer.model.AspectRatioMode
@@ -49,7 +48,6 @@ import top.rootu.dddplayer.model.SubtitleItem
 import top.rootu.dddplayer.player.PlayerManager
 import top.rootu.dddplayer.renderer.StereoRenderer
 import top.rootu.dddplayer.utils.MediaFormatHelper
-import top.rootu.dddplayer.utils.StereoTypeDetector
 import top.rootu.dddplayer.utils.afr.RuntimeFpsDetector
 import top.rootu.dddplayer.utils.getString
 import androidx.media3.common.MediaItem as Media3MediaItem
@@ -901,38 +899,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
         if (videoSize.width == 0 || videoSize.height == 0) return
 
-        if (isSettingsLoadedFromDb) {
-            calculateFrameSize(_inputType.value!!, videoSize)
-            return
-        }
-
-        // Логика автоопределения (выключена в режиме "Не обрабатывать")
-        if (_inputType.value == StereoInputType.NONE && repository.isStereoAutoDetectEnabled()) {
-            val detectedType = StereoTypeDetector.detect(
-                player?.videoFormat,
-                player?.currentMediaItem?.localConfiguration?.uri
-            )
-            if (detectedType != StereoInputType.NONE) {
-                setInputType(detectedType)
-                showAutoDetectToast(detectedType)
-            } else {
-                // Эвристика по соотношению сторон
-                val ar = videoSize.width.toFloat() / videoSize.height.toFloat()
-                val heuristic = when {
-                    ar > 3.0 -> StereoInputType.SIDE_BY_SIDE
-                    ar > 0.8 && ar < 1.2 && videoSize.height > videoSize.width * 1.1 -> StereoInputType.TOP_BOTTOM
-                    else -> StereoInputType.NONE
-                }
-                if (heuristic != StereoInputType.NONE) {
-                    setInputType(heuristic)
-                    showAutoDetectToast(heuristic)
-                } else {
-                    calculateFrameSize(StereoInputType.NONE, videoSize)
-                }
-            }
-        } else {
-            calculateFrameSize(_inputType.value!!, videoSize)
-        }
+        calculateFrameSize(StereoInputType.NONE, videoSize)
     }
 
     private fun updateTracksInfo(tracks: Tracks) {
@@ -1343,7 +1310,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     // Вызывается в главном потоке: значения выставляем синхронно,
     // чтобы updateAvailableSettings() ниже видел уже новые настройки.
     private fun applySettings(s: VideoSettings) {
-        _inputType.value = s.inputType
+        _inputType.value = StereoInputType.NONE
         _outputMode.value = s.outputMode
         _anaglyphType.value = s.anaglyphType
         _swapEyes.value = s.swapEyes
@@ -1351,7 +1318,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
         anaglyphDelegate.loadGlobalVrParams()
 
-        lastVideoSize?.let { calculateFrameSize(s.inputType, it) }
+        lastVideoSize?.let { calculateFrameSize(StereoInputType.NONE, it) }
         if (AnaglyphLogic.isCustomType(s.anaglyphType)) anaglyphDelegate.loadCustomSettings(s.anaglyphType)
         updateAvailableSettings()
         anaglyphDelegate.updateAnaglyphMatrix(s.anaglyphType)
@@ -1843,9 +1810,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun setInputType(inputType: StereoInputType) {
-        if (_inputType.value == inputType) return
-        _inputType.value = inputType
-        lastVideoSize?.let { calculateFrameSize(inputType, it) }
+        _inputType.value = StereoInputType.NONE
+        lastVideoSize?.let { calculateFrameSize(StereoInputType.NONE, it) }
         updateAvailableSettings()
     }
 
@@ -1877,29 +1843,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun updateAvailableSettings() {
         val list = mutableListOf<SettingType>()
-        list.add(SettingType.VIDEO_TYPE)
-        if (_inputType.value != StereoInputType.NONE) {
-            list.add(SettingType.OUTPUT_FORMAT)
-            if (_outputMode.value == StereoOutputMode.ANAGLYPH) {
-                list.add(SettingType.GLASSES_TYPE)
-                list.add(SettingType.FILTER_MODE)
-                if (AnaglyphLogic.isCustomType(_anaglyphType.value!!)) {
-                    list.add(SettingType.CUSTOM_HUE_L); list.add(SettingType.CUSTOM_LEAK_L)
-                    list.add(SettingType.CUSTOM_HUE_R); list.add(SettingType.CUSTOM_LEAK_R)
-                    list.add(SettingType.CUSTOM_SPACE)
-                }
-            }
-            // Влияет на все 3D режимы: в ES 3.0 текстурные координаты считаются в highp
-            // (mediump на части GPU дает ступенчатость на 4K), в анаглифе - еще и смешивание цветов
-            if (deviceSupportsEs3) {
-                list.add(SettingType.RENDER_API)
-            }
-            list.add(SettingType.SWAP_EYES)
-            list.add(SettingType.DEPTH_3D)
-            if (_outputMode.value == StereoOutputMode.CARDBOARD_VR) {
-                list.add(SettingType.SCREEN_SEPARATION); list.add(SettingType.VR_DISTORTION); list.add(SettingType.VR_ZOOM)
-            }
-        }
         if (audioOptions.size > 1) list.add(SettingType.AUDIO_TRACK)
         if (subtitleOptions.size > 1) list.add(SettingType.SUBTITLES)
 
@@ -1907,24 +1850,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private fun calculateFrameSize(inputType: StereoInputType, videoSize: VideoSize) {
-        val width = videoSize.width.toFloat()
-        val height = videoSize.height.toFloat()
-        var finalFrameWidth: Float
-        var finalFrameHeight: Float
-
-        when (inputType) {
-            StereoInputType.SIDE_BY_SIDE -> {
-                // Half SBS растягивает каждый глаз на весь кадр, у Full SBS глаз - половина кадра
-                finalFrameWidth = if (StereoFormatLogic.isHalfFrame(inputType, width, height)) width else width / 2
-                finalFrameHeight = height
-            }
-            StereoInputType.TOP_BOTTOM -> {
-                finalFrameWidth = width
-                finalFrameHeight = if (StereoFormatLogic.isHalfFrame(inputType, width, height)) height else height / 2
-            }
-            else -> { finalFrameWidth = width; finalFrameHeight = height }
-        }
-        _singleFrameSize.value = Pair(finalFrameWidth, finalFrameHeight)
+        _singleFrameSize.value = Pair(videoSize.width.toFloat(), videoSize.height.toFloat())
     }
 
     private fun savePreferredFilter(type: StereoRenderer.AnaglyphType) {
