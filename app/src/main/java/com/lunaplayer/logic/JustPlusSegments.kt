@@ -11,13 +11,26 @@ internal object JustPlusSegments {
     data class Timeline(val referenceDurationMs: Long?, val segments: List<Segment>) {
         fun scaled(durationMs: Long): List<Segment> {
             if (durationMs <= 0) return emptyList()
-            val factor = referenceDurationMs?.takeIf { it > 0 }?.let {
-                durationMs.toDouble() / it
-            } ?: 1.0
+            val reference = referenceDurationMs ?: durationMs
+            val extra = (durationMs - reference).coerceAtLeast(0L)
             return segments.mapNotNull { segment ->
-                val start = (segment.startMs * factor).roundToLong().coerceIn(0L, durationMs)
-                val end = (segment.endMs * factor).roundToLong().coerceIn(0L, durationMs)
-                if (end > start) segment.copy(startMs = start, endMs = end) else null
+                // Дополнительные вставки не растягивают заставки. Сохраняем их длину,
+                // начало файла не сдвигаем, конечные титры привязываем к концу.
+                val tail = segment.kind in setOf(Kind.SKIP, Kind.CREDITS) &&
+                    segment.endMs >= reference - 1500L &&
+                    segment.startMs >= reference * 0.75
+                val shift = when {
+                    extra <= 2000L -> 0L
+                    tail -> extra
+                    segment.startMs < 30_000L -> 0L
+                    else -> extra
+                }
+                val start = (segment.startMs.toDouble() + shift).coerceIn(0.0, durationMs.toDouble()).roundToLong()
+                val end = (segment.endMs.toDouble() + shift).coerceIn(0.0, durationMs.toDouble()).roundToLong()
+                // Ошибочная разметка не должна позволять пропустить треть фильма.
+                if (end > start && end - start <= durationMs / 3)
+                    segment.copy(startMs = start, endMs = end)
+                else null
             }.sortedBy { it.startMs }
         }
 
@@ -78,7 +91,7 @@ internal object JustPlusSegments {
                 "recap", "previously" -> Kind.RECAP
                 "credits", "ending", "outro", "ed" -> Kind.CREDITS
                 "preview" -> Kind.PREVIEW
-                "ad", "ads", "advertisement" -> Kind.AD
+                "ad", "ads", "advertisement", "commercial" -> Kind.AD
                 else -> Kind.SKIP
             }
             Segment(start, end, kind)

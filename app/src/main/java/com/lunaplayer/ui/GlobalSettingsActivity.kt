@@ -544,6 +544,17 @@ class GlobalSettingsActivity : AppCompatActivity() {
             }
         }
 
+        listOf(false to R.id.item_skip_intro_mode, true to R.id.item_skip_credits_mode).forEach { (credits, id) ->
+            findViewById<View>(id).setOnClickListener {
+                val options = listOf(R.string.skip_mode_off, R.string.skip_mode_manual, R.string.skip_mode_auto)
+                    .map { getString(it) }
+                val mode = if (credits) settingsViewModel.creditsSkipMode.value else settingsViewModel.introSkipMode.value
+                showSingleChoiceDialog(getString(if (credits) R.string.pref_skip_credits_mode else R.string.pref_skip_intro_mode),
+                    options, mode ?: SettingsRepository.SEGMENT_SKIP_MANUAL) {
+                    settingsViewModel.setSegmentSkipMode(credits, it)
+                }
+            }
+        }
         itemResumeAction.setOnClickListener {
             val options = listOf(getString(R.string.resume_mode_ask), getString(R.string.resume_mode_always), getString(R.string.resume_mode_never))
             showSingleChoiceDialog(getString(R.string.pref_resume_mode), options, settingsViewModel.resumeModeAction.value ?: 0) {
@@ -746,6 +757,17 @@ class GlobalSettingsActivity : AppCompatActivity() {
 
         // UI
         settingsViewModel.defaultPlaybackSpeed.observe(this) { textDefaultSpeedValue.text = PlaybackSpeed.label(it) }
+        fun skipModeLabel(mode: Int): String = getString(when (mode) {
+            SettingsRepository.SEGMENT_SKIP_OFF -> R.string.skip_mode_off
+            SettingsRepository.SEGMENT_SKIP_AUTO -> R.string.skip_mode_auto
+            else -> R.string.skip_mode_manual
+        })
+        settingsViewModel.introSkipMode.observe(this) {
+            findViewById<TextView>(R.id.text_skip_intro_mode).text = skipModeLabel(it)
+        }
+        settingsViewModel.creditsSkipMode.observe(this) {
+            findViewById<TextView>(R.id.text_skip_credits_mode).text = skipModeLabel(it)
+        }
         settingsViewModel.resumeModeAction.observe(this) { action ->
             textResumeActionValue.text = when (action) {
                 SettingsRepository.RESUME_NEVER -> getString(R.string.resume_mode_never)

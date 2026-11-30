@@ -500,13 +500,16 @@ class PlayerFragment : Fragment() {
     private fun showSkipSegmentButton() {
         val segment = viewModel.activeSkipSegment.value
         val button = ui.skipSegmentButton
-        val visible = segment != null && !inPictureInPicture
+        val undo = viewModel.canUndoSkip.value == true
+        val visible = (segment != null || undo) && !inPictureInPicture
         if (!visible && button.hasFocus()) {
             if (ui.controlsView.isVisible) ui.playPauseButton.requestFocus()
             else view?.requestFocus()
         }
         button.isVisible = visible
-        if (segment != null) {
+        if (undo) {
+            button.setText(R.string.skip_undo)
+        } else if (segment != null) {
             button.setText(when (segment.kind) {
                 com.lunaplayer.logic.JustPlusSegments.Kind.INTRO -> R.string.skip_intro
                 com.lunaplayer.logic.JustPlusSegments.Kind.RECAP -> R.string.skip_recap
@@ -520,7 +523,8 @@ class PlayerFragment : Fragment() {
 
     private fun setupControls() {
         ui.skipSegmentButton.setOnClickListener {
-            viewModel.skipCurrentSegment()
+            if (viewModel.canUndoSkip.value == true) viewModel.undoSegmentSkip()
+            else viewModel.skipCurrentSegment()
             timerController.resetControlsTimer()
         }
         // Долгое нажатие на подробности ошибки копирует их (чтобы приложить к issue)
@@ -1104,6 +1108,10 @@ class PlayerFragment : Fragment() {
         }
 
         viewModel.activeSkipSegment.observe(viewLifecycleOwner) { showSkipSegmentButton() }
+        viewModel.canUndoSkip.observe(viewLifecycleOwner) { showSkipSegmentButton() }
+        viewModel.segmentMarkers.observe(viewLifecycleOwner) { markers ->
+            ui.seekBar.setSegmentMarkers(markers, viewModel.player?.duration ?: 0L)
+        }
         viewModel.duration.observe(viewLifecycleOwner) { duration ->
             ui.seekBar.max = duration.toInt()
             // Обновляем метки при изменении длительности

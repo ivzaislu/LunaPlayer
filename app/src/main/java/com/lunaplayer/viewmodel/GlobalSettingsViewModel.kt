@@ -102,6 +102,16 @@ class GlobalSettingsViewModel(application: Application) : AndroidViewModel(appli
     private val _clockTransparency = MutableLiveData(repository.getClockTransparency())
     val clockTransparency: LiveData<Int> = _clockTransparency
 
+    private val _introSkipMode = MutableLiveData(repository.getSegmentSkipMode(false))
+    val introSkipMode: LiveData<Int> = _introSkipMode
+    private val _creditsSkipMode = MutableLiveData(repository.getSegmentSkipMode(true))
+    val creditsSkipMode: LiveData<Int> = _creditsSkipMode
+
+    fun setSegmentSkipMode(credits: Boolean, mode: Int) {
+        repository.setSegmentSkipMode(credits, mode)
+        (if (credits) _creditsSkipMode else _introSkipMode).value = repository.getSegmentSkipMode(credits)
+    }
+
     private val _resumeModeAction = MutableLiveData(repository.getResumeMode())
     val resumeModeAction: LiveData<Int> = _resumeModeAction
 

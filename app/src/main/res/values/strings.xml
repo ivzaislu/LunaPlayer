@@ -415,4 +415,11 @@
     <string name="skip_credits">Skip credits</string>
     <string name="skip_ad">Skip ad</string>
     <string name="skip_preview">Skip preview</string>
+    <string name="pref_skip_intro_mode">Intro and other segments</string>
+    <string name="pref_skip_credits_mode">End credits</string>
+    <string name="pref_skip_mode_desc">Choose how marked segments are skipped</string>
+    <string name="skip_mode_off">Off</string>
+    <string name="skip_mode_manual">Button</string>
+    <string name="skip_mode_auto">Automatic</string>
+    <string name="skip_undo">Undo skip</string>
 </resources>

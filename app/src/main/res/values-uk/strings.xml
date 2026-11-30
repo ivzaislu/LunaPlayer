@@ -393,4 +393,11 @@
     <string name="skip_credits">Пропустити титри</string>
     <string name="skip_ad">Пропустити рекламу</string>
     <string name="skip_preview">Пропустити анонс</string>
+    <string name="pref_skip_intro_mode">Заставки та інші сегменти</string>
+    <string name="pref_skip_credits_mode">Фінальні титри</string>
+    <string name="pref_skip_mode_desc">Виберіть спосіб пропуску позначених сегментів</string>
+    <string name="skip_mode_off">Вимк.</string>
+    <string name="skip_mode_manual">Кнопка</string>
+    <string name="skip_mode_auto">Автоматично</string>
+    <string name="skip_undo">Скасувати пропуск</string>
 </resources>

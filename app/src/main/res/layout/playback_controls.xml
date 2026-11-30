@@ -15,7 +15,7 @@
     android:animateLayoutChanges="true">
 
     <!-- 1. SeekBar (Timeline) -->
-    <SeekBar
+    <com.lunaplayer.ui.widget.SegmentSeekBar
         android:id="@+id/seek_bar"
         android:layout_width="0dp"
         android:layout_height="wrap_content"

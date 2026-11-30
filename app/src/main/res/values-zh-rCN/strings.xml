@@ -405,4 +405,11 @@
     <string name="skip_credits">跳过片尾</string>
     <string name="skip_ad">跳过广告</string>
     <string name="skip_preview">跳过预告</string>
+    <string name="pref_skip_intro_mode">片头和其他片段</string>
+    <string name="pref_skip_credits_mode">片尾字幕</string>
+    <string name="pref_skip_mode_desc">选择标记片段的跳过方式</string>
+    <string name="skip_mode_off">关闭</string>
+    <string name="skip_mode_manual">按钮</string>
+    <string name="skip_mode_auto">自动</string>
+    <string name="skip_undo">撤销跳过</string>
 </resources>

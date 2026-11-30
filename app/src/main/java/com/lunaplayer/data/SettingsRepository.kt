@@ -42,6 +42,9 @@ class SettingsRepository private constructor(context: Context) {
         const val RESUME_ASK = 0
         const val RESUME_ALWAYS = 1
         const val RESUME_NEVER = 2
+        const val SEGMENT_SKIP_OFF = 0
+        const val SEGMENT_SKIP_MANUAL = 1
+        const val SEGMENT_SKIP_AUTO = 2
 
         // Позиция, переданная внешним приложением (например, Лампой)
         const val EXTERNAL_POSITION_APPLY = 0
@@ -510,6 +513,15 @@ class SettingsRepository private constructor(context: Context) {
         if (index !in stats.indices) return
         stats.removeAt(index)
         saveAudioTrackStats(stats)
+    }
+
+    fun getSegmentSkipMode(credits: Boolean): Int =
+        prefs.getInt(if (credits) "segment_skip_credits" else "segment_skip_intro", SEGMENT_SKIP_MANUAL)
+            .coerceIn(SEGMENT_SKIP_OFF, SEGMENT_SKIP_AUTO)
+
+    fun setSegmentSkipMode(credits: Boolean, mode: Int) = prefs.edit {
+        putInt(if (credits) "segment_skip_credits" else "segment_skip_intro",
+            mode.coerceIn(SEGMENT_SKIP_OFF, SEGMENT_SKIP_AUTO))
     }
 
     fun getResumeMode(): Int = prefs.getInt("resume_mode", RESUME_ASK)

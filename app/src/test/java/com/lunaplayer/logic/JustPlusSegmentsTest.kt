@@ -8,13 +8,44 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class JustPlusSegmentsTest {
     @Test
-    fun `object segments rescale seconds to actual duration`() {
+    fun `opening segments keep their length when duration differs`() {
         val timeline = JustPlusSegments.parse("""{"duration_ms":100000,"skip":[{"start":10.5,"end":20}],"ad":[{"start":0,"end":4}]}""")
         assertEquals(100000L, timeline.referenceDurationMs)
-        assertEquals(JustPlusSegments.Segment(21000, 40000, JustPlusSegments.Kind.SKIP),
-            timeline.active(25000, 200000))
+        assertEquals(JustPlusSegments.Segment(10500, 20000, JustPlusSegments.Kind.SKIP),
+            timeline.active(15000, 200000))
         assertEquals(JustPlusSegments.Kind.AD, timeline.active(0, 200000)?.kind)
-        assertNull(timeline.active(40000, 200000))
+        assertNull(timeline.active(20000, 200000))
+    }
+
+    @Test
+    fun `extra duration moves terminal credits without stretching them`() {
+        val timeline = JustPlusSegments.parse("""{"duration_ms":100000,"skip":[{"start":90,"end":100}]}""")
+        assertEquals(JustPlusSegments.Segment(95000, 105000, JustPlusSegments.Kind.CREDITS),
+            timeline.active(96000, 105000))
+        assertNull(timeline.active(92000, 105000))
+    }
+
+    @Test
+    fun `implausible long segment is rejected and commercial recognized`() {
+        val timeline = JustPlusSegments.parse("""[{"start":5,"end":60},{"type":"commercial","start":65,"end":70}]""")
+        assertNull(timeline.active(10000, 100000))
+        assertEquals(JustPlusSegments.Kind.AD, timeline.active(66000, 100000)?.kind)
+    }
+
+    @Test
+    fun `auto skip does not repeat after undo within the same item`() {
+        val state = SegmentSkipState()
+        val segment = JustPlusSegments.Segment(10000, 20000, JustPlusSegments.Kind.INTRO)
+        state.enter("first")
+        assertTrue(state.canAutoSkip(segment))
+        state.markSkipped(segment)
+        state.enter("first")
+        assertFalse(state.canAutoSkip(segment))
+        state.enter("second")
+        assertTrue(state.canAutoSkip(segment))
+        state.markSkipped(segment)
+        state.reset()
+        assertTrue(state.canAutoSkip(segment))
     }
 
     @Test

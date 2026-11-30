@@ -34,6 +34,7 @@ import com.lunaplayer.data.SettingsRepository
 import com.lunaplayer.data.VideoSettings
 import com.lunaplayer.logic.JustPlusVariantLogic
 import com.lunaplayer.logic.JustPlusSegments
+import com.lunaplayer.logic.SegmentSkipState
 import com.lunaplayer.logic.StreamTypeLogic
 import com.lunaplayer.logic.TrackLogic
 import com.lunaplayer.model.AspectRatioMode
@@ -296,6 +297,24 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private var segmentTimeline = JustPlusSegments.parse(null)
     private var segmentDurationMs = -1L
     private var scaledSegments = emptyList<JustPlusSegments.Segment>()
+    private val segmentSkipState = SegmentSkipState()
+    private val _segmentMarkers = MutableLiveData<List<JustPlusSegments.Segment>>(emptyList())
+    internal val segmentMarkers: LiveData<List<JustPlusSegments.Segment>> = _segmentMarkers
+    private data class SkipUndo(val itemId: String, val positionMs: Long)
+    private var skipUndo: SkipUndo? = null
+    private val _canUndoSkip = MutableLiveData(false)
+    val canUndoSkip: LiveData<Boolean> = _canUndoSkip
+    private val expireSkipUndo = Runnable { clearSkipUndo() }
+
+    private fun clearSkipUndo() {
+        handler.removeCallbacks(expireSkipUndo)
+        skipUndo = null
+        if (_canUndoSkip.value == true) _canUndoSkip.value = false
+    }
+
+    private fun updateSegmentMarkers(value: List<JustPlusSegments.Segment>) {
+        if (_segmentMarkers.value != value) _segmentMarkers.value = value
+    }
     private val _activeSkipSegment = MutableLiveData<JustPlusSegments.Segment?>(null)
     internal val activeSkipSegment: LiveData<JustPlusSegments.Segment?> = _activeSkipSegment
 
@@ -303,12 +322,15 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         if (_activeSkipSegment.value != segment) _activeSkipSegment.value = segment
     }
 
-    private fun updateSkipSegment() {
+    private fun updateSkipSegment(allowAuto: Boolean = false) {
         val p = player
+        val id = p?.currentMediaItem?.mediaId
+        segmentSkipState.enter(id)
+        if (skipUndo?.itemId != id) clearSkipUndo()
         if (p == null || justPlusPlaylist == null || p.isCurrentMediaItemLive ||
-            !p.isCurrentMediaItemSeekable || p.playbackState != Player.STATE_READY || p.duration <= 0 ||
-            isUserInteracting || _showResumeDialogEvent.value != null) {
+            !p.isCurrentMediaItemSeekable || p.duration <= 0) {
             setActiveSkipSegment(null)
+            updateSegmentMarkers(emptyList())
             return
         }
         val json = getPlayingItem()?.justPlus?.segments
@@ -321,15 +343,60 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             segmentDurationMs = p.duration
             scaledSegments = segmentTimeline.scaled(p.duration)
         }
-        setActiveSkipSegment(JustPlusSegments.active(scaledSegments, p.currentPosition, p.duration))
+        updateSegmentMarkers(scaledSegments)
+        if (p.playbackState != Player.STATE_READY || isUserInteracting ||
+            _showResumeDialogEvent.value != null || skipUndo != null) {
+            setActiveSkipSegment(null)
+            return
+        }
+        val segment = JustPlusSegments.active(scaledSegments, p.currentPosition, p.duration)
+        if (segment == null) {
+            setActiveSkipSegment(null)
+            return
+        }
+        val mode = repository.getSegmentSkipMode(segment.kind == JustPlusSegments.Kind.CREDITS)
+        if (mode == SettingsRepository.SEGMENT_SKIP_OFF) {
+            setActiveSkipSegment(null)
+            return
+        }
+        // Сильное расхождение длительностей означает другую версию файла.
+        // В таком случае даже автоматический режим предлагает кнопку, но не перематывает сам.
+        val reference = segmentTimeline.referenceDurationMs
+        val reliable = reference == null ||
+            kotlin.math.abs(p.duration.toDouble() - reference) <= reference * 0.1
+        if (allowAuto && mode == SettingsRepository.SEGMENT_SKIP_AUTO && reliable &&
+            p.isPlaying && segmentSkipState.canAutoSkip(segment)) {
+            performSegmentSkip(segment)
+        } else {
+            setActiveSkipSegment(segment)
+        }
+    }
+
+    private fun performSegmentSkip(segment: JustPlusSegments.Segment) {
+        val p = player ?: return
+        val id = p.currentMediaItem?.mediaId ?: return
+        if (p.currentPosition !in segment.startMs until segment.endMs) return
+        segmentSkipState.markSkipped(segment)
+        captureJustPlusProgress()
+        // Отмена доступна в пределах текущей серии; после перехода не возвращаем старый эпизод.
+        skipUndo = SkipUndo(id, p.currentPosition)
+        _canUndoSkip.value = true
+        handler.removeCallbacks(expireSkipUndo)
+        handler.postDelayed(expireSkipUndo, 8000L)
+        setActiveSkipSegment(null)
+        seekTo(segment.endMs)
     }
 
     fun skipCurrentSegment() {
-        // Повторная проверка не позволяет старой кнопке перемотать уже другую серию.
         updateSkipSegment()
-        val segment = _activeSkipSegment.value ?: return
-        seekTo(segment.endMs)
-        setActiveSkipSegment(null)
+        _activeSkipSegment.value?.let(::performSegmentSkip)
+    }
+
+    fun undoSegmentSkip() {
+        val undo = skipUndo ?: return
+        val p = player ?: return
+        clearSkipUndo()
+        if (p.currentMediaItem?.mediaId == undo.itemId) seekTo(undo.positionMs)
     }
 
     private fun sessionStartPosition(item: MediaItem?, mode: Int): Long {
@@ -412,7 +479,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                     }
                 }
             }
-            updateSkipSegment()
+            updateSkipSegment(allowAuto = true)
             handler.postDelayed(this, 200)
         }
     }
@@ -1201,6 +1268,9 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         val indexedItems = items.mapIndexed { index, item -> item.copy(absoluteIndex = index) }
         hlsFallbackTried.clear()
         _playbackEnded.value = false
+        segmentSkipState.reset()
+        clearSkipUndo()
+        updateSegmentMarkers(emptyList())
         setActiveSkipSegment(null)
         _showResumeDialogEvent.value = null
         _currentPlaylist.value = indexedItems
@@ -1922,6 +1992,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         finishPreviousJustPlus()
         super.onCleared()
         handler.removeCallbacks(progressUpdater)
+        clearSkipUndo()
         playerManager.releasePlayer(isFinalRelease = true, saveState = false)
     }
 }

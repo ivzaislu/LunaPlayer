@@ -34,6 +34,7 @@ import com.lunaplayer.ui.adapter.OptionsAdapter
 import com.lunaplayer.ui.adapter.PlaylistAdapter
 import com.lunaplayer.ui.widget.CenterLayoutManager
 import com.lunaplayer.ui.widget.OutlineTextView
+import com.lunaplayer.ui.widget.SegmentSeekBar
 import com.lunaplayer.viewmodel.SettingType
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -80,7 +81,7 @@ class PlayerUiController(private val rootView: View) {
     val ffwdButton: ImageButton = controlsView.findViewById(R.id.button_ffwd)
     val prevButton: ImageButton = controlsView.findViewById(R.id.button_prev)
     val nextButton: ImageButton = controlsView.findViewById(R.id.button_next)
-    val seekBar: SeekBar = controlsView.findViewById(R.id.seek_bar)
+    val seekBar: SegmentSeekBar = controlsView.findViewById(R.id.seek_bar)
     val bufferingValueTextView: TextView = controlsView.findViewById(R.id.buffering_value)
     val timeCurrentTextView: TextView = controlsView.findViewById(R.id.time_current)
     val timeDurationTextView: TextView = controlsView.findViewById(R.id.time_duration)
