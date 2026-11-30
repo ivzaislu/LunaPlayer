@@ -16,7 +16,7 @@ val doviAbis: List<String> = (findProperty("doviAbis") as String? ?: "arm64-v8a,
     .split(',').map { it.trim() }.filter { it.isNotEmpty() }
 
 android {
-    namespace = "top.rootu.dddplayer.dovi"
+    namespace = "com.lunaplayer.dovi"
     compileSdk = 36
     ndkVersion = "27.0.12077973"
 

@@ -283,3 +283,6 @@ meson --version
 2.  В `build.gradle.kts` убедитесь, что подключены AAR и исключены конфликтующие модули (если они есть).
 
 Помните что версия из которой сделали AAR и модулей `media3` должны совпадать!
+## Luna Player JNI compatibility
+
+The prebuilt libdovi AAR exports JNI symbols for `top.rootu.dddplayer.player.DoviBridge`. That internal bridge remains in its original package, while the app uses `com.lunaplayer.player.DoviBridge`. Rebuilding with `-Pdovi=true` retains the same JNI ABI.

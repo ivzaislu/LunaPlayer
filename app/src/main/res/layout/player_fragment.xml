@@ -35,7 +35,7 @@
         android:visibility="visible"/>
 
     <!-- Одиночные часы в правом верхнем углу (с черным контуром) -->
-    <top.rootu.dddplayer.ui.widget.OutlineTextView
+    <com.lunaplayer.ui.widget.OutlineTextView
         android:id="@+id/standalone_clock"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

@@ -3,9 +3,7 @@ package top.rootu.dddplayer.player
 import android.util.Log
 
 // Перенесено из edde746/plezy (GPL-3.0): JNI-мост к конвертации RPU Profile 7 -> 8.1 в libdovi
-enum class DvConversionMode { DISABLED, DV81, HEVC_STRIP }
-
-object DoviBridge {
+internal object DoviBridge {
     private const val TAG = "DoviBridge"
     const val CONVERT_FAILED = -1
     const val DESTINATION_TOO_SMALL = -2

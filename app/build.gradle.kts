@@ -45,7 +45,7 @@ plugins {
 }
 
 android {
-    namespace = "top.rootu.dddplayer"
+    namespace = "com.lunaplayer"
     compileSdk = 36
 
     defaultConfig {

@@ -6,7 +6,7 @@ Luna Player — форк DDD Video Player для Android / Android TV. Прио�
 
 - Название: Luna Player.
 - applicationId: `com.justplus.player.luna` — LAMPA APK выбирает протокол Just+ по префиксу `com.justplus.player`.
-- Целевой namespace: `com.lunaplayer`. На первом этапе сохранён исходный namespace `top.rootu.dddplayer`, чтобы отдельно провести миграцию исходников, XML и тестов.
+- Namespace: `com.lunaplayer`. Исходники и тесты перенесены в новый пакет. Исключение — внутренний JNI-мост `top.rootu.dddplayer.player.DoviBridge` для совместимости с готовым libdovi AAR; основной код использует фасад в новом namespace. Старые строковые идентификаторы Intent сохранены для обратной совместимости.
 - Рабочая ветка: `dev/chatgpt`.
 - Канал обновлений исходного проекта отключён до появления собственных релизов Luna.
 

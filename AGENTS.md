@@ -7,7 +7,7 @@
 
 Luna Player (`com.justplus.player.luna`) — видеоплеер для Android TV и телефонов (minSdk 23, targetSdk 34,
 compileSdk 36), форк DDD Video Player. Приоритет — 2D/HDR и совместимость с LAMPA через Just+ Playlist API.
-3D/VR удалены. Поддерживаются Intent, M3U/IPTV, PiP, AFR и микшер аудиодаунмикса. Namespace пока `top.rootu.dddplayer`.
+3D/VR удалены. Поддерживаются Intent, M3U/IPTV, PiP, AFR и микшер аудиодаунмикса. Namespace `com.lunaplayer`.
 
 Модуль один — `:app`. Kotlin, Android Views (без Compose UI), MVVM на LiveData и корутинах.
 Плеер построен на Media3/ExoPlayer 1.9.0, сеть идет через OkHttp 5. Настройки видео хранятся в Room,
@@ -44,7 +44,7 @@ compileSdk 36), форк DDD Video Player. Приоритет — 2D/HDR и со
 ## Карта кода
 
 ```
-app/src/main/java/top/rootu/dddplayer/
+app/src/main/java/com/lunaplayer/
 ├── App.kt                      Application: CrashHandler, локаль
 ├── data/                       SettingsRepository (SharedPreferences + Room), VideoSettings, AppDatabase
 ├── model/                      MediaItem, SubtitleItem, ResizeMode,
@@ -131,6 +131,7 @@ app/src/main/java/top/rootu/dddplayer/
 - **`isRecoveringFromError`:** при перезагрузке после IO-ошибки `onMediaItemTransition` приходит для того же видео.
   В этот момент нельзя сбрасывать счетчик повторов и настройки видео.
 - **Вывод видео.** Единственная поверхность воспроизведения — `SurfaceView`. Не добавляйте промежуточный GL-путь: это может нарушить HDR и туннелирование.
+- **JNI libdovi:** `top.rootu.dddplayer.player.DoviBridge` — исключение из нового namespace: имя класса входит в символы JNI предсобранного AAR. Не переименовывайте его без согласованной пересборки библиотеки. В коде используйте фасад `com.lunaplayer.player.DoviBridge`.
 - **Интент-ключи** читает только `IntentUtils`. Если меняете их, обновите README.md, README_RU.md и docs/INTENT_API.md.
 
 ## Git и PR
