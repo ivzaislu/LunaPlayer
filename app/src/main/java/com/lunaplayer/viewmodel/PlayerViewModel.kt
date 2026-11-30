@@ -57,6 +57,7 @@ import com.lunaplayer.model.SubtitleItem
 import com.lunaplayer.player.PlayerManager
 import com.lunaplayer.player.BufferStats
 import com.lunaplayer.player.PlaybackRetryBudget
+import com.lunaplayer.player.PlaybackRecovery
 import com.lunaplayer.player.NetworkBufferLoadControl
 import com.lunaplayer.utils.MediaFormatHelper
 import com.lunaplayer.utils.afr.RuntimeFpsDetector
@@ -120,10 +121,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     // Элементы (mediaId), которые уже пробовали открыть как HLS после ошибки контейнера
     private val hlsFallbackTried = mutableSetOf<String>()
 
-    // true, пока плейлист перезагружается для восстановления после ошибки.
-    // В этот момент onMediaItemTransition приходит с тем же видео, и сбрасывать
-    // счетчик повторов и настройки видео нельзя.
-    private var isRecoveringFromError = false
+    // Сохраняем UUID перезагружаемого видео, а не URL: ссылки разных серий могут совпадать.
+    private var recoveringMediaId: String? = null
 
     private val repository = SettingsRepository.getInstance(application)
 
@@ -820,6 +819,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             _isBuffering.value = (playbackState == Player.STATE_BUFFERING)
             updateLoadingArtwork()
             if (playbackState == Player.STATE_READY) {
+                if (_fatalError.value != null) _fatalError.value = null
+                recoveringMediaId = null
                 _duration.value = player?.duration
                 // После буферизации или старта обновляем инфо
                 player?.videoFormat?.let { updateVideoInfoBadge(it) }
@@ -845,21 +846,21 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             _loadingArtworkItemId.value = null
             captureJustPlusProgress()
             justPlusReport?.markError(error.localizedMessage ?: error.errorCodeName)
-            _fatalError.postValue(error)
-            _isPlaying.postValue(false)
+            recoveringMediaId = null
+            _fatalError.value = error
+            _isPlaying.value = false
         }
 
         override fun onMediaItemTransition(mediaItem: Media3MediaItem?, reason: Int) {
-            if (isRecoveringFromError) {
-                isRecoveringFromError = false
-                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED &&
-                    mediaItem?.localConfiguration?.uri?.toString() == currentUri
-                ) {
-                    // То же видео после перезагрузки плейлиста - ничего не сбрасываем
-                    return
-                }
+            val recoveryId = recoveringMediaId
+            recoveringMediaId = null
+            if (PlaybackRecovery.isSameItemReload(recoveryId, mediaItem?.mediaId,
+                    reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED)) {
+                // То же видео после перезагрузки плейлиста - ничего не сбрасываем.
+                return
             }
             retryBudget.enter(mediaItem?.mediaId)
+            if (_fatalError.value != null) _fatalError.value = null
             setActiveSkipSegment(null)
             handleMediaItemTransition(mediaItem)
             updateLoadingArtwork()
@@ -973,18 +974,11 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 return false
             }
             Log.w(TAG, "HLS stuck: retry ${retryBudget.attempts}/${PlaybackRetryBudget.MAX_ATTEMPTS}, live=${p.isCurrentMediaItemLive}")
-            val shouldPlay = p.playWhenReady
-            val currentIndex = p.currentMediaItemIndex
-            val currentPos = p.currentPosition
-
-            // Для Live прыгаем на край, для VOD восстанавливаем позицию
-            if (p.isCurrentMediaItemLive) {
-                p.seekTo(currentIndex, C.TIME_UNSET)
-            } else {
-                p.seekTo(currentIndex, currentPos)
-            }
+            val target = PlaybackRecovery.target(p.currentMediaItemIndex, p.currentPosition,
+                p.isCurrentMediaItemLive, p.playWhenReady)
+            p.seekTo(target.index, target.positionMs)
+            p.playWhenReady = target.shouldPlay
             p.prepare()
-            p.playWhenReady = shouldPlay
             return true
         }
 
@@ -996,9 +990,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             if (retryBudget.tryAcquire()) {
                 Log.w(TAG, "IO ${error.errorCodeName}: retry ${retryBudget.attempts}/${PlaybackRetryBudget.MAX_ATTEMPTS}, live=${p.isCurrentMediaItemLive}")
 
-                val currentIndex = p.currentMediaItemIndex
-                val currentPos = if (p.isCurrentMediaItemLive) C.TIME_UNSET else p.currentPosition
-                val shouldPlay = p.playWhenReady
+                val target = PlaybackRecovery.target(p.currentMediaItemIndex, p.currentPosition,
+                    p.isCurrentMediaItemLive, p.playWhenReady)
 
                 // Собираем новый список MediaItem
                 val newItems = mutableListOf<Media3MediaItem>()
@@ -1007,8 +1000,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 }
 
                 // Переподготавливаем плеер и возвращаем его на то же место
-                isRecoveringFromError = true
-                playerManager.reloadMediaItems(newItems, currentIndex, currentPos, shouldPlay)
+                recoveringMediaId = p.currentMediaItem?.mediaId
+                playerManager.reloadMediaItems(newItems, target.index, target.positionMs, target.shouldPlay)
                 return true
             }
             Log.w(TAG, "IO ${error.errorCodeName}: retry budget exhausted")
@@ -1053,8 +1046,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                     }
 
                     // Полностью перезагружаем плейлист в плеер
-                    isRecoveringFromError = true
-                    playerManager.reloadMediaItems(newItems, currentIndex, currentPos)
+                    recoveringMediaId = p.currentMediaItem?.mediaId
+                    playerManager.reloadMediaItems(newItems, currentIndex, currentPos, p.playWhenReady)
 
                     return true // Успешно перехватили и исправили
                 }
@@ -1522,7 +1515,15 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         player?.seekTo(pos)
         _currentPosition.value = pos
     }
-    fun togglePlayPause() = playerManager.togglePlayPause()
+    fun togglePlayPause() {
+        // Явная команда пользователя после фатальной ошибки начинает новый цикл попыток.
+        if (_fatalError.value != null && player?.playbackState == Player.STATE_IDLE) {
+            retryBudget.reset()
+            recoveringMediaId = null
+            _fatalError.value = null
+        }
+        playerManager.togglePlayPause()
+    }
     fun nextTrack() { if (player?.hasNextMediaItem() == true) player!!.seekToNextMediaItem() }
     fun prevTrack() { if (player?.hasPreviousMediaItem() == true) player!!.seekToPreviousMediaItem() }
 
@@ -1640,6 +1641,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         val indexedItems = items.mapIndexed { index, item -> item.copy(absoluteIndex = index) }
         hlsFallbackTried.clear()
         retryBudget.reset()
+        recoveringMediaId = null
+        _fatalError.value = null
         _playbackEnded.value = false
         preparedArtworkId = null
         _loadingArtworkItemId.value = null
@@ -2001,6 +2004,12 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
      */
     fun playPlaylistItem(index: Int) {
         player?.let { p ->
+            if (index !in 0 until p.mediaItemCount) return
+            if (_fatalError.value != null) {
+                retryBudget.reset()
+                recoveringMediaId = null
+                _fatalError.value = null
+            }
             val isVideoError = _videoDisabledError.value != null
             // Сбрасываем ошибку в UI немедленно
             _videoDisabledError.value = null
@@ -2200,8 +2209,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         pendingAudioId = _currentAudioTrack.value?.format?.id
         pendingSubtitleLabel = name
         // То же видео перезагружается: настройки и счетчики не сбрасываем
-        isRecoveringFromError = true
-        playerManager.reloadPlaylistItems(newPlaylist, p.currentMediaItemIndex, p.currentPosition)
+        recoveringMediaId = p.currentMediaItem?.mediaId
+        playerManager.reloadPlaylistItems(newPlaylist, p.currentMediaItemIndex, p.currentPosition, p.playWhenReady)
     }
 
     private fun getResizeModeLabel(context: Context): String {

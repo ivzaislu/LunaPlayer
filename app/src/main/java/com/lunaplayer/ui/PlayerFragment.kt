@@ -1063,6 +1063,10 @@ class PlayerFragment : Fragment() {
             if (error != null) {
                 ui.showFatalError(error)
                 showSkipSegmentButton()
+            } else if (viewModel.videoDisabledError.value == null) {
+                ui.hideError()
+                refreshLoadingArtwork()
+                showSkipSegmentButton()
             }
         }
 

@@ -152,4 +152,35 @@ class JustPlusReportSessionTest {
         assertEquals(500, history(r).size)
         assertArrayEquals(intArrayOf(500, -1, 2), r.getIntArrayExtra("positions_sec"))
     }
+
+    @Test
+    fun `network interruption and retry retain one visit and original duration`() {
+        val s = session()
+        s.record("first", null, 42000, 100000, true, 10)
+        s.record("first", null, 42000, -1, false, 11)
+        val interrupted = s.report(context, "interval")
+        assertArrayEquals(longArrayOf(42000, -1, -1), interrupted.getLongArrayExtra("positions_ms"))
+        assertEquals(100000L, interrupted.getLongExtra("duration_ms", -1))
+        s.record("first", null, 42000, 100000, true, 20)
+        s.record("first", null, 45000, 100000, true, 23)
+        val recovered = s.report(context, "user")
+        assertEquals(1, history(recovered).size)
+        assertEquals(10L, history(recovered).single().getLong("started_at"))
+        assertArrayEquals(longArrayOf(45000, -1, -1), recovered.getLongArrayExtra("positions_ms"))
+    }
+
+    @Test
+    fun `cancelled callback does not crash or discard local report`() {
+        val callback = android.app.PendingIntent.getBroadcast(context, 902,
+            Intent("com.lunaplayer.TEST_CANCELLED").setPackage(context.packageName),
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_MUTABLE)
+        callback.cancel()
+        val s = JustPlusReportSession(JustPlusPlaylist(items, 0, false, callback, 120000))
+        s.record("first", null, 42000, 100000, true, 10)
+        val r = s.report(context, "interval")
+        assertEquals(42000L, r.getLongExtra("position_ms", -1))
+        assertEquals(1, history(r).size)
+        s.record("first", null, 47000, 100000, true, 15)
+        assertEquals(47000L, s.report(context, "user", finish = true).getLongExtra("position_ms", -1))
+    }
 }
