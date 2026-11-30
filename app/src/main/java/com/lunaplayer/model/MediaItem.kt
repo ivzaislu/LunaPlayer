@@ -14,12 +14,15 @@ data class MediaItem(
     val subtitles: List<SubtitleItem> = emptyList(),
     val startPositionMs: Long = 0,
     // Уникальный ID для DiffUtil, генерируется автоматически при создании объекта
-    val uuid: String = UUID.randomUUID().toString()
+    val uuid: String = UUID.randomUUID().toString(),
+    val justPlus: JustPlusItem? = null
 )
 
 data class SubtitleItem(
     val uri: Uri,
     val name: String? = null,
     val filename: String? = null,
-    val mimeType: String? = null
+    val mimeType: String? = null,
+    val language: String? = null,
+    val selected: Boolean? = null
 )

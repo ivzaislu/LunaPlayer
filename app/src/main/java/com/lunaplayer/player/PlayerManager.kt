@@ -843,9 +843,9 @@ class PlayerManager(
         val subConfigs = item.subtitles.map { sub ->
             Media3MediaItem.SubtitleConfiguration.Builder(sub.uri)
                 .setMimeType(sub.mimeType)
-                .setLanguage("ext")
+                .setLanguage(sub.language ?: "ext")
                 .setLabel(sub.name ?: sub.filename)
-                .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
+                .setSelectionFlags(if (sub.selected != false) C.SELECTION_FLAG_DEFAULT else 0)
                 .build()
         }
 

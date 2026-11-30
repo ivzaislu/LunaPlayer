@@ -1,5 +1,6 @@
 package com.lunaplayer.utils
 
+import android.app.PendingIntent
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
@@ -10,6 +11,10 @@ import android.os.Parcelable
 import android.provider.OpenableColumns
 import androidx.core.net.toUri
 import com.lunaplayer.model.HistorySource
+import com.lunaplayer.model.JustPlusItem
+import com.lunaplayer.model.JustPlusPlaylist
+import com.lunaplayer.model.JustPlusQuality
+import com.lunaplayer.model.JustPlusVoice
 import com.lunaplayer.model.MediaItem
 import com.lunaplayer.model.SubtitleItem
 
@@ -36,6 +41,7 @@ object IntentUtils {
      * Требует Context для разрешения имен файлов из content:// URI.
      */
     fun parseIntent(context: Context, intent: Intent): Pair<List<MediaItem>, Int> {
+        parseJustPlusPlaylist(intent)?.let { return it.items to it.startIndex }
         val dataUri = intent.data
         val extras = intent.extras ?: Bundle.EMPTY
 
@@ -54,6 +60,152 @@ object IntentUtils {
 
         // 3. Пусто
         return Pair(emptyList(), 0)
+    }
+
+    /**
+     * Вложенный Playlist API Just+. Формат не смешивается со старым video_list.
+     * Позиции принадлежат вызывающему приложению, индекс не зависит от intent.data.
+     */
+    @Suppress("DEPRECATION")
+    fun parseJustPlusPlaylist(intent: Intent): JustPlusPlaylist? {
+        val extras = intent.extras ?: return null
+        if (!extras.containsKey("playlist")) return null
+        val root = extras.get("playlist") as? Bundle
+            ?: throw IllegalArgumentException("playlist must be a Bundle")
+        val rawItems = bundleEntries(root, "items")
+        require(rawItems.isNotEmpty()) { "playlist.items must not be empty" }
+        val index = root.getInt("start_index", 0)
+        require(index in rawItems.indices) { "playlist.start_index out of range" }
+        val rootHeaders = justPlusHeaders(root)
+        val items = rawItems.mapIndexed { i, raw ->
+            val item = raw as? Bundle ?: throw IllegalArgumentException("playlist.items[$i] must be a Bundle")
+            val title = item.nonBlank("title") ?: root.nonBlank("title")
+            val episodeTitle = item.nonBlank("episode_title")
+            val uri = item.nonBlank("uri")?.toUri()
+            val qualities = parseQualities(item)
+            val itemSubtitles = parseJustPlusSubtitles(item)
+            val rawVoices = bundleEntries(item, "voices")
+            require(rawVoices.isEmpty() || (uri == null && qualities.isEmpty())) {
+                "playlist.items[$i] cannot combine voices with uri/qualities"
+            }
+            val voices = rawVoices.mapNotNull { rawVoice ->
+                val voice = rawVoice as? Bundle ?: return@mapNotNull null
+                val label = voice.nonBlank("label") ?: return@mapNotNull null
+                val variants = parseQualities(voice)
+                val stream = initialUri(voice.nonBlank("uri")?.toUri(), variants) ?: return@mapNotNull null
+                JustPlusVoice(label, stream, variants,
+                    if (voice.containsKey("subtitles")) parseJustPlusSubtitles(voice) else itemSubtitles,
+                    voice.getBoolean("selected", false))
+            }
+            val selectedVoice = voices.firstOrNull { it.selected } ?: voices.firstOrNull()
+            val stream = selectedVoice?.uri ?: initialUri(uri, qualities)
+                ?: throw IllegalArgumentException("playlist.items[$i] has no playable uri")
+            val position = timeMs(item, "position")?.coerceAtLeast(0L)
+            val headers = linkedMapOf<String, String>().apply {
+                putAll(rootHeaders)
+                for ((name, value) in justPlusHeaders(item)) {
+                    keys.firstOrNull { it.equals(name, ignoreCase = true) }?.let { remove(it) }
+                    put(name, value)
+                }
+            }
+            MediaItem(
+                uri = stream,
+                title = episodeTitle ?: title ?: stream.lastPathSegment,
+                filename = stream.lastPathSegment,
+                posterUri = item.nonBlank("thumbnail")?.toUri(),
+                absoluteIndex = i,
+                headers = headers,
+                subtitles = selectedVoice?.subtitles ?: itemSubtitles,
+                startPositionMs = position ?: 0L,
+                justPlus = JustPlusItem(
+                    sourceUri = uri ?: stream, seriesTitle = title, episodeTitle = episodeTitle,
+                    logo = (item.nonBlank("logo") ?: root.nonBlank("logo"))?.toUri(),
+                    background = (item.nonBlank("background") ?: root.nonBlank("background"))?.toUri(),
+                    imdbId = item.nonBlank("imdb_id"), tmdbId = item.nonBlank("tmdb_id"),
+                    season = (item.get("season") as? Int), episode = (item.get("episode") as? Int),
+                    positionMs = position, segments = item.nonBlank("segments"),
+                    qualities = selectedVoice?.qualities ?: qualities, voices = voices, voiceLabel = selectedVoice?.label
+                )
+            )
+        }
+        val interval = timeMs(root, "report_interval") ?: 0L
+        return JustPlusPlaylist(items, index, root.get("ask_resume") as? Boolean,
+            root.get("result_callback") as? PendingIntent,
+            if (interval > 0) interval.coerceAtLeast(30_000L) else 0L)
+    }
+
+    private fun Bundle.nonBlank(key: String): String? = getString(key)?.takeIf { it.isNotBlank() }
+
+    @Suppress("DEPRECATION")
+    private fun bundleEntries(bundle: Bundle, key: String): List<Any?> = when (val value = bundle.get(key)) {
+        is Array<*> -> value.toList()
+        is ArrayList<*> -> value
+        else -> emptyList()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun timeMs(bundle: Bundle, key: String): Long? {
+        val ms = bundle.get("${key}_ms") as? Number
+        if (ms != null) return ms.toLong()
+        val sec = bundle.get("${key}_sec") as? Number ?: return null
+        return (sec.toDouble() * 1000).toLong()
+    }
+
+    private fun parseQualities(bundle: Bundle): List<JustPlusQuality> =
+        bundleEntries(bundle, "qualities").mapNotNull { raw ->
+            val quality = raw as? Bundle ?: return@mapNotNull null
+            val label = quality.nonBlank("label") ?: return@mapNotNull null
+            val uri = quality.nonBlank("uri")?.toUri() ?: return@mapNotNull null
+            JustPlusQuality(label, uri, quality.getBoolean("selected", false))
+        }
+
+    private fun initialUri(uri: Uri?, qualities: List<JustPlusQuality>): Uri? =
+        qualities.firstOrNull { it.selected }?.uri ?: uri ?: qualities.firstOrNull()?.uri
+
+    private fun parseJustPlusSubtitles(bundle: Bundle): List<SubtitleItem> {
+        var selected = false
+        return bundleEntries(bundle, "subtitles").mapNotNull { raw ->
+            val sub = raw as? Bundle ?: return@mapNotNull null
+            val uri = sub.nonBlank("uri")?.toUri() ?: return@mapNotNull null
+            val enabled = !selected && sub.getBoolean("selected", false)
+            if (enabled) selected = true
+            SubtitleItem(uri, name = sub.nonBlank("label"),
+                mimeType = sub.nonBlank("mime") ?: MediaFormatHelper.getSubtitleMimeType(uri),
+                language = sub.nonBlank("language"), selected = enabled)
+        }
+    }
+
+    // Just+ принимает пары, строки Name: value и их комбинации.
+    @Suppress("DEPRECATION")
+    private fun justPlusHeaders(bundle: Bundle): Map<String, String> {
+        val raw = when (val value = bundle.get("headers")) {
+            is Array<*> -> value.toList()
+            is ArrayList<*> -> value
+            else -> emptyList()
+        }
+        val result = linkedMapOf<String, String>()
+        var i = 0
+        while (i < raw.size) {
+            val part = raw[i++] as? String
+            if (part == null) {
+                if (i < raw.size) i++
+                continue
+            }
+            val colon = part.indexOf(':')
+            val name: String
+            val value: String?
+            if (colon >= 0) {
+                name = part.substring(0, colon).trim()
+                value = part.substring(colon + 1).trim()
+            } else {
+                name = part.trim()
+                value = raw.getOrNull(i++) as? String
+            }
+            if (name.isEmpty() || value == null) continue
+            result.keys.firstOrNull { it.equals(name, ignoreCase = true) }?.let { result.remove(it) }
+            result[name] = value
+        }
+        return result
     }
 
     private fun parseSingleFile(context: Context, intent: Intent): Pair<List<MediaItem>, Int> {

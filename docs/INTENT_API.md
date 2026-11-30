@@ -72,3 +72,7 @@ HLS (`application/vnd.apple.mpegurl`, `application/x-mpegURL`), `application/das
 | `position` | Long | Позиция в мс. При завершении видео равна длительности |
 | `duration` | Long | Длительность в мс |
 | `end_by` | String | `completion` (видео закончилось само; при `return_result` активити закрывается) или `user` |
+
+## Just+ Playlist API (в разработке)
+
+Luna Player принимает `ACTION_VIEW` с вложенным `playlist` Bundle (см. [контракт Just+](https://github.com/just-plus-player/just-plus-player/blob/master/docs/PLAYLIST_API.md)). `items` — Bundle[]/ArrayList<Bundle>, `start_index` — индекс в этом массиве, `position_ms` или `position_sec` — позиции отдельных элементов. `ask_resume` переопределяет режим продолжения; сессионный прогресс не читается и не сохраняется в локальной Room. HTTP-заголовки элемента переопределяют общие без учёта регистра. Поддержаны начальный выбор URI, качества и озвучки, внешние субтитры; метаданные сохраняются в модели. Отчёты `result_callback`, интервальные отчёты, переключение вариантов и сегменты ещё не подключены. Старый Intent API остаётся доступен.

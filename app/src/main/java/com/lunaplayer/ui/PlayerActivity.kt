@@ -397,8 +397,27 @@ class PlayerActivity : AppCompatActivity() {
     private fun handleIntent(intent: Intent?) {
         if (intent == null) return
 
-        shouldReturnResult = intent.getBooleanExtra("return_result", false)
+        val session = try {
+            IntentUtils.parseJustPlusPlaylist(intent)
+        } catch (e: Exception) {
+            Log.w(PIP_TAG, "Invalid Just+ playlist", e)
+            if (viewModel.player?.currentMediaItem == null) {
+                setResult(RESULT_CANCELED, Intent().putExtra("index", -1).putExtra("end_by", "error"))
+                finish()
+            }
+            return
+        }
+        if (session != null) {
+            // Отчёты сессии подключаются отдельно; старый DDD result здесь не используется.
+            shouldReturnResult = false
+            isCompleted = false
+            activePipPlayer()?.takeIf { it !== this }?.closeFromPictureInPicture(taskId)
+            viewModel.loadJustPlusPlaylist(session)
+            return
+        }
 
+        shouldReturnResult = intent.getBooleanExtra("return_result", false)
+        isCompleted = false
         val (playlist, startIndex) = IntentUtils.parseIntent(this, intent)
 
         // История "Продолжить просмотр" ведется только для видео со стартового экрана

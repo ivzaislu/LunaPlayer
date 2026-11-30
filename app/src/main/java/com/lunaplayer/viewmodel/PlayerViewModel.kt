@@ -36,6 +36,7 @@ import com.lunaplayer.logic.TrackLogic
 import com.lunaplayer.model.AspectRatioMode
 import com.lunaplayer.model.HistoryEntry
 import com.lunaplayer.model.HistorySource
+import com.lunaplayer.model.JustPlusPlaylist
 import com.lunaplayer.model.MediaItem
 import com.lunaplayer.model.MenuItem
 import com.lunaplayer.model.PlaybackSpeed
@@ -282,6 +283,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     val playerRecreatedEvent: LiveData<ExoPlayer> = _playerRecreatedEvent
 
     // Флаг для однократного срабатывания Resume при открытии плеера
+    var justPlusPlaylist: JustPlusPlaylist? = null
+        private set
     private var isFirstItemLoaded = false
 
     // Позиция из внешнего приложения, о которой нужно спросить (id элемента -> позиция)
@@ -642,9 +645,18 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 _showInfoPanelEvent.value = Event(Unit)
             }
 
-            if (currentUri != null) {
+            if (justPlusPlaylist != null) {
+                // В сессионном режиме не читаем локальный прогресс и выбор дорожек по URI.
+                videoSettingsChecked = true
+                isFirstItemLoaded = true
+                return@let
+            }
+            val uri = currentUri
+            val itemId = mediaItem?.mediaId
+            if (uri != null) {
                 viewModelScope.launch {
-                    val saved = repository.getVideoSettings(currentUri!!)
+                    val saved = repository.getVideoSettings(uri)
+                    if (justPlusPlaylist != null || player?.currentMediaItem?.mediaId != itemId) return@launch
                     if (saved != null) {
                         // Сохраняем ID из базы как отложенные
                         pendingAudioId = saved.audioTrackId
@@ -1012,8 +1024,23 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
      * Загружает медиа из интента/настроек. Одна ссылка на .m3u/.m3u8 проверяется на плейлист M3U
      * (без повторного запроса для HLS), остальное загружается как раньше, сразу.
      */
+    fun loadJustPlusPlaylist(playlist: JustPlusPlaylist) {
+        loadMediaJob?.cancel()
+        justPlusPlaylist = playlist
+        setHistorySource(null)
+        // Внешний плейлист не разворачиваем как M3U: его индексы принадлежат LAMPA.
+        loadPlaylist(playlist.items, playlist.startIndex)
+    }
+
+    private fun sessionResumeMode(): Int = when (justPlusPlaylist?.askResume) {
+        true -> SettingsRepository.RESUME_ASK
+        false -> SettingsRepository.RESUME_ALWAYS
+        null -> repository.getResumeMode()
+    }
+
     fun loadMedia(items: List<MediaItem>, startIndex: Int, forceM3uProbe: Boolean = false) {
         loadMediaJob?.cancel()
+        justPlusPlaylist = null
         if (items.size != 1 || (!forceM3uProbe && !playerManager.isM3uCandidate(items))) {
             loadPlaylist(items, startIndex)
             return
@@ -1034,6 +1061,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     fun loadPlaylist(items: List<MediaItem>, startIndex: Int, isM3u: Boolean = false) {
         val indexedItems = items.mapIndexed { index, item -> item.copy(absoluteIndex = index) }
         hlsFallbackTried.clear()
+        _playbackEnded.value = false
+        _showResumeDialogEvent.value = null
         _currentPlaylist.value = indexedItems
         _isM3uPlaylist.value = isM3u
         _isSessionLive.value = false
@@ -1053,7 +1082,12 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         pendingExternalPosition = null
         sessionAudioSignature = null // Новый плейлист - выбор дорожки начинается заново
         isFirstItemLoaded = false // Продолжение просмотра - для первого элемента нового плейлиста
-        if (startItem != null && startPos > 0 &&
+        val session = justPlusPlaylist
+        val sessionAsk = session != null && sessionResumeMode() == SettingsRepository.RESUME_ASK && startPos >= 30_000L
+        val sessionPosition = startPos
+        if (session != null) {
+            if (sessionResumeMode() != SettingsRepository.RESUME_ALWAYS) startPos = 0L
+        } else if (startItem != null && startPos > 0 &&
             repository.getExternalPositionMode() == SettingsRepository.EXTERNAL_POSITION_ASK
         ) {
             // Позицию из приложения не применяем сразу, а предлагаем в диалоге продолжения
@@ -1061,7 +1095,11 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             startPos = 0L
         }
         playerManager.loadPlaylist(indexedItems, startIndex, startPos)
-        viewModelScope.launch { repository.cleanupOldSettings() }
+        if (sessionAsk) {
+            player?.pause()
+            _showResumeDialogEvent.value = Pair(sessionPosition, 0L)
+        }
+        if (session == null) viewModelScope.launch { repository.cleanupOldSettings() }
     }
 
     private fun filterByGroup(items: List<MediaItem>, group: String?): List<MediaItem> =
@@ -1204,7 +1242,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             audioTrackId = audioId,
             subtitleTrackId = subId
         )
-        viewModelScope.launch { repository.saveVideoSettings(settings) }
+        if (justPlusPlaylist == null) viewModelScope.launch { repository.saveVideoSettings(settings) }
 
         // Выбранную вручную дорожку учитываем в статистике для других видео: один раз на видео
         // и итоговый выбор, а не каждую дорожку при переборе в OSD
@@ -1385,6 +1423,19 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 if (isVideoError) p.seekTo(index, C.TIME_UNSET) // C.TIME_UNSET для Live означает "край"
             } else {
                 // Переключение на другой трек
+                val item = _currentPlaylist.value?.getOrNull(index)
+                if (justPlusPlaylist != null && item != null) {
+                    val mode = sessionResumeMode()
+                    val position = item.startPositionMs
+                    val ask = mode == SettingsRepository.RESUME_ASK && position >= 30_000L
+                    p.seekTo(index, if (mode == SettingsRepository.RESUME_ALWAYS) position else 0L)
+                    p.prepare()
+                    if (ask) {
+                        p.pause()
+                        _showResumeDialogEvent.value = Pair(position, 0L)
+                    } else p.play()
+                    return@let
+                }
                 p.seekToDefaultPosition(index)
             }
             p.prepare() // На всякий случай

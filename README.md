@@ -54,6 +54,8 @@ Luna Player's own release channel is not configured yet. Upstream project: [DDD 
 
 ### Intent API (Integration)
 
+Initial input support for the nested Just+ `playlist` Bundle is available in the development branch. Session reporting and full compatibility are still in development; see [integration status](docs/LUNA_INTEGRATION.md).
+
 You can launch Luna Player from external applications using `Intent.ACTION_VIEW`.
 
 #### Basic Launch (Single Video)
