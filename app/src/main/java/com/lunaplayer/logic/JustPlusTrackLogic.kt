@@ -8,7 +8,8 @@ import java.util.Locale
 internal object JustPlusTrackLogic {
     data class Track(val menuIndex: Int, val index: Int, val language: String?, val label: String?,
                      val supported: Boolean = true, val selected: Boolean = false,
-                     val forced: Boolean = false, val sdh: Boolean = false, val commentary: Boolean = false)
+                     val forced: Boolean = false, val sdh: Boolean = false, val commentary: Boolean = false,
+                     val subtitle: Boolean = false)
     data class Choice(val menuIndex: Int, val reason: String)
     data class Pick(val label: String?, val language: String?, val ordinal: Int?, val off: Boolean = false,
                     val forced: Boolean = false, val sdh: Boolean = false, val commentary: Boolean = false)
@@ -29,43 +30,63 @@ internal object JustPlusTrackLogic {
         return languages[code ?: return null]
     }
 
-    fun inferredLanguage(track: Track): String? {
-        normalizeLanguage(track.language)?.let { return it }
-        val name = track.label?.trim()?.lowercase(Locale.ROOT) ?: return null
-        return normalizeLanguage(name) ?: when (name) {
+    private fun namedLanguage(label: String): String? =
+        normalizeLanguage(label) ?: when (label.trim().lowercase(Locale.ROOT)) {
             "русский", "russian" -> "rus"
-            "українська", "украинский", "ukrainian" -> "ukr"
+            "українська", "український", "украинский", "ukrainian" -> "ukr"
             "english", "английский" -> "eng"
             "deutsch", "german", "немецкий" -> "deu"
             else -> null
         }
+
+    private fun explicitLabelLanguages(label: String): List<String> =
+        label.split('|', '/', '[', ']', '(', ')', ',').mapNotNull { namedLanguage(it.trim()) }.distinct()
+
+    fun inferredLanguage(track: Track): String? {
+        normalizeLanguage(track.language)?.let { return it }
+        val name = track.label ?: return null
+        val languages = explicitLabelLanguages(name)
+        if (languages.isNotEmpty()) return languages.singleOrNull()
+        return if (!track.subtitle) DubStudioDictionary.identify(name)?.language else null
     }
 
-    fun voiceLanguage(label: String): String? {
-        val tags = label.split('|', '/', '[', ']', '(', ')', ',').mapNotNull { part ->
-            inferredLanguage(Track(0, 0, null, part.trim()))
-        }.distinct()
-        return tags.singleOrNull()
-    }
+    fun voiceLanguage(label: String): String? =
+        inferredLanguage(Track(0, 0, null, label))
 
-    private fun words(label: String): Set<String> =
-        Regex("[\\p{L}\\p{N}]+").findAll(label.lowercase(Locale.ROOT)).map { it.value }
-            .filter { it !in setOf("ac3", "eac3", "aac", "dts", "truehd", "flac", "opus", "stereo",
-                "mvo", "dvo", "svo", "dub", "дубляж", "озвучка", "многоголосый", "audio") &&
-                !it.matches(Regex("[0-9]+(?:k|kbps|ch)?")) && normalizeLanguage(it) == null }.toSet()
+    private val technicalWords = setOf("ac3", "eac3", "aac", "dts", "truehd", "flac", "opus",
+        "stereo", "mvo", "dvo", "svo", "dub", "дубляж", "озвучка", "многоголосый", "двухголосый", "одноголосый", "дублированный", "audio",
+        "russian", "русский", "ukrainian", "українська", "украинский", "english", "английский")
+
+    private fun words(label: String): List<String> =
+        DubStudioDictionary.tokens(label).filter { it !in technicalWords &&
+            !it.matches(Regex("[0-9]+(?:k|kbps|ch)?")) && normalizeLanguage(it) == null }
+
+    private fun flag(value: String, pattern: String) =
+        Regex("(?<![\\p{L}\\p{N}])(?:$pattern)(?![\\p{L}\\p{N}])").containsMatchIn(value)
+
+    private val kinds = listOf("dub|дубляж|дублированный", "mvo|многоголосый", "dvo|двухголосый", "svo|одноголосый")
+    private val specialFlags = listOf("forced|signs|форсированные", "sdh|cc|hearing impaired",
+        "commentary|комментарии", "18\\s*\\+|18\\s+plus")
 
     fun labelMatches(expected: String, actual: String?): Boolean {
         if (actual.isNullOrBlank()) return false
         if (expected.trim().equals(actual.trim(), true)) return true
         val e = expected.lowercase(Locale.ROOT)
         val a = actual.lowercase(Locale.ROOT)
-        fun flag(value: String, pattern: String) = Regex("(?<![\\p{L}\\p{N}])(?:$pattern)(?![\\p{L}\\p{N}])").containsMatchIn(value)
-        for (pattern in listOf("forced|signs|форсированные", "sdh|cc|hearing impaired", "commentary|комментарии", "18\\+")) {
-            if (flag(e, pattern) != flag(a, pattern)) return false
-        }
+        if (specialFlags.any { flag(e, it) != flag(a, it) }) return false
+        val eLang = explicitLabelLanguages(expected)
+        val aLang = explicitLabelLanguages(actual)
+        if (eLang.isNotEmpty() && aLang.isNotEmpty() && eLang.intersect(aLang.toSet()).isEmpty()) return false
+        if (DubStudioDictionary.hasMultipleStudios(expected) || DubStudioDictionary.hasMultipleStudios(actual)) return false
+        val xStudio = DubStudioDictionary.identify(expected)
+        val yStudio = DubStudioDictionary.identify(actual)
+        if (xStudio != null && yStudio != null) return xStudio.id == yStudio.id
         val x = words(expected)
         val y = words(actual)
-        return x.isNotEmpty() && y.isNotEmpty() && (x.containsAll(y) || y.containsAll(x) ||
+        // Ярлык, состоящий только из типа озвучки, ищет именно этот тип.
+        if (x.isEmpty()) return kinds.any { flag(e, it) && flag(a, it) }
+        if (xStudio != null || yStudio != null) return false
+        return y.isNotEmpty() && (x.containsAll(y) || y.containsAll(x) ||
             x.joinToString("") == y.joinToString(""))
     }
 
@@ -85,8 +106,10 @@ internal object JustPlusTrackLogic {
             it.sdh == pick.sdh && it.commentary == pick.commentary }
         pick.label?.let { label ->
             matching.firstOrNull { inferredLanguage(it) == pick.language && labelMatches(label, it.label) }?.let { return it.menuIndex }
-            matching.firstOrNull { labelMatches(label, it.label) }?.let { return it.menuIndex }
+            if (pick.language == null) matching.firstOrNull { labelMatches(label, it.label) }?.let { return it.menuIndex }
         }
+        // Именованная озвучка при отсутствии совпадения не подменяется чужой по номеру.
+        if (!pick.label.isNullOrBlank()) return null
         return pick.ordinal?.let { languageTracks(tracks, pick.language).getOrNull(it) }
             ?.takeIf { it in matching }?.menuIndex
     }

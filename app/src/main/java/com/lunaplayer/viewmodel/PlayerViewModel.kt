@@ -335,7 +335,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                     Regex("\\b(forced|signs)\\b").containsMatchIn(name)),
                 sdh = subtitle && Regex("\\b(sdh|cc)\\b").containsMatchIn(name),
                 commentary = !subtitle && (format.roleFlags and C.ROLE_FLAG_COMMENTARY != 0 ||
-                    Regex("\\bcommentary\\b").containsMatchIn(name)))
+                    Regex("\\bcommentary\\b").containsMatchIn(name)), subtitle = subtitle)
         }
     }
 

@@ -34,7 +34,11 @@ internal object JustPlusVariantLogic {
         val voices = item.justPlus?.voices.orEmpty()
         if (voices.size < 2 || voices.any { it.selected }) return item to false
         remembered?.let {
-            matchingVoice(voices, it.label)?.let { candidate -> return voice(item, candidate.label) to false }
+            val compatible = voices.filter { voice ->
+                val language = JustPlusTrackLogic.voiceLanguage(voice.label)
+                it.language == null || language == null || it.language == language
+            }
+            matchingVoice(compatible, it.label)?.let { candidate -> return voice(item, candidate.label) to false }
         }
         for (language in preferredLanguages) {
             val options = voices.filter { JustPlusTrackLogic.voiceLanguage(it.label) == language }
@@ -53,10 +57,7 @@ internal object JustPlusVariantLogic {
               matchLabel: Boolean = false): MediaItem {
         val meta = item.justPlus ?: return item
         val choice = meta.voices.firstOrNull { it.label.equals(label, true) }
-            ?: if (matchLabel) meta.voices.firstOrNull {
-                it.label.split('|').any { part -> part.trim().equals(label.trim(), true) } ||
-                    label.split('|').any { part -> part.trim().equals(it.label.trim(), true) }
-            } else null
+            ?: if (matchLabel) matchingVoice(meta.voices, label) else null
         if (choice == null) return item
         val selected = item.copy(uri = choice.uri, subtitles = choice.subtitles,
             justPlus = meta.copy(qualities = choice.qualities, voiceLabel = choice.label))
