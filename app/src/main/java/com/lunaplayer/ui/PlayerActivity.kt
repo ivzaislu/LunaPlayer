@@ -35,6 +35,7 @@ import androidx.media3.common.util.UnstableApi
 import com.lunaplayer.BuildConfig
 import com.lunaplayer.R
 import com.lunaplayer.data.SettingsRepository
+import com.lunaplayer.model.JustPlusReportSession
 import com.lunaplayer.utils.IntentUtils
 import com.lunaplayer.viewmodel.PlayerViewModel
 import java.lang.ref.WeakReference
@@ -207,6 +208,13 @@ class PlayerActivity : AppCompatActivity() {
         updatePictureInPictureParams()
     }
 
+    override fun onStop() {
+        if (!isTrampoline && !isChangingConfigurations && !isFinishing) {
+            viewModel.reportJustPlus()
+        }
+        super.onStop()
+    }
+
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         // Размер окна при выходе из PiP (видео могло остаться маленьким)
@@ -292,7 +300,7 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         viewModel.playbackEnded.observe(this) { ended ->
-            if (ended && shouldReturnResult) {
+            if (ended && (shouldReturnResult || viewModel.justPlusPlaylist != null)) {
                 isCompleted = true
                 finish() // Закрываем активити
             }
@@ -401,14 +409,17 @@ class PlayerActivity : AppCompatActivity() {
             IntentUtils.parseJustPlusPlaylist(intent)
         } catch (e: Exception) {
             Log.w(PIP_TAG, "Invalid Just+ playlist", e)
+            val result = JustPlusReportSession.refused(e.message ?: "Invalid playlist")
+            JustPlusReportSession.send(this, IntentUtils.justPlusResultCallback(intent), result)
             if (viewModel.player?.currentMediaItem == null) {
-                setResult(RESULT_CANCELED, Intent().putExtra("index", -1).putExtra("end_by", "error"))
+                setResult(RESULT_OK, result)
+                isTrampoline = true
                 finish()
             }
             return
         }
         if (session != null) {
-            // Отчёты сессии подключаются отдельно; старый DDD result здесь не используется.
+            // Для сессии Just+ используем отдельный контракт результата, а не старый DDD result.
             shouldReturnResult = false
             isCompleted = false
             activePipPlayer()?.takeIf { it !== this }?.closeFromPictureInPicture(taskId)
@@ -496,6 +507,14 @@ class PlayerActivity : AppCompatActivity() {
     /** Сохраняет настройки видео и готовит результат для вызвавшего приложения. */
     private fun prepareFinish() {
         viewModel.saveCurrentSettings()
+        val sessionResult = viewModel.reportJustPlus(
+            if (isCompleted || viewModel.player?.playbackState == Player.STATE_ENDED) "completion" else "user",
+            finish = true
+        )
+        if (sessionResult != null) {
+            setResult(RESULT_OK, sessionResult)
+            return
+        }
         if (shouldReturnResult) {
             val resultIntent = Intent("top.rootu.dddplayer.intent.result.VIEW")
 

@@ -134,6 +134,11 @@ object IntentUtils {
             if (interval > 0) interval.coerceAtLeast(30_000L) else 0L)
     }
 
+    @Suppress("DEPRECATION")
+    fun justPlusResultCallback(intent: Intent): PendingIntent? = runCatching {
+        intent.getBundleExtra("playlist")?.get("result_callback") as? PendingIntent
+    }.getOrNull()
+
     private fun Bundle.nonBlank(key: String): String? = getString(key)?.takeIf { it.isNotBlank() }
 
     @Suppress("DEPRECATION")

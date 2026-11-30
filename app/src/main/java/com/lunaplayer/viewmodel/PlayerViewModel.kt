@@ -2,6 +2,7 @@ package com.lunaplayer.viewmodel
 
 import android.app.Application
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -37,6 +38,7 @@ import com.lunaplayer.model.AspectRatioMode
 import com.lunaplayer.model.HistoryEntry
 import com.lunaplayer.model.HistorySource
 import com.lunaplayer.model.JustPlusPlaylist
+import com.lunaplayer.model.JustPlusReportSession
 import com.lunaplayer.model.MediaItem
 import com.lunaplayer.model.MenuItem
 import com.lunaplayer.model.PlaybackSpeed
@@ -285,6 +287,47 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     // Флаг для однократного срабатывания Resume при открытии плеера
     var justPlusPlaylist: JustPlusPlaylist? = null
         private set
+    private var justPlusReport: JustPlusReportSession? = null
+    private val justPlusReportTimer = object : Runnable {
+        override fun run() {
+            if (player?.isPlaying != true) return
+            reportJustPlus("interval")
+            scheduleJustPlusReport()
+        }
+    }
+
+    private fun scheduleJustPlusReport() {
+        handler.removeCallbacks(justPlusReportTimer)
+        val session = justPlusPlaylist ?: return
+        if (session.resultCallback != null && session.reportIntervalMs > 0 && player?.isPlaying == true) {
+            handler.postDelayed(justPlusReportTimer, session.reportIntervalMs)
+        }
+    }
+
+    private fun captureJustPlusProgress(completed: Boolean = false) {
+        val p = player ?: return
+        val media = p.currentMediaItem ?: return
+        val duration = if (p.isCurrentMediaItemLive) -1L else p.duration
+        val position = if (completed && duration > 0) duration else p.currentPosition
+        justPlusReport?.record(media.mediaId, media.localConfiguration?.uri?.toString(),
+            position, duration, p.isPlaying)
+    }
+
+    fun reportJustPlus(reason: String = "user", finish: Boolean = false): Intent? {
+        val session = justPlusReport ?: return null
+        captureJustPlusProgress(completed = reason == "completion")
+        if (finish) handler.removeCallbacks(justPlusReportTimer)
+        return session.report(getApplication<Application>(), reason, finish)
+    }
+
+    private fun isJustPlusCompleted(): Boolean = player?.playbackState == Player.STATE_ENDED
+
+    private fun finishPreviousJustPlus() {
+        reportJustPlus(if (isJustPlusCompleted()) "completion" else "user", finish = true)
+        justPlusReport = null
+        handler.removeCallbacks(justPlusReportTimer)
+    }
+
     private var isFirstItemLoaded = false
 
     // Позиция из внешнего приложения, о которой нужно спросить (id элемента -> позиция)
@@ -335,6 +378,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             _isPlaying.value = isPlaying
+            captureJustPlusProgress()
+            scheduleJustPlusReport()
             updateProgressUpdaterState()
         }
 
@@ -351,6 +396,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 // После буферизации или старта обновляем инфо
                 player?.videoFormat?.let { updateVideoInfoBadge(it) }
             }
+            captureJustPlusProgress(completed = playbackState == Player.STATE_ENDED)
             if (playbackState == Player.STATE_ENDED) _playbackEnded.value = true
             updateProgressUpdaterState()
             val isCurrentItemLive = player?.isCurrentMediaItemLive ?: false
@@ -367,6 +413,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             if (tryRecoverFromError(error)) {
                 return
             }
+            captureJustPlusProgress()
+            justPlusReport?.markError(error.localizedMessage ?: error.errorCodeName)
             _fatalError.postValue(error)
             _isPlaying.postValue(false)
         }
@@ -383,6 +431,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             }
             ioRetryCount = 0 // Сброс счетчика при смене видео
             handleMediaItemTransition(mediaItem)
+            captureJustPlusProgress()
         }
 
         override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -402,6 +451,13 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             newPosition: Player.PositionInfo,
             reason: Int
         ) {
+            val oldId = oldPosition.mediaItem?.mediaId
+            val newId = newPosition.mediaItem?.mediaId
+            if (oldId != newId || reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
+                justPlusReport?.leave(oldId, oldPosition.positionMs,
+                    reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION)
+            }
+            captureJustPlusProgress()
             if (reason == Player.DISCONTINUITY_REASON_SEEK) {
                 // При перемотке просто останавливаем текущий процесс детекции, если он был запущен.
                 fpsDetector.stop(player)
@@ -1026,10 +1082,13 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
      */
     fun loadJustPlusPlaylist(playlist: JustPlusPlaylist) {
         loadMediaJob?.cancel()
+        finishPreviousJustPlus()
         justPlusPlaylist = playlist
+        justPlusReport = JustPlusReportSession(playlist)
         setHistorySource(null)
         // Внешний плейлист не разворачиваем как M3U: его индексы принадлежат LAMPA.
         loadPlaylist(playlist.items, playlist.startIndex)
+        scheduleJustPlusReport()
     }
 
     private fun sessionResumeMode(): Int = when (justPlusPlaylist?.askResume) {
@@ -1040,6 +1099,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     fun loadMedia(items: List<MediaItem>, startIndex: Int, forceM3uProbe: Boolean = false) {
         loadMediaJob?.cancel()
+        finishPreviousJustPlus()
         justPlusPlaylist = null
         if (items.size != 1 || (!forceM3uProbe && !playerManager.isM3uCandidate(items))) {
             loadPlaylist(items, startIndex)
@@ -1096,6 +1156,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
         playerManager.loadPlaylist(indexedItems, startIndex, startPos)
         if (sessionAsk) {
+            resumePlayWhenReady = false
             player?.pause()
             _showResumeDialogEvent.value = Pair(sessionPosition, 0L)
         }
@@ -1431,6 +1492,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                     p.seekTo(index, if (mode == SettingsRepository.RESUME_ALWAYS) position else 0L)
                     p.prepare()
                     if (ask) {
+                        resumePlayWhenReady = false
                         p.pause()
                         _showResumeDialogEvent.value = Pair(position, 0L)
                     } else p.play()
@@ -1696,6 +1758,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     override fun onCleared() {
+        finishPreviousJustPlus()
         super.onCleared()
         handler.removeCallbacks(progressUpdater)
         playerManager.releasePlayer(isFinalRelease = true, saveState = false)
