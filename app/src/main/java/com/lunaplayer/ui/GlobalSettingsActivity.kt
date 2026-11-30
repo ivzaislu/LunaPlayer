@@ -3,6 +3,7 @@ package com.lunaplayer.ui
 import android.app.Dialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import com.lunaplayer.utils.isLunaTv
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
@@ -333,6 +334,7 @@ class GlobalSettingsActivity : AppCompatActivity() {
         itemExit = findViewById(R.id.item_exit)
         itemDecoder = findViewById(R.id.item_decoder)
         itemAutoPip = findViewById(R.id.item_auto_pip)
+        itemAutoPip.visibility = if (isLunaTv()) View.GONE else View.VISIBLE
         switchAutoPip = findViewById(R.id.switch_auto_pip)
         textDecoderDesc = findViewById(R.id.text_decoder_desc)
         textDecoderValue = findViewById(R.id.text_decoder_value)
@@ -575,9 +577,12 @@ class GlobalSettingsActivity : AppCompatActivity() {
             }
         }
         itemUpAction.setOnClickListener {
-            val options = listOf(getString(R.string.pref_up_action_none), getString(R.string.pref_up_action_osd), getString(R.string.pref_up_action_menu), getString(R.string.pref_up_action_info))
-            showSingleChoiceDialog(getString(R.string.pref_up_action), options, settingsViewModel.upButtonAction.value ?: SettingsRepository.UP_ACTION_INFO) {
-                settingsViewModel.setUpButtonAction(it)
+            val actions = listOf(SettingsRepository.UP_ACTION_NONE, SettingsRepository.UP_ACTION_MENU, SettingsRepository.UP_ACTION_INFO)
+            val options = listOf(getString(R.string.pref_up_action_none), getString(R.string.pref_up_action_menu), getString(R.string.pref_up_action_info))
+            val saved = settingsViewModel.upButtonAction.value ?: SettingsRepository.UP_ACTION_INFO
+            val current = if (saved == SettingsRepository.UP_ACTION_OSD) SettingsRepository.UP_ACTION_MENU else saved
+            showSingleChoiceDialog(getString(R.string.pref_up_action), options, actions.indexOf(current).coerceAtLeast(0)) {
+                settingsViewModel.setUpButtonAction(actions[it])
             }
         }
         itemOkAction.setOnClickListener {
@@ -605,11 +610,11 @@ class GlobalSettingsActivity : AppCompatActivity() {
             settingsViewModel.toggleBackButton(!switchBackButton.isChecked)
         }
         itemControlButtons.setOnClickListener {
-            val keys = SettingsRepository.HIDEABLE_BUTTONS
+            val keys = availableOsdButtons()
             val hidden = settingsViewModel.hiddenControlButtons.value ?: emptySet()
             val checked = BooleanArray(keys.size) { keys[it] !in hidden }
             ChoiceDialog.showMulti(this, getString(R.string.pref_control_buttons), keys.map { getControlButtonLabel(it) }, checked) { visible ->
-                settingsViewModel.setHiddenControlButtons(keys.filterIndexed { i, _ -> !visible[i] }.toSet())
+                settingsViewModel.setHiddenControlButtons((hidden - keys.toSet()) + keys.filterIndexed { i, _ -> !visible[i] })
             }
         }
 
@@ -794,8 +799,7 @@ class GlobalSettingsActivity : AppCompatActivity() {
 
         settingsViewModel.upButtonAction.observe(this) { action ->
             textUpActionValue.text = when (action) {
-                1 -> getString(R.string.pref_up_action_osd)
-                2 -> getString(R.string.pref_up_action_menu)
+                1, 2 -> getString(R.string.pref_up_action_menu)
                 3 -> getString(R.string.pref_up_action_info)
                 else -> getString(R.string.pref_up_action_none)
             }
@@ -820,8 +824,9 @@ class GlobalSettingsActivity : AppCompatActivity() {
         }
         settingsViewModel.isBackButtonEnabled.observe(this) { switchBackButton.isChecked = it }
         settingsViewModel.hiddenControlButtons.observe(this) { hidden ->
-            val total = SettingsRepository.HIDEABLE_BUTTONS.size
-            val visible = SettingsRepository.HIDEABLE_BUTTONS.count { it !in hidden }
+            val keys = availableOsdButtons()
+            val total = keys.size
+            val visible = keys.count { it !in hidden }
             textControlButtonsValue.text = getString(R.string.pref_control_buttons_value, visible, total)
         }
 
@@ -948,6 +953,10 @@ class GlobalSettingsActivity : AppCompatActivity() {
             finish()
             if (customLanguage) applyAppLocale(SettingsRepository.LANG_SYSTEM_DEFAULT)
         }
+    }
+
+    private fun availableOsdButtons(): List<String> = SettingsRepository.HIDEABLE_BUTTONS.filter {
+        it != SettingsRepository.BUTTON_RESIZE && (!isLunaTv() || it != SettingsRepository.BUTTON_PIP)
     }
 
     private fun getControlButtonLabel(key: String): String = when (key) {

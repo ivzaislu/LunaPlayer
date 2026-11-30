@@ -37,6 +37,7 @@ import com.lunaplayer.R
 import com.lunaplayer.data.SettingsRepository
 import com.lunaplayer.model.JustPlusReportSession
 import com.lunaplayer.utils.IntentUtils
+import com.lunaplayer.utils.isLunaTv
 import com.lunaplayer.viewmodel.PlayerViewModel
 import java.lang.ref.WeakReference
 
@@ -115,7 +116,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     val supportsPictureInPicture: Boolean
-        get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+        get() = !isLunaTv() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
 
     private fun canEnterPictureInPicture(): Boolean {

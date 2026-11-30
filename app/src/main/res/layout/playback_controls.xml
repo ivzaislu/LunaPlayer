@@ -205,19 +205,6 @@
             android:nextFocusUp="@id/seek_bar"
             tools:ignore="HardcodedText" />
 
-        <!-- Resize/Zoom -->
-        <ImageButton
-            android:id="@+id/button_resize"
-            style="@style/PlayerSecondaryControlButton"
-            android:layout_marginEnd="3dp"
-            android:contentDescription="Resize/Zoom"
-            android:src="@drawable/ic_fit_screen"
-            android:background="@drawable/bg_luna_osd_button"
-            app:tint="@color/selector_menu_item_text"
-            android:padding="8dp"
-            android:nextFocusUp="@id/seek_bar"
-            tools:ignore="HardcodedText" />
-
         <ImageButton
             android:id="@+id/button_pip"
             style="@style/PlayerSecondaryControlButton"

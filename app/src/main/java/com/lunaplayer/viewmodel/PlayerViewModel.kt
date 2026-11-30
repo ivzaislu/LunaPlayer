@@ -1966,12 +1966,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 R.drawable.ic_aspect_ratio
             ),
             MenuItem(
-                "quick_settings",
-                context.getString(R.string.menu_quick_settings_title),
-                context.getString(R.string.menu_quick_settings_desc),
-                R.drawable.ic_global_settings
-            ),
-            MenuItem(
                 "global_settings",
                 context.getString(R.string.menu_global_settings_title),
                 context.getString(R.string.menu_global_settings_desc),

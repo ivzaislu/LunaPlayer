@@ -8,11 +8,9 @@ import androidx.core.view.isVisible
 import com.lunaplayer.R
 import com.lunaplayer.data.SettingsRepository
 import com.lunaplayer.viewmodel.PlayerViewModel
-import com.lunaplayer.viewmodel.SettingsViewModel
 
 class PlayerInputHandler(
     private val viewModel: PlayerViewModel,
-    private val settingsViewModel: SettingsViewModel,
     private val ui: PlayerUiController,
     private val repo: SettingsRepository,
     private val onShowMainMenu: () -> Unit,
@@ -52,26 +50,6 @@ class PlayerInputHandler(
 
     fun handleKeyEvent(event: KeyEvent, currentFocus: View?): Boolean {
         if (event.action != KeyEvent.ACTION_DOWN) return false
-
-        // 1. Навигация в настройках
-        if (settingsViewModel.isSettingsPanelVisible.value == true) {
-            val available = viewModel.availableSettings.value ?: emptyList()
-            when (event.keyCode) {
-                KeyEvent.KEYCODE_DPAD_UP -> settingsViewModel.onMenuUp(available)
-                KeyEvent.KEYCODE_DPAD_DOWN -> settingsViewModel.onMenuDown(available)
-                KeyEvent.KEYCODE_DPAD_LEFT -> viewModel.changeSettingValue(settingsViewModel.currentSettingType.value!!, -1)
-                KeyEvent.KEYCODE_DPAD_RIGHT -> viewModel.changeSettingValue(settingsViewModel.currentSettingType.value!!, 1)
-                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
-                    settingsViewModel.closePanel()
-                    viewModel.saveCurrentSettings()
-                }
-
-                KeyEvent.KEYCODE_BACK -> {
-                    settingsViewModel.closePanel()
-                }
-            }
-            return true
-        }
 
         // 2. Навигация в плеере
         if (ui.controlsView.isVisible) onResetHideTimer()
@@ -151,11 +129,7 @@ class PlayerInputHandler(
                 } else if (!ui.controlsView.isVisible) {
                     val action = if (isLiveMode) SettingsRepository.UP_ACTION_INFO else repo.getUpButtonAction()
                     when (action) {
-                        SettingsRepository.UP_ACTION_OSD -> {
-                            viewModel.prepareSettingsPanel()
-                            settingsViewModel.openPanel(viewModel.availableSettings.value ?: emptyList())
-                        }
-                        SettingsRepository.UP_ACTION_MENU -> onShowMainMenu() // Боковое меню
+                        SettingsRepository.UP_ACTION_OSD, SettingsRepository.UP_ACTION_MENU -> onShowMainMenu()
                         SettingsRepository.UP_ACTION_INFO -> {
                             if (ui.topInfoPanel.isVisible) {
                                 // Если панель уже есть, то показываем боковое меню

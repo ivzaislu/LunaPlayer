@@ -389,31 +389,6 @@
         android:background="@color/transparent"
         tools:ignore="KeyboardInaccessibleWidget" />
 
-    <!-- Панель настроек -->
-    <include
-        android:id="@+id/top_settings_panel"
-        layout="@layout/layout_top_settings_panel"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="top"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginTop="16dp"
-        android:visibility="gone"
-        tools:visibility="visible"/>
-
-    <!-- Лента опций (OSD) -->
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/options_recycler"
-        android:layout_width="match_parent"
-        android:layout_height="32dp"
-        android:layout_marginTop="90dp"
-        android:orientation="horizontal"
-        android:clipToPadding="false"
-        android:visibility="gone"
-        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-        tools:visibility="visible"
-        tools:listitem="@layout/item_setting_option" />
-
     <!-- Панель управления  верхняя (Инфо) -->
     <include
         android:id="@+id/top_info_panel"

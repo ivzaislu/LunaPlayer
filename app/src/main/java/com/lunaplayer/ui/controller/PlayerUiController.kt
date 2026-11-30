@@ -20,7 +20,6 @@ import androidx.core.view.isVisible
 import androidx.media3.common.PlaybackException
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.SubtitleView
-import androidx.recyclerview.widget.LinearSmoothScroller
 import androidx.recyclerview.widget.RecyclerView
 import com.lunaplayer.R
 import com.lunaplayer.data.SettingsRepository
@@ -33,12 +32,10 @@ import com.lunaplayer.ui.PlayerArtwork
 import coil.dispose
 import coil.load
 import com.lunaplayer.ui.SubtitleStyleOptions
-import com.lunaplayer.ui.adapter.OptionsAdapter
 import com.lunaplayer.ui.adapter.PlaylistAdapter
 import com.lunaplayer.ui.widget.CenterLayoutManager
 import com.lunaplayer.ui.widget.OutlineTextView
 import com.lunaplayer.ui.widget.SegmentSeekBar
-import com.lunaplayer.viewmodel.SettingType
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -64,7 +61,6 @@ class PlayerUiController(private val rootView: View) {
     // Panels
     val controlsView: View = rootView.findViewById(R.id.playback_controls)
     val topInfoPanel: View = rootView.findViewById(R.id.top_info_panel)
-    val topSettingsPanel: View = rootView.findViewById(R.id.top_settings_panel)
 
     // Info Panel
     val videoTitleTextView: TextView = topInfoPanel.findViewById(R.id.video_title)
@@ -151,21 +147,11 @@ class PlayerUiController(private val rootView: View) {
     val timeDurationTextView: TextView = controlsView.findViewById(R.id.time_duration)
     val buttonQuality: TextView = controlsView.findViewById(R.id.button_quality)
     val buttonSpeed: TextView = controlsView.findViewById(R.id.button_speed)
-    val buttonResize: ImageButton = controlsView.findViewById(R.id.button_resize)
     val buttonPip: ImageButton = controlsView.findViewById(R.id.button_pip)
     val buttonPlaylist: ImageButton = controlsView.findViewById(R.id.button_playlist)
     val buttonAudio: ImageButton = controlsView.findViewById(R.id.button_audio)
     val buttonSubs: ImageButton = controlsView.findViewById(R.id.button_subs)
     val buttonSettings: ImageButton = controlsView.findViewById(R.id.button_settings)
-
-    // Settings Panel
-    val titleContainer: View = topSettingsPanel.findViewById(R.id.title_container)
-    val settingTitle: TextView = topSettingsPanel.findViewById(R.id.setting_title)
-    val settingValue: TextView = topSettingsPanel.findViewById(R.id.setting_value)
-    val btnSettingsPrev: View = topSettingsPanel.findViewById(R.id.btn_settings_prev)
-    val btnSettingsNext: View = topSettingsPanel.findViewById(R.id.btn_settings_next)
-    val optionsRecycler: RecyclerView = rootView.findViewById(R.id.options_recycler)
-    private val optionsAdapter = OptionsAdapter()
 
     // Playlist Dialog
     private var playlistDialog: Dialog? = null
@@ -229,7 +215,6 @@ class PlayerUiController(private val rootView: View) {
             bindLoadingArtwork(null)
             playlistDialog?.dismiss()
             hideControls()
-            topSettingsPanel.isVisible = false
             hideHandler.removeCallbacks(hideGestureRunnable)
             hideHandler.removeCallbacks(hideInfoPanelRunnable)
             topInfoPanel.isVisible = false
@@ -242,18 +227,6 @@ class PlayerUiController(private val rootView: View) {
             showControls()
         }
         updateClockVisibility()
-    }
-
-    init {
-        // Настройка ленты
-        optionsRecycler.adapter = optionsAdapter
-        // Отключаем перехват фокуса, чтобы лента не воровала управление у кнопок
-        optionsRecycler.isFocusable = false
-        optionsRecycler.isFocusableInTouchMode = false
-
-        // ВАЖНО: Отключаем анимации изменений.
-        // Это убирает "дерганье" и эффект морфинга при смене списков (например, Аудио -> Субтитры).
-        optionsRecycler.itemAnimator = null
     }
 
     fun updateClockTransparency(transparency: Int) {
@@ -544,51 +517,6 @@ class PlayerUiController(private val rootView: View) {
         return "${error.errorCodeName} (${error.errorCode})\n$displayMsg$causes"
     }
 
-    fun updateSettingsOptions(optionsData: Pair<List<String>, Int>?) {
-        if (optionsData != null && optionsData.first.size > 1) {
-            val (list, index) = optionsData
-
-            // 1. Устанавливаем паддинг (половина ширины экрана)
-            val screenWidth = rootView.resources.displayMetrics.widthPixels
-            val padding = screenWidth / 2
-            // Проверяем, изменился ли паддинг, чтобы не перерисовывать лишний раз
-            if (optionsRecycler.paddingLeft != padding) {
-                optionsRecycler.setPadding(padding, 0, padding, 0)
-            }
-
-            optionsRecycler.isVisible = true
-
-            // Используем callback, чтобы скроллить только ПОСЛЕ обновления списка
-            optionsAdapter.submitData(list) {
-                optionsAdapter.setSelection(index)
-
-                // Используем post, чтобы дать RecyclerView время на layout (измерение ширины элементов)
-                optionsRecycler.post {
-                    // Используем кастомный SmoothScroller для точного центрирования
-                    val smoothScroller = object : LinearSmoothScroller(rootView.context) {
-                        override fun getHorizontalSnapPreference(): Int = SNAP_TO_ANY
-
-                        // Вычисляем смещение так, чтобы центр элемента совпал с центром контейнера
-                        override fun calculateDtToFit(viewStart: Int, viewEnd: Int, boxStart: Int, boxEnd: Int, snapPreference: Int): Int {
-                            val boxCenter = boxStart + (boxEnd - boxStart) / 2
-                            val viewCenter = viewStart + (viewEnd - viewStart) / 2
-                            return boxCenter - viewCenter
-                        }
-
-                        // Делаем скролл быстрым, чтобы это выглядело отзывчиво
-                        override fun calculateTimeForScrolling(dx: Int): Int {
-                            return 100.coerceAtMost(super.calculateTimeForScrolling(dx))
-                        }
-                    }
-                    smoothScroller.targetPosition = index
-                    optionsRecycler.layoutManager?.startSmoothScroll(smoothScroller)
-                }
-            }
-
-        } else {
-            optionsRecycler.isVisible = false
-        }
-    }
 
     /**
      * Обновляет текстовые метки времени.
@@ -711,12 +639,11 @@ class PlayerUiController(private val rootView: View) {
     fun hideControls() {
         controlsView.visibility = View.GONE
         topInfoPanel.visibility = View.GONE
-        optionsRecycler.visibility = View.GONE
         updateClockVisibility() // Показываем одиночные часы, если они разрешены
 
         // Автоскрытие OSD не должно отнимать фокус у видимой кнопки пропуска.
         if (!inPictureInPicture && skipSegmentButton.isVisible && !skipSegmentButton.isInTouchMode &&
-            skipSegmentButton.hasWindowFocus() && !topSettingsPanel.isVisible &&
+            skipSegmentButton.hasWindowFocus() &&
             skipSegmentButton.requestFocus()) return
         rootView.findViewById<View>(R.id.root_container).requestFocus()
     }
@@ -817,16 +744,6 @@ class PlayerUiController(private val rootView: View) {
                     recycler.findViewHolderForAdapterPosition(targetIdx)?.itemView?.requestFocus()
                 }, 50)
             }
-        }
-    }
-
-    fun updateSettingsText(type: SettingType, valueStr: String) {
-        val context = rootView.context
-        settingValue.text = valueStr
-
-        settingTitle.text = when (type) {
-            SettingType.AUDIO_TRACK -> context.getString(R.string.setting_audio_track)
-            SettingType.SUBTITLES -> context.getString(R.string.setting_subtitles)
         }
     }
 

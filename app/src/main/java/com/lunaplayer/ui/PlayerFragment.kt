@@ -62,8 +62,6 @@ import com.lunaplayer.viewmodel.PlayerViewModel
 import com.lunaplayer.viewmodel.SPEED_MENU_CUSTOM
 import com.lunaplayer.viewmodel.SUBTITLE_MENU_LOAD_FILE
 import com.lunaplayer.viewmodel.PlaylistUiState
-import com.lunaplayer.viewmodel.SettingType
-import com.lunaplayer.viewmodel.SettingsViewModel
 import com.lunaplayer.viewmodel.UpdateViewModel
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -78,7 +76,6 @@ class PlayerFragment : Fragment() {
     private var inPictureInPicture = false
     private var skipPreviousFocusId = View.NO_ID
     private val viewModel: PlayerViewModel by activityViewModels()
-    private val settingsViewModel: SettingsViewModel by viewModels()
     private val updateViewModel: UpdateViewModel by viewModels()
 
     private var sideMenuDialog: Dialog? = null
@@ -142,13 +139,7 @@ class PlayerFragment : Fragment() {
         timerController = PlayerTimerController(
             scope = viewLifecycleOwner.lifecycleScope,
             onHideControls = { ui.hideControls() },
-            onHideSettings = {
-                if (settingsViewModel.isSettingsPanelVisible.value == true) {
-                    settingsViewModel.closePanel()
-                    // Фокус на корневой контейнер после закрытия OSD
-                    view.findViewById<View>(R.id.root_container)?.requestFocus()
-                }
-            },
+            onHideSettings = {},
             clockViews = listOf(ui.standaloneClock, ui.textClock)
         )
 
@@ -160,7 +151,7 @@ class PlayerFragment : Fragment() {
         applyBufferDisplayMode(settingsRepo.getBufferDisplayMode())
 
         inputHandler = PlayerInputHandler(
-            viewModel, settingsViewModel, ui,
+            viewModel, ui,
             settingsRepo,
             onShowMainMenu = { showMainMenu() },
             onShowControls = { ui.showControls(); timerController.resetControlsTimer() },
@@ -182,10 +173,7 @@ class PlayerFragment : Fragment() {
             screenWidth = displayMetrics.widthPixels,
             onSingleTap = {
                 // Логика одиночного тапа (показать/скрыть контролы)
-                if (settingsViewModel.isSettingsPanelVisible.value == true) {
-                    settingsViewModel.closePanel()
-                    viewModel.saveCurrentSettings()
-                } else if (ui.controlsView.isVisible) {
+                if (ui.controlsView.isVisible) {
                     ui.hideControls()
                 } else {
                     ui.showControls()
@@ -295,7 +283,6 @@ class PlayerFragment : Fragment() {
     }
 
     fun handleKeyEvent(event: KeyEvent): Boolean {
-        if (settingsViewModel.isSettingsPanelVisible.value == true) timerController.resetSettingsTimer()
 
         // Осветляем экран, если пользователь нажал любую кнопку на пульте
         if (event.action == KeyEvent.ACTION_DOWN) {
@@ -526,7 +513,6 @@ class PlayerFragment : Fragment() {
 
         // Новый сегмент получает фокус с пульта, но не перехватывает его у открытого меню.
         if (newAction && !button.hasFocus() && !button.isInTouchMode && button.hasWindowFocus() &&
-            settingsViewModel.isSettingsPanelVisible.value != true &&
             sideMenuDialog?.isShowing != true && zoomDialog?.isShowing != true &&
             !ui.isPlaylistDialogShowing) {
             skipPreviousFocusId = view?.findFocus()?.id ?: View.NO_ID
@@ -552,26 +538,9 @@ class PlayerFragment : Fragment() {
         ui.buttonPip.setOnClickListener {
             (activity as? PlayerActivity)?.enterPlayerPictureInPicture(showError = true)
         }
-        // Навигация в настройках
-        ui.btnSettingsPrev.setOnClickListener {
-            viewModel.changeSettingValue(settingsViewModel.currentSettingType.value!!, -1)
-            timerController.resetSettingsTimer()
-        }
-        ui.btnSettingsNext.setOnClickListener {
-            viewModel.changeSettingValue(settingsViewModel.currentSettingType.value!!, 1)
-            timerController.resetSettingsTimer()
-        }
-        ui.titleContainer.setOnClickListener {
-            settingsViewModel.onMenuDown(viewModel.availableSettings.value ?: emptyList())
-            timerController.resetSettingsTimer()
-        }
-        ui.topSettingsPanel.setOnClickListener { timerController.resetSettingsTimer() }
-
         // Основные клики
         ui.touchZoneTop.setOnClickListener {
-            val isOsdVisible = settingsViewModel.isSettingsPanelVisible.value == true
-            val isSideMenuVisible = sideMenuDialog?.isShowing == true
-            if (isOsdVisible || isSideMenuVisible) return@setOnClickListener
+            if (sideMenuDialog?.isShowing == true) return@setOnClickListener
 
             // В эфирном режиме верхняя зона открывает плейлист
             if (viewModel.isOverallLiveMode()) {
@@ -583,11 +552,7 @@ class PlayerFragment : Fragment() {
             val settingsRepo = SettingsRepository.getInstance(requireContext().applicationContext)
 
             when (settingsRepo.getUpButtonAction()) {
-                SettingsRepository.UP_ACTION_OSD -> { // Быстрые настройки
-                    viewModel.prepareSettingsPanel()
-                    settingsViewModel.openPanel(viewModel.availableSettings.value ?: emptyList())
-                }
-                SettingsRepository.UP_ACTION_MENU -> { // Боковое меню
+                SettingsRepository.UP_ACTION_OSD, SettingsRepository.UP_ACTION_MENU -> { // Боковое меню
                     ui.hideControls()
                     showMainMenu()
                 }
@@ -616,11 +581,6 @@ class PlayerFragment : Fragment() {
         ui.buttonSpeed.setOnClickListener {
             ui.hideControls()
             showPlaybackSpeedMenu()
-        }
-
-        ui.buttonResize.setOnClickListener {
-            ui.hideControls()
-            showResizeMenu()
         }
 
         ui.buttonAudio.setOnClickListener {
@@ -691,11 +651,6 @@ class PlayerFragment : Fragment() {
                 "speed" -> showPlaybackSpeedMenu()
                 "resize" -> showResizeMenu()
                 "aspect" -> showAspectRatioMenu()
-                "quick_settings" -> {
-                    sideMenuDialog?.dismiss()
-                    viewModel.prepareSettingsPanel()
-                    settingsViewModel.openPanel(viewModel.availableSettings.value ?: emptyList())
-                }
                 "global_settings" -> {
                     sideMenuDialog?.dismiss()
                     startActivity(Intent(requireContext(), GlobalSettingsActivity::class.java))
@@ -1017,6 +972,9 @@ class PlayerFragment : Fragment() {
         }
 
         sideMenuDialog?.show()
+        val metrics = resources.displayMetrics
+        val menuWidth = (400 * metrics.density).toInt().coerceAtMost((metrics.widthPixels * 0.9f).toInt())
+        sideMenuDialog?.window?.setLayout(menuWidth, ViewGroup.LayoutParams.MATCH_PARENT)
     }
 
     private fun applyBufferDisplayMode(mode: Int) {
@@ -1179,12 +1137,10 @@ class PlayerFragment : Fragment() {
         viewModel.audioOutputInfo.observe(viewLifecycleOwner) { updateAudioBadge() }
         viewModel.currentAudioTrack.observe(viewLifecycleOwner) { trackOption ->
             updateAudioBadge()
-            updateSettingsText()
         }
         viewModel.currentSubtitleTrack.observe(viewLifecycleOwner) { trackOption ->
             val name = trackOption?.let { TrackLogic.buildTrackLabel(it, requireContext()) } ?: ""
             ui.badgeSubtitle.text = name
-            updateSettingsText()
         }
         viewModel.playbackSpeed.observe(viewLifecycleOwner) { speed ->
             ui.buttonSpeed.text = PlaybackSpeed.label(speed)
@@ -1225,23 +1181,6 @@ class PlayerFragment : Fragment() {
         }
 
         // Видео всегда выводится напрямую в SurfaceView, без промежуточного GL.
-        // Панель настроек (SettingsViewModel)
-        settingsViewModel.isSettingsPanelVisible.observe(viewLifecycleOwner) { isVisible ->
-            ui.topSettingsPanel.isVisible = isVisible
-            if (isVisible) {
-                ui.hideControls()
-                timerController.resetSettingsTimer()
-                updateSettingsText()
-            } else {
-                timerController.stopSettingsTimer()
-                ui.optionsRecycler.isVisible = false
-            }
-        }
-
-        // Обновление текста настроек
-        val updateTextObserver = { _: Any -> updateSettingsText() }
-        settingsViewModel.currentSettingType.observe(viewLifecycleOwner, updateTextObserver)
-
         viewModel.cues.observe(viewLifecycleOwner) { cues ->
             ui.subtitleView.setCues(cues)
         }
@@ -1396,29 +1335,6 @@ class PlayerFragment : Fragment() {
         btnResume.requestFocus()
     }
 
-    private fun updateSettingsText() {
-        if (settingsViewModel.isSettingsPanelVisible.value != true) return
-        val type = settingsViewModel.currentSettingType.value ?: return
-        val context = requireContext()
-
-        val valueStr = when(type) {
-            SettingType.AUDIO_TRACK -> {
-                val track = viewModel.currentAudioTrack.value
-                track?.let { TrackLogic.buildTrackLabel(it, context) } ?: ""
-            }
-            SettingType.SUBTITLES -> {
-                val track = viewModel.currentSubtitleTrack.value
-                track?.let { TrackLogic.buildTrackLabel(it, context) } ?: ""
-            }
-        }
-
-        ui.updateSettingsText(type, valueStr)
-
-        // список опций
-        val optionsData = viewModel.getOptionsForSetting(type, context)
-        ui.updateSettingsOptions(optionsData)
-    }
-
     // "↳" - туннельный режим: видео выводится напрямую аппаратным декодером
     private fun updateVideoBadge() {
         val info = viewModel.videoResolution.value.orEmpty()
@@ -1544,7 +1460,6 @@ class PlayerFragment : Fragment() {
         // До подсчета дорожек кнопки выбора остаются видимыми, как в разметке
         val counts = viewModel.trackCounts.value
         ui.buttonSpeed.isVisible = shown(SettingsRepository.BUTTON_SPEED)
-        ui.buttonResize.isVisible = shown(SettingsRepository.BUTTON_RESIZE)
         ui.buttonPip.isVisible = shown(SettingsRepository.BUTTON_PIP) &&
             (activity as? PlayerActivity)?.supportsPictureInPicture == true
         ui.buttonQuality.isVisible = shown(SettingsRepository.BUTTON_QUALITY) && (counts == null || counts.video > 1)
@@ -1561,9 +1476,7 @@ class PlayerFragment : Fragment() {
     private fun setupBackPressedHandler() {
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (settingsViewModel.isSettingsPanelVisible.value == true) {
-                    settingsViewModel.closePanel()
-                } else if (ui.controlsView.isVisible) {
+                if (ui.controlsView.isVisible) {
                     ui.hideControls()
                 } else if (shouldAskExitConfirmation()) {
                     // Первое нажатие только предупреждает, выход - повторным нажатием
@@ -1637,7 +1550,6 @@ class PlayerFragment : Fragment() {
         if (enabled) {
             dimJob?.cancel()
             timerController.stopControlsTimer()
-            settingsViewModel.closePanel()
             sideMenuDialog?.dismiss()
             zoomDialog?.dismiss()
         }

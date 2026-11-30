@@ -33,6 +33,7 @@ class SideMenuAdapter(
         private val icon: ImageView = itemView.findViewById(R.id.item_icon)
         private val title: TextView = itemView.findViewById(R.id.item_title)
         private val description: TextView = itemView.findViewById(R.id.item_description)
+        private val selected: ImageView = itemView.findViewById(R.id.item_selected)
 
         init {
             itemView.setOnClickListener {
@@ -66,7 +67,10 @@ class SideMenuAdapter(
                 icon.isVisible = false
             }
 
-            itemView.isSelected = item.isSelected
+            // Галочка обозначает активную дорожку, белый фон — фокус пульта.
+            itemView.isSelected = false
+            selected.isVisible = item.isSelected
+            itemView.isActivated = item.isSelected
         }
     }
 
