@@ -51,10 +51,13 @@ internal object JustPlusSegments {
     fun active(segments: List<Segment>, positionMs: Long, durationMs: Long): Segment? =
         segments.filter { positionMs >= it.startMs && positionMs < it.endMs }
             .maxByOrNull { it.endMs }?.let { segment ->
-                if (segment.kind == Kind.SKIP && isEndCredits(segment, durationMs))
-                    segment.copy(kind = Kind.CREDITS)
-                else segment
+                val kind = displayKind(segment, durationMs)
+                if (kind == segment.kind) segment else segment.copy(kind = kind)
             }
+
+    // Одинаковая классификация для кнопки пропуска и цветной разметки.
+    fun displayKind(segment: Segment, durationMs: Long): Kind =
+        if (segment.kind == Kind.SKIP && isEndCredits(segment, durationMs)) Kind.CREDITS else segment.kind
 
     private fun isEndCredits(segment: Segment, durationMs: Long): Boolean =
         durationMs > 0 && segment.endMs >= durationMs * 0.95 &&

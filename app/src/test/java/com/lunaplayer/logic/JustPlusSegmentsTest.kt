@@ -85,4 +85,14 @@ class JustPlusSegmentsTest {
         assertFalse(ad.watchedPosition(90000, 100000))
         assertTrue(ad.watchedPosition(95000, 100000))
     }
+
+    @Test
+    fun `timeline classification agrees with skip action without guessing opening type`() {
+        val opening = JustPlusSegments.Segment(5000, 15000, JustPlusSegments.Kind.SKIP)
+        val ending = JustPlusSegments.Segment(90000, 100000, JustPlusSegments.Kind.SKIP)
+        assertEquals(JustPlusSegments.Kind.SKIP, JustPlusSegments.displayKind(opening, 100000))
+        assertEquals(JustPlusSegments.Kind.CREDITS, JustPlusSegments.displayKind(ending, 100000))
+        assertEquals(JustPlusSegments.Kind.AD,
+            JustPlusSegments.displayKind(ending.copy(kind = JustPlusSegments.Kind.AD), 100000))
+    }
 }

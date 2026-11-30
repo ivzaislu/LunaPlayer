@@ -1083,6 +1083,8 @@ class PlayerFragment : Fragment() {
         }
         viewModel.duration.observe(viewLifecycleOwner) { duration ->
             ui.seekBar.max = duration.toInt()
+            // Если длительность стала известна после разметки, обновляем её масштаб.
+            ui.seekBar.setSegmentMarkers(viewModel.segmentMarkers.value.orEmpty(), duration)
             // Обновляем метки при изменении длительности
             val current = viewModel.currentPosition.value ?: 0L
             updateTimeLabelsUI(current)
