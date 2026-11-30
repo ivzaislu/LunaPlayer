@@ -1,8 +1,9 @@
 package com.lunaplayer.logic
 
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.channels.Channel
+import android.util.Log
 import kotlinx.coroutines.coroutineScope
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -49,7 +50,7 @@ internal class OnlineSegmentFinder(
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Key, Cached>?): Boolean = size > 64
     }
 
-    suspend fun find(key: Key): List<Match> {
+    suspend fun find(key: Key, onPartial: (List<Match>) -> Unit = {}): List<Match> {
         synchronized(cache) {
             cache[key]?.takeIf { now() < it.expiresAt }?.let { return it.result }
         }
@@ -62,15 +63,29 @@ internal class OnlineSegmentFinder(
             if (key.tmdb != null || key.imdb != null) add(Source.THEINTRODB)
         }
         val results = coroutineScope {
-            sources.map { source ->
-                async(Dispatchers.IO) {
-                    try {
+            val channel = Channel<Pair<Source, List<Candidate>?>>(sources.size)
+            val received = mutableListOf<List<Candidate>?>()
+            sources.forEach { source ->
+                launch(Dispatchers.IO) {
+                    val result = try {
                         if (source == Source.ANISKIP) animeSegments(key)
                         else request(url(source, key))?.let { parse(source, it, key.durationMs) }
                     } catch (e: CancellationException) { throw e }
                     catch (_: Exception) { null }
+                    channel.send(source to result)
                 }
-            }.awaitAll()
+            }
+            repeat(sources.size) {
+                val (source, result) = channel.receive()
+                received.add(result)
+                Log.d("LunaSegments", "source=$source result=${result?.size?.toString() ?: "failed"}")
+                // До завершения всех запросов предлагаем только ручной пропуск.
+                if (received.size < sources.size) {
+                    onPartial(vote(received.filterNotNull().flatten()).map { it.copy(votes = 1) })
+                }
+            }
+            channel.close()
+            received
         }
         val matches = vote(results.filterNotNull().flatten())
         // При ошибках сервиса — короткий TTL, не маскирующий длительный сбой.

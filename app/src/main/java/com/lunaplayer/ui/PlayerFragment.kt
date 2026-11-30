@@ -507,6 +507,7 @@ class PlayerFragment : Fragment() {
             else view?.requestFocus()
         }
         button.isVisible = visible
+        if (visible) button.bringToFront()
         if (undo) {
             button.setText(R.string.skip_undo)
         } else if (segment != null) {

@@ -108,6 +108,32 @@ class OnlineSegmentFinderTest {
     }
 
     @Test
+    fun `fast result is offered manually before slow sources finish`() = runBlocking {
+        val gate = java.util.concurrent.CountDownLatch(1)
+        val partials = mutableListOf<List<OnlineSegmentFinder.Match>>()
+        val finder = OnlineSegmentFinder(request = { url ->
+            if (url.host == "api.skipdb.tv") {
+                """{"segments":{"intro":{"start_ms":10000,"end_ms":20000}}}"""
+            } else {
+                check(gate.await(3, java.util.concurrent.TimeUnit.SECONDS))
+                if (url.host == "api.introdb.app")
+                    """{"intro":{"start_sec":10,"end_sec":20}}"""
+                else "{}"
+            }
+        }, now = { 0L })
+        try {
+            val result = finder.find(key) { partial ->
+                partials.add(partial)
+                if (partial.isNotEmpty()) gate.countDown()
+            }
+            assertTrue(partials.any { it.singleOrNull()?.votes == 1 })
+            assertEquals(2, result.single().votes)
+        } finally {
+            gate.countDown()
+        }
+    }
+
+    @Test
     fun `cache expires and keys include duration`() = runBlocking {
         var clock = 0L
         val calls = AtomicInteger()

@@ -281,6 +281,11 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     /** Размер кадра текущего видео (для подписи стереоформата: Half или Full) */
     val videoSize: VideoSize? get() = lastVideoSize
     var isUserInteracting = false
+        set(value) {
+            if (field == value) return
+            field = value
+            if (!value) updateSkipSegment()
+        }
 
     // Состояние воспроизведения при уходе с экрана (onPause), чтобы в onResume
     // не запускать видео, которое пользователь сам поставил на паузу
@@ -477,6 +482,13 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private var onlineSegmentKey: Pair<String, OnlineSegmentFinder.Key>? = null
     private var onlineSegmentJob: kotlinx.coroutines.Job? = null
     private var onlineSegments = emptyList<OnlineSegmentFinder.Match>()
+    private var segmentDiagnostic: String? = null
+
+    private fun segmentLog(message: String) {
+        if (segmentDiagnostic == message) return
+        segmentDiagnostic = message
+        Log.d("LunaSegments", message)
+    }
     private var localSegments = emptyList<JustPlusSegments.Segment>()
 
     private fun resetOnlineSegments() {
@@ -503,14 +515,19 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         resetOnlineSegments()
         onlineSegmentKey = lookup
         if (lookup == null) return
+        Log.d("LunaSegments", "online lookup started")
         onlineSegmentJob = viewModelScope.launch {
-            val found = onlineSegmentFinder.find(lookup.second)
-            if (onlineSegmentKey == lookup && player?.currentMediaItem?.mediaId == lookup.first &&
-                repository.isOnlineSegmentSearchEnabled()) {
-                onlineSegments = found
-                segmentDurationMs = -1L
-                updateSkipSegment()
+            fun publish(found: List<OnlineSegmentFinder.Match>) {
+                if (onlineSegmentKey == lookup && player?.currentMediaItem?.mediaId == lookup.first &&
+                    repository.isOnlineSegmentSearchEnabled()) {
+                    onlineSegments = found
+                    segmentDurationMs = -1L
+                    updateSkipSegment()
+                }
             }
+            val found = onlineSegmentFinder.find(lookup.second, ::publish)
+            Log.d("LunaSegments", "online lookup completed: ${found.size} segments")
+            publish(found)
         }
     }
 
@@ -582,6 +599,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         if (skipUndo?.itemId != id) clearSkipUndo()
         if (p == null || p.isCurrentMediaItemLive ||
             !p.isCurrentMediaItemSeekable || p.duration <= 0) {
+            segmentLog("unavailable: live=${p?.isCurrentMediaItemLive} seekable=${p?.isCurrentMediaItemSeekable} durationKnown=${(p?.duration ?: 0L) > 0}")
             setActiveSkipSegment(null)
             if (onlineSegmentKey != null) resetOnlineSegments()
             updateSegmentMarkers(emptyList())
@@ -598,8 +616,15 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             segmentDurationMs = p.duration
             localSegments = FileChapterReader.merge(fileChapters, segmentTimeline.scaled(p.duration), p.duration)
             scaledSegments = OnlineSegmentFinder.merge(localSegments, onlineSegments, p.duration)
+            Log.d("LunaSegments", "timeline rebuilt: supplied=${segmentTimeline.segments.size} chapters=${fileChapters.size} online=${onlineSegments.size} usable=${scaledSegments.size}")
         }
         updateSegmentMarkers(scaledSegments)
+        if (scaledSegments.isEmpty()) {
+            val meta = getPlayingItem()?.justPlus
+            segmentLog("no segments: justPlus=${meta != null} supplied=${!meta?.segments.isNullOrBlank()} onlineEnabled=${repository.isOnlineSegmentSearchEnabled()} lookupPossible=${onlineSegmentKey != null}")
+        } else {
+            segmentLog("segments available: count=${scaledSegments.size}")
+        }
         if (p.playbackState != Player.STATE_READY || isUserInteracting ||
             _showResumeDialogEvent.value != null || skipUndo != null) {
             setActiveSkipSegment(null)
@@ -626,6 +651,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             p.isPlaying && segmentSkipState.canAutoSkip(segment)) {
             performSegmentSkip(segment)
         } else {
+            if (_activeSkipSegment.value != segment) Log.d("LunaSegments", "show skip: kind=${segment.kind}")
             setActiveSkipSegment(segment)
         }
     }
@@ -915,6 +941,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         } else {
             // Последнее значение после остановки загрузки (на паузе буфер мог дозаполниться)
             updateBufferInfo(p)
+            updateSkipSegment()
         }
     }
 
@@ -1208,11 +1235,13 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         seekTo(position)
         player?.play()
         _showResumeDialogEvent.value = null
+        updateSkipSegment()
     }
 
     fun cancelResume() {
         player?.play()
         _showResumeDialogEvent.value = null
+        updateSkipSegment()
     }
 
     private fun updateVideoInfoBadge(format: Format) {
