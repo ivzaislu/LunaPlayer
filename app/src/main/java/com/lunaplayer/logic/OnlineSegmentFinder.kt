@@ -14,6 +14,12 @@ import org.json.JSONArray
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.suspendCancellableCoroutine
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.Response
+import java.io.IOException
+import kotlin.coroutines.resume
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import kotlin.math.roundToLong
@@ -24,7 +30,7 @@ import kotlin.math.roundToLong
  * HTTP-заголовков воспроизведения, таймкодов пользователя и учётных данных.
  */
 internal class OnlineSegmentFinder(
-    private val request: (HttpUrl) -> String? = ::fetch,
+    private val request: suspend (HttpUrl) -> String? = ::fetch,
     private val now: () -> Long = { android.os.SystemClock.elapsedRealtime() }
 ) {
     data class Key(val imdb: String?, val tmdb: Long?, val season: Int?, val episode: Int?, val durationMs: Long) {
@@ -181,17 +187,37 @@ internal class OnlineSegmentFinder(
             .followSslRedirects(false)
             .build()
 
-        private fun fetch(url: HttpUrl): String? {
+        private suspend fun fetch(url: HttpUrl): String? {
             val req = Request.Builder().url(url)
                 .header("Accept", "application/json")
                 .header("User-Agent", "LunaPlayer").build()
-            return client.newCall(req).execute().use { response ->
-                if (response.code == 404) return@use "{}"
-                if (!response.isSuccessful) return@use null
-                val stream = response.body.source()
-                if (stream.request(262145L)) return@use null
-                stream.readUtf8()
-            }
+            return fetchCall(client.newCall(req))
+        }
+
+        /** При смене серии отменяем не только coroutine, но и фактический HTTP-запрос.
+         * Ответ читается на потоке OkHttp, ограничение объёма сохранено.
+         */
+        internal suspend fun fetchCall(call: Call): String? = suspendCancellableCoroutine { continuation ->
+            continuation.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) {
+                    continuation.resume(null)
+                }
+
+                override fun onResponse(call: Call, response: Response) {
+                    val result = try {
+                        response.use {
+                            if (!continuation.isActive) return@use null
+                            if (it.code == 404) return@use "{}"
+                            if (!it.isSuccessful) return@use null
+                            val stream = it.body.source()
+                            if (stream.request(262145L)) return@use null
+                            stream.readUtf8()
+                        }
+                    } catch (_: IOException) { null }
+                    continuation.resume(result)
+                }
+            })
         }
 
         internal fun url(source: Source, key: Key): HttpUrl {

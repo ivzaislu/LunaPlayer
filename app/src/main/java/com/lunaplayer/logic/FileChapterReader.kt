@@ -2,6 +2,7 @@ package com.lunaplayer.logic
 
 import android.content.Context
 import android.net.Uri
+import kotlinx.coroutines.CancellationException
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
@@ -15,26 +16,30 @@ internal object FileChapterReader {
     private const val MAX_CHAPTERS = 512
     private const val MAX_TITLE = 4096
 
-    fun read(context: Context, uri: Uri): List<Chapter> = try {
+    fun read(context: Context, uri: Uri, checkActive: () -> Unit = {}): List<Chapter> = try {
+        checkActive()
         when (uri.scheme) {
             "file" -> RandomAccessFile(requireNotNull(uri.path), "r").use {
-                readChannel(it.channel, 0, it.length())
+                readChannel(it.channel, 0, it.length(), checkActive)
             }
             "content" -> context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { asset ->
                 asset.createInputStream().use { stream ->
                     val length = asset.declaredLength.takeIf { it >= 0 }
                         ?: (stream.channel.size() - asset.startOffset)
-                    readChannel(stream.channel, asset.startOffset, length)
+                    readChannel(stream.channel, asset.startOffset, length, checkActive)
                 }
             }.orEmpty()
             else -> emptyList()
         }
-    } catch (_: Exception) { emptyList() }
+    } catch (e: CancellationException) { throw e }
+    catch (_: Exception) { emptyList() }
 
-    private fun readChannel(channel: FileChannel, offset: Long, length: Long): List<Chapter> =
+    private fun readChannel(channel: FileChannel, offset: Long, length: Long, checkActive: () -> Unit): List<Chapter> =
         read(length) { position, count ->
+            checkActive()
             val buffer = ByteBuffer.allocate(count)
             while (buffer.hasRemaining()) {
+                checkActive()
                 if (channel.read(buffer, offset + position + buffer.position()) <= 0)
                     throw java.io.EOFException()
             }
@@ -51,7 +56,8 @@ internal object FileChapterReader {
             val result = if (signature == 0x1A45DFA3L) reader.mkv() else reader.mp4()
             result.filter { it.startMs >= 0 }.distinctBy { it.startMs }.sortedBy { it.startMs }.take(MAX_CHAPTERS)
         }
-    } catch (_: Exception) { emptyList() }
+    } catch (e: CancellationException) { throw e }
+    catch (_: Exception) { emptyList() }
 
     private class Reader(val length: Long, val source: (Long, Int) -> ByteArray) {
         var elements = 0

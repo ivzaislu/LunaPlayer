@@ -1,6 +1,11 @@
 package com.lunaplayer.logic
 
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -150,5 +155,26 @@ class OnlineSegmentFinderTest {
         clock = 600001
         finder.find(key)
         assertEquals(12, calls.get())
+    }
+
+    @Test
+    fun `cancelling lookup cancels its actual okhttp call`() = runBlocking {
+        val entered = java.util.concurrent.CountDownLatch(1)
+        val release = java.util.concurrent.CountDownLatch(1)
+        val client = okhttp3.OkHttpClient.Builder().addInterceptor {
+            entered.countDown()
+            release.await(5, java.util.concurrent.TimeUnit.SECONDS)
+            throw java.io.IOException("test interceptor")
+        }.build()
+        val call = client.newCall(okhttp3.Request.Builder().url("https://example.invalid/").build())
+        val job = launch(start = CoroutineStart.UNDISPATCHED) { OnlineSegmentFinder.fetchCall(call) }
+        try {
+            assertTrue(withContext(Dispatchers.IO) { entered.await(5, java.util.concurrent.TimeUnit.SECONDS) })
+            job.cancelAndJoin()
+            assertTrue(call.isCanceled())
+        } finally {
+            job.cancel()
+            release.countDown()
+        }
     }
 }

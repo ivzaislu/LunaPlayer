@@ -954,6 +954,16 @@ class PlayerManager(
         // Зануляем коллбеки ТОЛЬКО если это полное уничтожение плеера (выход из приложения),
         // чтобы не сломать "горячую перезагрузку" при смене настроек.
         if (isFinalRelease) {
+            // После окончательного release эти данные не нужны для восстановления.
+            bufferAllocator = null
+            currentMediaItems = emptyList()
+            headersByMediaId = emptyMap()
+            trackInfoByMediaId.clear()
+            resolvedMediaTypes.clear()
+            probedMediaTypes.clear()
+            prefetchStore.clear()
+            measuredBandwidthBps = null
+            bandwidthSampleTimeMs = 0L
             playerListener = null
             onMetadataAvailable = null
             onPlayerCreated = null

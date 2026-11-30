@@ -31,6 +31,7 @@ import androidx.media3.exoplayer.hls.playlist.HlsPlaylistTracker
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.ensureActive
 import com.lunaplayer.R
 import com.lunaplayer.data.SettingsRepository
 import com.lunaplayer.data.VideoSettings
@@ -495,6 +496,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         Log.d("LunaSegments", message)
     }
     private var localSegments = emptyList<JustPlusSegments.Segment>()
+    private var chapterSegments = emptyList<JustPlusSegments.Segment>()
 
     private fun resetOnlineSegments() {
         onlineSegmentJob?.cancel()
@@ -525,9 +527,11 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             fun publish(found: List<OnlineSegmentFinder.Match>) {
                 if (onlineSegmentKey == lookup && player?.currentMediaItem?.mediaId == lookup.first &&
                     repository.isOnlineSegmentSearchEnabled()) {
-                    onlineSegments = found
-                    segmentDurationMs = -1L
-                    updateSkipSegment()
+                    if (onlineSegments != found) {
+                        onlineSegments = found
+                        segmentDurationMs = -1L
+                        updateSkipSegment()
+                    }
                 }
             }
             val found = onlineSegmentFinder.find(lookup.second, ::publish)
@@ -556,7 +560,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         if (key == null || key.second.scheme !in setOf("file", "content")) return
         chapterJob = viewModelScope.launch {
             val chapters = withContext(Dispatchers.IO) {
-                FileChapterReader.read(getApplication<Application>(), key.second)
+                FileChapterReader.read(getApplication<Application>(), key.second) { ensureActive() }
             }
             if (chapterKey == key && player?.currentMediaItem?.mediaId == key.first &&
                 player?.currentMediaItem?.localConfiguration?.uri == key.second) {
@@ -619,6 +623,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
         if (segmentDurationMs != p.duration) {
             segmentDurationMs = p.duration
+            chapterSegments = FileChapterReader.merge(fileChapters, emptyList(), p.duration)
             localSegments = FileChapterReader.merge(fileChapters, segmentTimeline.scaled(p.duration), p.duration)
             scaledSegments = OnlineSegmentFinder.merge(localSegments, onlineSegments, p.duration)
             Log.d("LunaSegments", "timeline rebuilt: supplied=${segmentTimeline.segments.size} chapters=${fileChapters.size} online=${onlineSegments.size} usable=${scaledSegments.size}")
@@ -648,7 +653,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         // Сильное расхождение длительностей означает другую версию файла.
         // В таком случае даже автоматический режим предлагает кнопку, но не перематывает сам.
         val reference = segmentTimeline.referenceDurationMs
-        val fromChapter = FileChapterReader.merge(fileChapters, emptyList(), p.duration).contains(segment)
+        val fromChapter = segment in chapterSegments
         val online = onlineSegments.firstOrNull { it.segment == segment && segment !in localSegments }
         val reliable = if (online != null) online.votes >= 2 else fromChapter || reference == null ||
             kotlin.math.abs(p.duration.toDouble() - reference) <= reference * 0.1
@@ -1768,8 +1773,12 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun getPlayingItem(): MediaItem? {
-        val playingId = player?.currentMediaItem?.mediaId ?: return null
-        return _currentPlaylist.value?.find { it.uuid == playingId }
+        val p = player ?: return null
+        val playingId = p.currentMediaItem?.mediaId ?: return null
+        val items = _currentPlaylist.value ?: return null
+        // Обычно индекс совпадает. UUID остаётся обязательной проверкой и запасным поиском.
+        return items.getOrNull(p.currentMediaItemIndex)?.takeIf { it.uuid == playingId }
+            ?: items.find { it.uuid == playingId }
     }
 
     // --- Settings Logic ---
