@@ -409,4 +409,10 @@
     <string name="diag_yes">yes</string>
     <string name="diag_no">no</string>
     <string name="diag_builtin">built-in</string>
+    <string name="skip_segment">Skip</string>
+    <string name="skip_intro">Skip intro</string>
+    <string name="skip_recap">Skip recap</string>
+    <string name="skip_credits">Skip credits</string>
+    <string name="skip_ad">Skip ad</string>
+    <string name="skip_preview">Skip preview</string>
 </resources>

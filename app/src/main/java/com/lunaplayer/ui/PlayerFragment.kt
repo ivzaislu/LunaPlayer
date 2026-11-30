@@ -497,7 +497,32 @@ class PlayerFragment : Fragment() {
             currentSwipeTargetIsNext = null
         }
     }
+    private fun showSkipSegmentButton() {
+        val segment = viewModel.activeSkipSegment.value
+        val button = ui.skipSegmentButton
+        val visible = segment != null && !inPictureInPicture
+        if (!visible && button.hasFocus()) {
+            if (ui.controlsView.isVisible) ui.playPauseButton.requestFocus()
+            else view?.requestFocus()
+        }
+        button.isVisible = visible
+        if (segment != null) {
+            button.setText(when (segment.kind) {
+                com.lunaplayer.logic.JustPlusSegments.Kind.INTRO -> R.string.skip_intro
+                com.lunaplayer.logic.JustPlusSegments.Kind.RECAP -> R.string.skip_recap
+                com.lunaplayer.logic.JustPlusSegments.Kind.CREDITS -> R.string.skip_credits
+                com.lunaplayer.logic.JustPlusSegments.Kind.AD -> R.string.skip_ad
+                com.lunaplayer.logic.JustPlusSegments.Kind.PREVIEW -> R.string.skip_preview
+                else -> R.string.skip_segment
+            })
+        }
+    }
+
     private fun setupControls() {
+        ui.skipSegmentButton.setOnClickListener {
+            viewModel.skipCurrentSegment()
+            timerController.resetControlsTimer()
+        }
         // Долгое нажатие на подробности ошибки копирует их (чтобы приложить к issue)
         ui.errorDetails.setOnLongClickListener {
             val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -1078,6 +1103,7 @@ class PlayerFragment : Fragment() {
             }
         }
 
+        viewModel.activeSkipSegment.observe(viewLifecycleOwner) { showSkipSegmentButton() }
         viewModel.duration.observe(viewLifecycleOwner) { duration ->
             ui.seekBar.max = duration.toInt()
             // Обновляем метки при изменении длительности
@@ -1582,6 +1608,7 @@ class PlayerFragment : Fragment() {
             zoomDialog?.dismiss()
         }
         ui.setPictureInPictureMode(enabled)
+        showSkipSegmentButton()
         if (!enabled) {
             resetDimTimer()
             timerController.resetControlsTimer()

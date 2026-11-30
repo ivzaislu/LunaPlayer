@@ -33,6 +33,7 @@ import com.lunaplayer.R
 import com.lunaplayer.data.SettingsRepository
 import com.lunaplayer.data.VideoSettings
 import com.lunaplayer.logic.JustPlusVariantLogic
+import com.lunaplayer.logic.JustPlusSegments
 import com.lunaplayer.logic.StreamTypeLogic
 import com.lunaplayer.logic.TrackLogic
 import com.lunaplayer.model.AspectRatioMode
@@ -291,6 +292,55 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         private set
     private var justPlusReport: JustPlusReportSession? = null
     private var preferredExternalQuality: String? = null
+    private var segmentJson: String? = null
+    private var segmentTimeline = JustPlusSegments.parse(null)
+    private var segmentDurationMs = -1L
+    private var scaledSegments = emptyList<JustPlusSegments.Segment>()
+    private val _activeSkipSegment = MutableLiveData<JustPlusSegments.Segment?>(null)
+    internal val activeSkipSegment: LiveData<JustPlusSegments.Segment?> = _activeSkipSegment
+
+    private fun setActiveSkipSegment(segment: JustPlusSegments.Segment?) {
+        if (_activeSkipSegment.value != segment) _activeSkipSegment.value = segment
+    }
+
+    private fun updateSkipSegment() {
+        val p = player
+        if (p == null || justPlusPlaylist == null || p.isCurrentMediaItemLive ||
+            !p.isCurrentMediaItemSeekable || p.playbackState != Player.STATE_READY || p.duration <= 0 ||
+            isUserInteracting || _showResumeDialogEvent.value != null) {
+            setActiveSkipSegment(null)
+            return
+        }
+        val json = getPlayingItem()?.justPlus?.segments
+        if (segmentJson != json) {
+            segmentJson = json
+            segmentTimeline = JustPlusSegments.parse(json)
+            segmentDurationMs = -1L
+        }
+        if (segmentDurationMs != p.duration) {
+            segmentDurationMs = p.duration
+            scaledSegments = segmentTimeline.scaled(p.duration)
+        }
+        setActiveSkipSegment(JustPlusSegments.active(scaledSegments, p.currentPosition, p.duration))
+    }
+
+    fun skipCurrentSegment() {
+        // Повторная проверка не позволяет старой кнопке перемотать уже другую серию.
+        updateSkipSegment()
+        val segment = _activeSkipSegment.value ?: return
+        seekTo(segment.endMs)
+        setActiveSkipSegment(null)
+    }
+
+    private fun sessionStartPosition(item: MediaItem?, mode: Int): Long {
+        val position = item?.startPositionMs ?: 0L
+        if (mode == SettingsRepository.RESUME_NEVER) return 0L
+        // ask_resume=false означает точное указание позиции вызывающим приложением.
+        if (justPlusPlaylist?.askResume == false) return position
+        val timeline = JustPlusSegments.parse(item?.justPlus?.segments)
+        val duration = timeline.referenceDurationMs ?: return position
+        return if (timeline.watchedPosition(position, duration)) 0L else position
+    }
     private data class VariantRestore(val id: String, val audioId: String?, val subtitleId: String?)
     private var variantRestore: VariantRestore? = null
     private val justPlusReportTimer = object : Runnable {
@@ -362,6 +412,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                     }
                 }
             }
+            updateSkipSegment()
             handler.postDelayed(this, 200)
         }
     }
@@ -403,6 +454,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 // После буферизации или старта обновляем инфо
                 player?.videoFormat?.let { updateVideoInfoBadge(it) }
             }
+            updateSkipSegment()
             captureJustPlusProgress(completed = playbackState == Player.STATE_ENDED)
             if (playbackState == Player.STATE_ENDED) _playbackEnded.value = true
             updateProgressUpdaterState()
@@ -437,7 +489,9 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 }
             }
             ioRetryCount = 0 // Сброс счетчика при смене видео
+            setActiveSkipSegment(null)
             handleMediaItemTransition(mediaItem)
+            updateSkipSegment()
             captureJustPlusProgress()
         }
 
@@ -465,6 +519,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                     reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION)
             }
             captureJustPlusProgress()
+            updateSkipSegment()
             if (reason == Player.DISCONTINUITY_REASON_SEEK) {
                 // При перемотке просто останавливаем текущий процесс детекции, если он был запущен.
                 fpsDetector.stop(player)
@@ -1146,6 +1201,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         val indexedItems = items.mapIndexed { index, item -> item.copy(absoluteIndex = index) }
         hlsFallbackTried.clear()
         _playbackEnded.value = false
+        setActiveSkipSegment(null)
         _showResumeDialogEvent.value = null
         _currentPlaylist.value = indexedItems
         _isM3uPlaylist.value = isM3u
@@ -1167,6 +1223,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         sessionAudioSignature = null // Новый плейлист - выбор дорожки начинается заново
         isFirstItemLoaded = false // Продолжение просмотра - для первого элемента нового плейлиста
         val session = justPlusPlaylist
+        if (session != null) startPos = sessionStartPosition(startItem, sessionResumeMode())
         val sessionAsk = session != null && sessionResumeMode() == SettingsRepository.RESUME_ASK && startPos >= 30_000L
         val sessionPosition = startPos
         if (session != null) {
@@ -1511,7 +1568,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 val item = _currentPlaylist.value?.getOrNull(index)
                 if (justPlusPlaylist != null && item != null) {
                     val mode = sessionResumeMode()
-                    val position = item.startPositionMs
+                    val position = sessionStartPosition(item, mode)
                     val ask = mode == SettingsRepository.RESUME_ASK && position >= 30_000L
                     p.seekTo(index, if (mode == SettingsRepository.RESUME_ALWAYS) position else 0L)
                     p.prepare()

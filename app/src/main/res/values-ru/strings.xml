@@ -413,4 +413,10 @@
     <string name="diag_yes">да</string>
     <string name="diag_no">нет</string>
     <string name="diag_builtin">встроенный</string>
+    <string name="skip_segment">Пропустить</string>
+    <string name="skip_intro">Пропустить заставку</string>
+    <string name="skip_recap">Пропустить предыдущие события</string>
+    <string name="skip_credits">Пропустить титры</string>
+    <string name="skip_ad">Пропустить рекламу</string>
+    <string name="skip_preview">Пропустить анонс</string>
 </resources>

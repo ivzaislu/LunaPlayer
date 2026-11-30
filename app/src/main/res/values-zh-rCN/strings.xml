@@ -399,4 +399,10 @@
     <string name="diag_yes">是</string>
     <string name="diag_no">否</string>
     <string name="diag_builtin">内置</string>
+    <string name="skip_segment">跳过</string>
+    <string name="skip_intro">跳过片头</string>
+    <string name="skip_recap">跳过前情回顾</string>
+    <string name="skip_credits">跳过片尾</string>
+    <string name="skip_ad">跳过广告</string>
+    <string name="skip_preview">跳过预告</string>
 </resources>

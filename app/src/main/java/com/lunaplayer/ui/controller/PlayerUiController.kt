@@ -50,6 +50,7 @@ class PlayerUiController(private val rootView: View) {
     val dimOverlay: View = rootView.findViewById(R.id.dim_overlay)
     val touchZoneTop: View = rootView.findViewById(R.id.touch_zone_top)
     val subtitleView: SubtitleView = rootView.findViewById(R.id.subtitle_view)
+    val skipSegmentButton: TextView = rootView.findViewById(R.id.button_skip_segment)
     val standaloneClock: OutlineTextView = rootView.findViewById(R.id.standalone_clock)
 
     // Buffering
@@ -167,7 +168,7 @@ class PlayerUiController(private val rootView: View) {
             hideHandler.removeCallbacks(hideInfoPanelRunnable)
             topInfoPanel.isVisible = false
             listOf(seekOverlay, gestureContainer, rewindOverlay, ffwdOverlay,
-                overlayPrev, overlayNext, dimOverlay).forEach {
+                overlayPrev, overlayNext, dimOverlay, skipSegmentButton).forEach {
                 it.animate().cancel()
                 it.isVisible = false
             }

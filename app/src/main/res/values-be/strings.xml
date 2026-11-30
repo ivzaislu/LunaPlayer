@@ -387,4 +387,10 @@
     <string name="diag_yes">так</string>
     <string name="diag_no">не</string>
     <string name="diag_builtin">убудаваны</string>
+    <string name="skip_segment">Прапусціць</string>
+    <string name="skip_intro">Прапусціць застаўку</string>
+    <string name="skip_recap">Прапусціць папярэднія падзеі</string>
+    <string name="skip_credits">Прапусціць тытры</string>
+    <string name="skip_ad">Прапусціць рэкламу</string>
+    <string name="skip_preview">Прапусціць анонс</string>
 </resources>

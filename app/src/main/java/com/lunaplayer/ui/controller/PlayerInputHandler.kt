@@ -85,6 +85,30 @@ class PlayerInputHandler(
             viewModel.stopZap()
         }
 
+        // Вниз выбирает видимую кнопку пропуска; OK активирует её, только когда она в фокусе.
+        if (ui.skipSegmentButton.isVisible) {
+            if (currentFocus?.id == R.id.button_skip_segment) {
+                if (isOkKey) {
+                    if (event.repeatCount == 0) ui.skipSegmentButton.performClick()
+                    return true
+                }
+                if (event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                    onShowControls()
+                    return true
+                }
+                if (event.keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+                    onHideControls()
+                    return true
+                }
+            } else if (event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN && !ui.controlsView.isVisible) {
+                ui.skipSegmentButton.requestFocus()
+                return true
+            } else if (event.keyCode == KeyEvent.KEYCODE_DPAD_UP && currentFocus?.id == R.id.seek_bar) {
+                ui.skipSegmentButton.requestFocus()
+                return true
+            }
+        }
+
         when (event.keyCode) {
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
                 if (!ui.controlsView.isVisible && isLiveMode) {
