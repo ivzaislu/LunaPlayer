@@ -56,6 +56,7 @@ import com.lunaplayer.model.ResizeMode
 import com.lunaplayer.model.SubtitleItem
 import com.lunaplayer.player.PlayerManager
 import com.lunaplayer.player.BufferStats
+import com.lunaplayer.player.PlaybackRetryBudget
 import com.lunaplayer.player.NetworkBufferLoadControl
 import com.lunaplayer.utils.MediaFormatHelper
 import com.lunaplayer.utils.afr.RuntimeFpsDetector
@@ -115,10 +116,9 @@ const val SPEED_MENU_CUSTOM = "custom_speed"
 
 class PlayerViewModel(application: Application) : AndroidViewModel(application) {
 
-    private var ioRetryCount = 0
+    private val retryBudget = PlaybackRetryBudget()
     // Элементы (mediaId), которые уже пробовали открыть как HLS после ошибки контейнера
     private val hlsFallbackTried = mutableSetOf<String>()
-    private val MAX_IO_RETRIES = 3
 
     // true, пока плейлист перезагружается для восстановления после ошибки.
     // В этот момент onMediaItemTransition приходит с тем же видео, и сбрасывать
@@ -762,6 +762,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private val progressUpdater = object : Runnable {
         override fun run() {
             val p = playerManager.exoPlayer ?: return
+            retryBudget.onPlaying(p.isPlaying, android.os.SystemClock.elapsedRealtime())
             if (p.isPlaying || p.isLoading) {
                 if (!isUserInteracting) {
                     _currentPosition.value = p.currentPosition
@@ -803,6 +804,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            retryBudget.onPlaying(isPlaying, android.os.SystemClock.elapsedRealtime())
             _isPlaying.value = isPlaying
             captureJustPlusProgress()
             scheduleJustPlusReport()
@@ -818,7 +820,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             _isBuffering.value = (playbackState == Player.STATE_BUFFERING)
             updateLoadingArtwork()
             if (playbackState == Player.STATE_READY) {
-                ioRetryCount = 0 // Сброс счетчика, если видео успешно заиграло
                 _duration.value = player?.duration
                 // После буферизации или старта обновляем инфо
                 player?.videoFormat?.let { updateVideoInfoBadge(it) }
@@ -858,7 +859,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                     return
                 }
             }
-            ioRetryCount = 0 // Сброс счетчика при смене видео
+            retryBudget.enter(mediaItem?.mediaId)
             setActiveSkipSegment(null)
             handleMediaItemTransition(mediaItem)
             updateLoadingArtwork()
@@ -962,11 +963,17 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private fun tryRecoverFromError(error: PlaybackException): Boolean {
         val p = player ?: return false
         val cause = error.cause
-        val TAG = "tryRecoverFromError"
+        val TAG = "LunaRecovery"
+        retryBudget.enter(p.currentMediaItem?.mediaId)
 
-        // Перехват застрявшего HLS плейлиста
+        // Перехват застрявшего HLS плейлиста с общим бюджетом сетевых повторов.
         if (cause is HlsPlaylistTracker.PlaylistStuckException) {
-            Log.w(TAG, "HLS Playlist stuck. Forcing reload...")
+            if (!retryBudget.tryAcquire()) {
+                Log.w(TAG, "HLS stuck: retry budget exhausted")
+                return false
+            }
+            Log.w(TAG, "HLS stuck: retry ${retryBudget.attempts}/${PlaybackRetryBudget.MAX_ATTEMPTS}, live=${p.isCurrentMediaItemLive}")
+            val shouldPlay = p.playWhenReady
             val currentIndex = p.currentMediaItemIndex
             val currentPos = p.currentPosition
 
@@ -977,7 +984,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 p.seekTo(currentIndex, currentPos)
             }
             p.prepare()
-            p.play()
+            p.playWhenReady = shouldPlay
             return true
         }
 
@@ -986,12 +993,12 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
             error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT) {
 
-            if (ioRetryCount < MAX_IO_RETRIES) {
-                ioRetryCount++
-                Log.w(TAG, "IO Error detected ($ioRetryCount/$MAX_IO_RETRIES). Retrying at current position...")
+            if (retryBudget.tryAcquire()) {
+                Log.w(TAG, "IO ${error.errorCodeName}: retry ${retryBudget.attempts}/${PlaybackRetryBudget.MAX_ATTEMPTS}, live=${p.isCurrentMediaItemLive}")
 
                 val currentIndex = p.currentMediaItemIndex
-                val currentPos = p.currentPosition // Сохраняем текущую точку
+                val currentPos = if (p.isCurrentMediaItemLive) C.TIME_UNSET else p.currentPosition
+                val shouldPlay = p.playWhenReady
 
                 // Собираем новый список MediaItem
                 val newItems = mutableListOf<Media3MediaItem>()
@@ -1001,9 +1008,10 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
                 // Переподготавливаем плеер и возвращаем его на то же место
                 isRecoveringFromError = true
-                playerManager.reloadMediaItems(newItems, currentIndex, currentPos)
+                playerManager.reloadMediaItems(newItems, currentIndex, currentPos, shouldPlay)
                 return true
             }
+            Log.w(TAG, "IO ${error.errorCodeName}: retry budget exhausted")
         }
 
         // Попытка восстановления: Неверно определенный контейнер (скрытый HLS/DASH)
@@ -1631,6 +1639,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     fun loadPlaylist(items: List<MediaItem>, startIndex: Int, isM3u: Boolean = false) {
         val indexedItems = items.mapIndexed { index, item -> item.copy(absoluteIndex = index) }
         hlsFallbackTried.clear()
+        retryBudget.reset()
         _playbackEnded.value = false
         preparedArtworkId = null
         _loadingArtworkItemId.value = null

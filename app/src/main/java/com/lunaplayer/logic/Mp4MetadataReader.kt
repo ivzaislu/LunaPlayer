@@ -4,6 +4,7 @@ import android.util.Log
 import com.lunaplayer.logic.UnifiedMetadataReader.TrackInfo
 import com.lunaplayer.logic.UnifiedMetadataReader.TrackType
 import java.io.DataInputStream
+import java.io.EOFException
 import java.io.InputStream
 
 object Mp4MetadataReader {
@@ -13,19 +14,25 @@ object Mp4MetadataReader {
         val tracks = mutableListOf<TrackInfo>()
         try {
             val stream = DataInputStream(inputStream)
-            while (stream.available() > 0) {
+            // available() сообщает о доступных сейчас байтах, а не о конце потока.
+            // Pipe может временно опустеть между ftyp и moov.
+            while (true) {
                 val size = stream.readInt().toLong() and 0xffffffffL
                 val type = readType(stream)
-                val bodySize = if (size == 1L) stream.readLong() - 16 else if (size == 0L) stream.available().toLong() else size - 8
+                if (size == 0L) break // Блок до EOF: без известного размера не ищем moov дальше.
+                val bodySize = if (size == 1L) stream.readLong() - 16 else size - 8
+                if (bodySize < 0 || bodySize > Int.MAX_VALUE) break
 
                 if (type == "moov") {
                     Log.d(TAG, "Found moov atom")
                     parseMoov(stream, bodySize, tracks)
                     break
                 } else {
-                    if (bodySize > 0) stream.skipBytes(bodySize.toInt())
+                    if (stream.skipBytes(bodySize.toInt()).toLong() != bodySize) break
                 }
             }
+        } catch (_: EOFException) {
+            // Обычное завершение или укороченный поток.
         } catch (e: Exception) {
             Log.e(TAG, "Error parsing MP4", e)
         }

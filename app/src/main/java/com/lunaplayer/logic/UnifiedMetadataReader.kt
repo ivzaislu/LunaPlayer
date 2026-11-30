@@ -13,43 +13,29 @@ object UnifiedMetadataReader {
         val type: TrackType = TrackType.UNKNOWN
     )
 
+    internal fun isMp4Header(header: ByteArray, bytesRead: Int): Boolean =
+        bytesRead >= 8 && header.size >= 8 &&
+            header[4] == 0x66.toByte() && header[5] == 0x74.toByte() &&
+            header[6] == 0x79.toByte() && header[7] == 0x70.toByte()
+
     fun parse(inputStream: InputStream): List<TrackInfo> {
-        // Читаем заголовок (8 байт достаточно для MKV и MP4 ftyp)
+        // Читаем заголовок (8 байт достаточно для сигнатуры MP4 ftyp)
         val header = ByteArray(8)
 
-        // Важно: используем read, который гарантированно читает или возвращает -1
-        // Но для InputStream это не гарантировано, поэтому лучше читать в цикле или использовать DataInputStream
-        // Но здесь мы просто попробуем прочитать один раз.
-        val bytesRead = inputStream.read(header)
-
-        if (bytesRead < 4) {
-            // Слишком мало данных, даже для сигнатуры
-            return emptyList()
+        var bytesRead = 0
+        while (bytesRead < header.size) {
+            val count = inputStream.read(header, bytesRead, header.size - bytesRead)
+            if (count <= 0) break
+            bytesRead += count
         }
+        if (!isMp4Header(header, bytesRead)) return emptyList()
 
         // Создаем PushbackInputStream, чтобы вернуть прочитанные байты обратно в поток
         val pushbackStream = PushbackInputStream(inputStream, 8)
         pushbackStream.unread(header, 0, bytesRead)
 
         return try {
-            when {
-                // MKV Header: 1A 45 DF A3
-//                header.take(4).toByteArray().contentEquals(byteArrayOf(0x1A, 0x45, 0xDF.toByte(), 0xA3.toByte())) -> {
-//                    MatroskaMetadataReader.parse(pushbackStream)
-//                }
-
-                // MP4 ftyp (обычно с 4-го байта)
-                // ftyp сигнатура: 4 байта размер, 4 байта 'ftyp'
-                bytesRead >= 8 && String(header, 4, 4, Charsets.US_ASCII) == "ftyp" -> {
-                    Mp4MetadataReader.parse(pushbackStream)
-                }
-                else -> {
-                    // Неизвестный формат.
-                    // ВАЖНО: Мы не читаем дальше. Мы просто выходим.
-                    // ParsingDataSource увидит, что мы закончили, и закроет пайп.
-                    emptyList()
-                }
-            }
+            Mp4MetadataReader.parse(pushbackStream)
         } catch (_: Exception) {
             emptyList()
         }

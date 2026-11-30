@@ -57,47 +57,72 @@ class ParsingDataSource(
     private val pipeSink = object : DataSink {
         // Если null, мы не пишем в пайп.
         @Volatile private var session: ParseSession? = null
+        private val header = ByteArray(8)
+        private var headerSize = 0
+        private var probing = false
 
         override fun open(dataSpec: DataSpec) {
-            // Запускаем парсинг только если это начало файла и метаданные еще не были распарсены
-            if (dataSpec.position == 0L && !isMetadataParsed()) {
-                stopParsing() // Закрываем старую сессию на всякий случай
+            stopParsing()
+            headerSize = 0
+            // До определения формата не создаём pipe и coroutine.
+            probing = dataSpec.position == 0L && !isMetadataParsed()
+        }
 
-                val pipedOut = PipedOutputStream()
-                val pipedIn = try {
-                    PipedInputStream(pipedOut, PIPE_BUFFER_SIZE)
-                } catch (e: IOException) {
-                    Log.e(TAG, "Failed to create pipes", e)
-                    return
-                }
+        private fun startParsing() {
+            val pipedOut = PipedOutputStream()
+            val pipedIn = try {
+                PipedInputStream(pipedOut, PIPE_BUFFER_SIZE)
+            } catch (e: IOException) {
+                Log.e(TAG, "Failed to create pipes", e)
+                return
+            }
 
-                // Создаем новый scope для каждой задачи парсинга
-                val newSession = ParseSession(pipedOut, pipedIn, CoroutineScope(Dispatchers.IO + Job()))
-                session = newSession
-                newSession.scope.launch {
-                    try {
-                        Log.d(TAG, "Start parsing metadata...")
-                        val metadata = UnifiedMetadataReader.parse(pipedIn)
-                        Log.d(TAG, "Parsing finished. Found ${metadata.size} tracks.")
+            // Создаем новый scope для каждой задачи парсинга
+            val newSession = ParseSession(pipedOut, pipedIn, CoroutineScope(Dispatchers.IO + Job()))
+            session = newSession
+            newSession.scope.launch {
+                try {
+                    Log.d(TAG, "Start parsing metadata...")
+                    val metadata = UnifiedMetadataReader.parse(pipedIn)
+                    Log.d(TAG, "Parsing finished. Found ${metadata.size} tracks.")
 
-                        if (metadata.isNotEmpty()) {
-                            metadata.forEach {
-                                Log.d(TAG, " - Track: ID=${it.trackId}, Name=${it.name}, Lang=${it.language}")
-                            }
-                            onMetadataParsed(metadata.associateBy { it.trackId })
+                    if (metadata.isNotEmpty()) {
+                        metadata.forEach {
+                            Log.d(TAG, " - Track: ID=${it.trackId}, Name=${it.name}, Lang=${it.language}")
                         }
-                    } catch (e: Exception) {
-                        // Pipe closed, Interrupted, etc. - это нормальные сценарии завершения
-                        Log.w(TAG, "Metadata parsing stopped: ${e.message}")
-                    } finally {
-                        // Закрываем только потоки своей сессии
-                        try { pipedIn.close() } catch (_: Exception) {}
+                        onMetadataParsed(metadata.associateBy { it.trackId })
                     }
+                } catch (e: Exception) {
+                    // Pipe closed, Interrupted, etc. - это нормальные сценарии завершения
+                    Log.w(TAG, "Metadata parsing stopped: ${e.message}")
+                } finally {
+                    // Закрываем только потоки своей сессии
+                    try { pipedIn.close() } catch (_: Exception) {}
                 }
             }
         }
 
         override fun write(buffer: ByteArray, offset: Int, length: Int) {
+            var start = offset
+            var count = length
+            if (probing) {
+                val take = minOf(header.size - headerSize, count)
+                buffer.copyInto(header, headerSize, start, start + take)
+                headerSize += take
+                start += take
+                count -= take
+                if (headerSize < header.size) return
+                probing = false
+                // TS, m3u8, ключи шифрования и прочие неподдерживаемые данные
+                // проходят напрямую. MP4/fMP4 init сохраняет прежний анализ.
+                if (!UnifiedMetadataReader.isMp4Header(header, headerSize) || isMetadataParsed()) return
+                startParsing()
+                writeToParser(header, 0, headerSize)
+            }
+            if (count > 0) writeToParser(buffer, start, count)
+        }
+
+        private fun writeToParser(buffer: ByteArray, offset: Int, length: Int) {
             val current = session ?: return
 
             if (current.totalBytesWritten >= MAX_BYTES_TO_PARSE) {
@@ -120,6 +145,8 @@ class ParsingDataSource(
         }
 
         override fun close() {
+            probing = false
+            headerSize = 0
             stopParsing()
         }
 

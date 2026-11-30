@@ -574,6 +574,17 @@ class PlayerManager(
 
         measuredBandwidthBps = null
         player.addAnalyticsListener(object : AnalyticsListener {
+            override fun onLoadError(
+                eventTime: AnalyticsListener.EventTime,
+                loadEventInfo: androidx.media3.exoplayer.source.LoadEventInfo,
+                mediaLoadData: androidx.media3.exoplayer.source.MediaLoadData,
+                error: java.io.IOException,
+                wasCanceled: Boolean
+            ) {
+                // Не логируем URI, заголовки или текст исключения (в них бывают токены).
+                Log.w("LunaNetwork", "load error: type=${mediaLoadData.dataType}, cause=${error.javaClass.simpleName}, bytes=${loadEventInfo.bytesLoaded}, canceled=$wasCanceled")
+            }
+
             override fun onBandwidthEstimate(eventTime: AnalyticsListener.EventTime, totalLoadTimeMs: Int,
                                              totalBytesLoaded: Long, bitrateEstimate: Long) {
                 if (totalLoadTimeMs > 0 && totalBytesLoaded > 0 && bitrateEstimate > 0) {
