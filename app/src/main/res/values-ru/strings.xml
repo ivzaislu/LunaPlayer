@@ -451,4 +451,6 @@
     <string name="luna_group_remote">Пульт управления</string>
     <string name="luna_group_touch">Сенсорное управление</string>
     <string name="luna_group_maintenance">Обслуживание</string>
+    <string name="luna_choice_single_hint">Выберите значение для применения</string>
+    <string name="luna_choice_multi_hint">Изменения применяются сразу</string>
 </resources>

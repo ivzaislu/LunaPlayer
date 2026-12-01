@@ -437,4 +437,6 @@
     <string name="luna_group_remote">遥控器</string>
     <string name="luna_group_touch">触控操作</string>
     <string name="luna_group_maintenance">维护</string>
+    <string name="luna_choice_single_hint">选择要应用的值</string>
+    <string name="luna_choice_multi_hint">更改立即生效</string>
 </resources>

@@ -425,4 +425,6 @@
     <string name="luna_group_remote">Пульт кіравання</string>
     <string name="luna_group_touch">Сэнсарнае кіраванне</string>
     <string name="luna_group_maintenance">Абслугоўванне</string>
+    <string name="luna_choice_single_hint">Выберыце значэнне для прымянення</string>
+    <string name="luna_choice_multi_hint">Змены прымяняюцца адразу</string>
 </resources>

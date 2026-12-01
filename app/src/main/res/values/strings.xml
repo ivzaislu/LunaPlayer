@@ -446,4 +446,6 @@
     <string name="luna_group_remote">Remote control</string>
     <string name="luna_group_touch">Touch controls</string>
     <string name="luna_group_maintenance">Maintenance</string>
+    <string name="luna_choice_single_hint">Select a value to apply it</string>
+    <string name="luna_choice_multi_hint">Changes apply immediately</string>
 </resources>
