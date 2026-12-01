@@ -70,7 +70,7 @@ internal class PlaybackGestureOverlay(
         hideIndicator(R.id.ffwd_overlay)
     }
 
-    private val timeFormatSeconds = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+    private val timeFormatSeconds by lazy(LazyThreadSafetyMode.NONE) { SimpleDateFormat("HH:mm:ss", Locale.getDefault()) }
 
     /** Карточка соседнего видео вместо иконки; без [target] (выход) - иконка. */
     private fun setSwipeTarget(icon: ImageView, card: View, target: MediaItem?, iconRes: Int, showIndexBadge: Boolean) {
