@@ -17,6 +17,8 @@ import androidx.core.view.children
 import androidx.core.view.doOnPreDraw
 import androidx.core.view.isVisible
 import com.lunaplayer.R
+import com.lunaplayer.utils.IntentUtils
+import com.lunaplayer.utils.startupTrace
 
 /** Навигация Luna Dashboard. Не читает и не записывает настройки воспроизведения. */
 internal class SettingsNavigationController(
@@ -40,6 +42,7 @@ internal class SettingsNavigationController(
     private val categoryViews = mutableListOf<View>()
     private var selectedCategory = -1
     private var selectedAt = 0L
+    private var firstPagePresented = false
     private val loadedPages = mutableMapOf<Int, ViewGroup>()
     private val preparedPages = mutableMapOf<Int, ViewGroup>()
     private var inflatingIndex: Int? = null
@@ -90,6 +93,11 @@ internal class SettingsNavigationController(
 
     private fun setupCategories(initialCategory: Int) {
         val container = activity.findViewById<LinearLayout>(R.id.settings_categories)
+        val initialIndex = initialCategory.coerceIn(categories.indices)
+        val requestedAt = SystemClock.elapsedRealtime()
+        // The first page can inflate concurrently with the rail. Never do this in the synchronous test path.
+        if (inflatePage != null) requestPage(initialIndex)
+        startupTrace("settings.rail") {
         categories.forEachIndexed { index, category ->
             val view = activity.layoutInflater.inflate(R.layout.item_settings_category, container, false)
             view.findViewById<ImageView>(R.id.category_icon).setImageResource(category.iconRes)
@@ -104,13 +112,14 @@ internal class SettingsNavigationController(
             container.addView(view)
             categoryViews.add(view)
         }
-        selectCategory(initialCategory.coerceIn(categories.indices))
+        }
+        selectCategory(initialIndex, requestedAt)
     }
 
-    private fun selectCategory(index: Int) {
+    private fun selectCategory(index: Int, requestedAt: Long = SystemClock.elapsedRealtime()) {
         if (released || index == selectedCategory) return
         selectedCategory = index
-        selectedAt = SystemClock.elapsedRealtime()
+        selectedAt = requestedAt
         pendingRightIndex = null
         pendingInitialFocus = null
         val category = categories[index]
@@ -132,7 +141,6 @@ internal class SettingsNavigationController(
             existing.isVisible = true
             logPageReady(index, existing, cached = true)
             restorePendingFocus(index)
-            preloadNeighbor(index)
             return
         }
         val prepared = preparedPages.remove(index)
@@ -147,7 +155,6 @@ internal class SettingsNavigationController(
             logPageReady(index, prepared, cached = false)
             Log.i("LunaSettings", "pageBound: section=${categories[index].sectionId} attachMs=${attachedAt - startedAt} bindMs=${SystemClock.elapsedRealtime() - attachedAt}")
             restorePendingFocus(index)
-            preloadNeighbor(index)
         } else {
             requestPage(index)
         }
@@ -188,7 +195,18 @@ internal class SettingsNavigationController(
         val requestedAt = selectedAt
         page.doOnPreDraw {
             if (!released && selectedCategory == index && selectedAt == requestedAt && page.isShown) {
-                Log.i("LunaSettings", "pageReady: section=${categories[index].sectionId} selectionMs=${SystemClock.elapsedRealtime() - requestedAt} cached=$cached")
+                val now = SystemClock.elapsedRealtime()
+                Log.i("LunaSettings", "pageReady: section=${categories[index].sectionId} selectionMs=${now - requestedAt} cached=$cached")
+                if (!firstPagePresented) {
+                    firstPagePresented = true
+                    val openedAt = activity.intent?.getLongExtra(IntentUtils.EXTRA_SETTINGS_OPENED_AT, 0L) ?: 0L
+                    val launchMs = if (openedAt in 1L..now) now - openedAt else -1L
+                    Log.i("LunaSettings", "firstPageReady: launchMs=$launchMs")
+                }
+                // Neighbor work must not compete with the first selected page's measure/draw.
+                page.post {
+                    if (!released && selectedCategory == index && selectedAt == requestedAt) preloadNeighbor(index)
+                }
             }
         }
     }

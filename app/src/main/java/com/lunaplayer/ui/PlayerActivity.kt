@@ -225,7 +225,7 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onStop() {
         if (!isTrampoline && !isChangingConfigurations && !isFinishing) {
-            viewModel.reportJustPlus()
+            startupTrace("activity.stopReport") { viewModel.reportJustPlus() }
         }
         super.onStop()
     }

@@ -687,10 +687,12 @@ class PlayerFragment : Fragment() {
                 if (modeId > 0) putExtra(IntentUtils.EXTRA_SETTINGS_DISPLAY_MODE, modeId)
             }
         }
-        timerController.stopControlsTimer()
-        sideMenu.dismissSilently()
-        ui.hideControls()
-        startActivity(intent)
+        startupTrace("settings.open") {
+            timerController.stopControlsTimer()
+            sideMenu.dismissSilently()
+            ui.hideControls()
+            startActivity(intent)
+        }
     }
 
     private fun showSegmentsMenu(focusId: String? = null) {
@@ -1442,7 +1444,7 @@ class PlayerFragment : Fragment() {
 
     override fun onPause() {
         super.onPause()
-        viewModel.saveCurrentSettings()
+        startupTrace("fragment.pauseSave") { viewModel.saveCurrentSettings() }
     }
 
     override fun onStop() {

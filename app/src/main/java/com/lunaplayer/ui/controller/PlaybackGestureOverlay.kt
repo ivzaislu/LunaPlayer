@@ -138,7 +138,7 @@ internal class PlaybackGestureOverlay(
      * @param target Видео, на которое переключит свайп: карточка с постером или номером вместо иконки
      */
     fun updatePlaylistSwipe(offsetPx: Float, screenWidth: Int, title: String, isExitMode: Boolean, target: MediaItem? = null, showIndexBadge: Boolean = true) {
-        gestureContainer.isVisible = false
+        hideIndicator(R.id.gesture_indicator_container)
 
         // Порог срабатывания (50% экрана)
         val thresholdPassed = abs(offsetPx) > (screenWidth / 2)

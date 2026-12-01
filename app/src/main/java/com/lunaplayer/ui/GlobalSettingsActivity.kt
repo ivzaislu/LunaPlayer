@@ -40,6 +40,7 @@ import com.lunaplayer.ui.controller.AudioMixDialogController
 import com.lunaplayer.ui.controller.SettingsNavigationController
 import com.lunaplayer.utils.LocaleUtils
 import com.lunaplayer.utils.IntentUtils
+import com.lunaplayer.utils.startupTrace
 import com.lunaplayer.viewmodel.GlobalSettingsViewModel
 import com.lunaplayer.viewmodel.UpdateViewModel
 
@@ -178,9 +179,9 @@ class GlobalSettingsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val createdAt = SystemClock.elapsedRealtime()
-        super.onCreate(savedInstanceState)
-        preservePlayerDisplayMode()
-        setContentView(R.layout.activity_global_settings)
+        startupTrace("settings.superCreate") { super.onCreate(savedInstanceState) }
+        startupTrace("settings.displayMode") { preservePlayerDisplayMode() }
+        startupTrace("settings.shellInflate") { setContentView(R.layout.activity_global_settings) }
         val inflatedAt = SystemClock.elapsedRealtime()
 
         bindShell()
