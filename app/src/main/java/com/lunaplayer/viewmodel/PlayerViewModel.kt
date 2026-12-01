@@ -805,7 +805,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             setOf("http", "https", "smb", "rtsp", "ftp")
         val videoBitrate = playerManager.exoPlayer?.videoFormat?.bitrate?.takeIf { it > 0 }?.toLong()
         val stats = BufferStats(ahead, percent, if (network) playerManager.getMeasuredBandwidthBps() else null,
-            videoBitrate, p.currentMediaItem?.mediaId)
+            videoBitrate, p.currentMediaItem?.mediaId,
+            if (network) playerManager.getRecentDownloadBytesPerSecond() else null)
         if (_bufferStats.value != stats) _bufferStats.value = stats
         if (_bufferedPercentage.value != percent) _bufferedPercentage.value = percent
     }
@@ -913,8 +914,9 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                     "state=${p?.playbackState} playWhenReady=${p?.playWhenReady} isPlaying=${p?.isPlaying}")
                 playlistRequestedAt = null
             }
-            preparedArtworkId = player?.currentMediaItem?.mediaId
-            _loadingArtworkItemId.value = null
+            // A decoded frame can arrive while the player is still BUFFERING.
+            // Keep the startup screen until READY (also supports audio-only playback).
+            updateLoadingArtwork()
         }
 
         override fun onVideoSizeChanged(videoSize: VideoSize) {

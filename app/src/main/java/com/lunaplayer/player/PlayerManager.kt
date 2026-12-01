@@ -111,6 +111,7 @@ class PlayerManager(
     private var preloadNextEpisode = false
     private var measuredBandwidthBps: Long? = null
     private var bandwidthSampleTimeMs = 0L
+    private val downloadRate = DownloadRateSampler()
     private var loudnessEnhancer: LoudnessEnhancer? = null
     private var iecSink: IecCarrierSink? = null
 
@@ -611,6 +612,7 @@ class PlayerManager(
         }
 
         measuredBandwidthBps = null
+        downloadRate.reset()
         player.addAnalyticsListener(object : AnalyticsListener {
             override fun onVideoDecoderInitialized(
                 eventTime: AnalyticsListener.EventTime,
@@ -666,6 +668,7 @@ class PlayerManager(
 
             override fun onBandwidthEstimate(eventTime: AnalyticsListener.EventTime, totalLoadTimeMs: Int,
                                              totalBytesLoaded: Long, bitrateEstimate: Long) {
+                downloadRate.sample(android.os.SystemClock.elapsedRealtime(), totalLoadTimeMs, totalBytesLoaded)
                 if (totalLoadTimeMs > 0 && totalBytesLoaded > 0 && bitrateEstimate > 0) {
                     measuredBandwidthBps = bitrateEstimate
                     bandwidthSampleTimeMs = android.os.SystemClock.elapsedRealtime()
@@ -983,6 +986,7 @@ class PlayerManager(
     }
 
     fun loadPlaylist(items: List<MediaItem>, startIndex: Int, startPosMs: Long = 0) {
+        downloadRate.reset()
         trackInfoByMediaId.clear()
         preloadNextEpisode = items.size > 1 && items.all { it.justPlus != null }
         resolvedMediaTypes.clear() // Очищаем кэш типов при новой загрузке
@@ -1111,6 +1115,9 @@ class PlayerManager(
             "positionMs=$position, positionDeltaMs=$positionDelta, speed=${p.playbackParameters.speed}, " +
             "thermal=${thermalStatus ?: "unknown"}")
     }
+
+    fun getRecentDownloadBytesPerSecond(): Long? =
+        downloadRate.recent(android.os.SystemClock.elapsedRealtime())
 
     fun getMeasuredBandwidthBps(): Long? =
         measuredBandwidthBps?.takeIf { android.os.SystemClock.elapsedRealtime() - bandwidthSampleTimeMs <= 60_000L }

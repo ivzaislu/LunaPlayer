@@ -3,6 +3,9 @@ package com.lunaplayer.ui.controller
 import android.view.LayoutInflater
 import android.view.ContextThemeWrapper
 import android.widget.TextView
+import android.widget.ProgressBar
+import androidx.core.view.isVisible
+import com.lunaplayer.ui.PlayerArtwork
 import androidx.media3.common.PlaybackException
 import com.lunaplayer.R
 import com.lunaplayer.data.SettingsRepository
@@ -47,6 +50,39 @@ class PlayerUiControllerTest {
             assertTrue(details.performLongClick())
             assertFalse(details.text.isNullOrEmpty())
             assertEquals(details.text.toString(), copied)
+        } finally {
+            ui.releaseArtwork()
+        }
+    }
+
+    @Test
+    fun `initial loading blocks OSD but rebuffering leaves controls available`() {
+        val context = ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.AppTheme)
+        val root = LayoutInflater.from(context).inflate(R.layout.player_fragment, null, false)
+        val ui = PlayerUiController(root)
+        try {
+            ui.showControls()
+            val artwork = PlayerArtwork("Movie", null, null, null, null)
+            ui.updateBufferingState(true, 30, artwork)
+            assertTrue(ui.isInitialLoading)
+            assertFalse(ui.controlsView.isVisible)
+            ui.showControls()
+            ui.showInfoPanelOnly()
+            assertFalse(ui.controlsView.isVisible)
+            assertFalse(ui.topInfoPanel.isVisible)
+            assertFalse(ui.bufferingContainer.isVisible)
+            ui.updateBufferingState(false, null, null)
+            ui.showControls()
+            assertTrue(ui.controlsView.isVisible)
+            ui.updateBufferingState(true, 30, null, 2_400_000)
+            assertTrue(ui.bufferingContainer.isVisible)
+            assertTrue(ui.controlsView.isVisible)
+            assertTrue(root.findViewById<ProgressBar>(R.id.buffering_indicator).isIndeterminate)
+            val speed = root.findViewById<TextView>(R.id.buffering_speed)
+            assertTrue(speed.isVisible)
+            assertTrue(speed.text.toString().endsWith("MB/s"))
+            ui.updateBufferingState(true, 30, null)
+            assertFalse(speed.isVisible)
         } finally {
             ui.releaseArtwork()
         }

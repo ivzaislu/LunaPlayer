@@ -51,6 +51,21 @@ class PlayerInputHandler(
     }
 
     fun handleKeyEvent(event: KeyEvent, currentFocus: View?): Boolean {
+        // Do not open OSD or change playback before initial preparation is complete.
+        // BACK, system volume and other system keys must still reach Android.
+        if (ui.isInitialLoading && when (event.keyCode) {
+                KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN,
+                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
+                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER,
+                KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PLAY,
+                KeyEvent.KEYCODE_MEDIA_PAUSE, KeyEvent.KEYCODE_MEDIA_NEXT,
+                KeyEvent.KEYCODE_MEDIA_PREVIOUS, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD,
+                KeyEvent.KEYCODE_MEDIA_REWIND -> true
+                else -> false
+            }) {
+            upNavigation.reset()
+            return true
+        }
         if (event.action != KeyEvent.ACTION_DOWN) return false
 
         // 2. Навигация в плеере

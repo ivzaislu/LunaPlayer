@@ -242,6 +242,7 @@ class PlayerFragment : Fragment() {
 
         // Вешаем слушатель на корневой контейнер
         view.findViewById<View>(R.id.root_container).setOnTouchListener { _, event ->
+            if (ui.isInitialLoading) return@setOnTouchListener true
             if (event.action == MotionEvent.ACTION_DOWN) {
                 resetDimTimer() // Осветляем при касании
             }
@@ -563,7 +564,7 @@ class PlayerFragment : Fragment() {
         }
         // Основные клики
         ui.touchZoneTop.setOnClickListener {
-            if (sideMenu.isShowing) return@setOnClickListener
+            if (ui.isInitialLoading || sideMenu.isShowing) return@setOnClickListener
 
             // В эфирном режиме верхняя зона открывает плейлист
             if (viewModel.isOverallLiveMode()) {
@@ -657,6 +658,7 @@ class PlayerFragment : Fragment() {
      * @param focusId ID элемента, на который нужно установить фокус.
      */
     private fun showMainMenu(focusId: String? = null) {
+        if (ui.isInitialLoading) return
         val menuItems = viewModel.getMainMenuItems(requireContext())
 
         showSideMenu(getString(R.string.menu_main_title), menuItems, focusId) { selected ->
@@ -1173,7 +1175,10 @@ class PlayerFragment : Fragment() {
         val stats = viewModel.bufferStats.value
         val ahead = if (player != null) (player.bufferedPosition - player.currentPosition).coerceAtLeast(0L) else 0L
         val percent = stats?.percentForItem(player?.currentMediaItem?.mediaId, ahead)
-        ui.updateBufferingState(buffering, percent, artwork)
+        val speed = stats?.takeIf { it.mediaId == player?.currentMediaItem?.mediaId }?.downloadBytesPerSecond
+        val wasInitial = ui.isInitialLoading
+        ui.updateBufferingState(buffering, percent, artwork, speed)
+        if (!wasInitial && ui.isInitialLoading) timerController.stopControlsTimer()
     }
 
     private fun refreshInfoPanelData() = startupTrace("osd.info") {
@@ -1268,6 +1273,7 @@ class PlayerFragment : Fragment() {
     }
 
     private fun showPlaylist() {
+        if (ui.isInitialLoading) return
         viewModel.stopZap()
         val initialState = viewModel.playlistUiState.value
         if (initialState == null || (viewModel.currentPlaylist.value ?: emptyList()).isEmpty()) {

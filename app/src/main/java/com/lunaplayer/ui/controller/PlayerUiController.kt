@@ -57,8 +57,7 @@ class PlayerUiController(private val rootView: View) {
 
     // Buffering
     val bufferingContainer: View = rootView.findViewById(R.id.buffering_container)
-    val bufferingPercentage: TextView = rootView.findViewById(R.id.buffering_percentage)
-    private val bufferingIndicator: ProgressBar = rootView.findViewById(R.id.buffering_indicator)
+    private val bufferingSpeed: TextView = rootView.findViewById(R.id.buffering_speed)
     private val initialLoadingContainer: View = rootView.findViewById(R.id.initial_loading_container)
     private val initialLoadingLogo: ImageView = rootView.findViewById(R.id.initial_loading_logo)
     private val initialLoadingTitle: TextView = rootView.findViewById(R.id.initial_loading_title)
@@ -70,13 +69,7 @@ class PlayerUiController(private val rootView: View) {
     // Panels
     val controlsView: View = rootView.findViewById(R.id.playback_controls)
     val topInfoPanel: View = rootView.findViewById(R.id.top_info_panel)
-    private val controlsLayoutListener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-        positionInitialLoader()
-    }
-
-    init {
-        controlsView.addOnLayoutChangeListener(controlsLayoutListener)
-    }
+    val isInitialLoading: Boolean get() = initialLoadingContainer.isVisible && !isErrorVisible
 
     // Info Panel
     val videoTitleTextView: TextView = topInfoPanel.findViewById(R.id.video_title)
@@ -163,13 +156,6 @@ class PlayerUiController(private val rootView: View) {
         }
     }
 
-    private fun positionInitialLoader() {
-        // Используем фактическую высоту OSD вместе с его внешним отступом.
-        val margin = (controlsView.layoutParams as? ViewGroup.MarginLayoutParams)?.bottomMargin ?: 0
-        val offset = if (controlsView.isVisible) controlsView.height + margin else 0
-        initialLoadingContainer.translationY = -offset.toFloat()
-    }
-
     fun releaseArtwork() {
         playlistGeneration++
         playlistDialog?.setOnDismissListener(null)
@@ -179,7 +165,6 @@ class PlayerUiController(private val rootView: View) {
         playlistAdapter = null
         playlistOnItemSelected = null
         playlistOnDismiss = null
-        controlsView.removeOnLayoutChangeListener(controlsLayoutListener)
         currentArtwork = null
         pendingArtwork = null
         loadingArtworkUri = null
@@ -272,7 +257,7 @@ class PlayerUiController(private val rootView: View) {
         val videoBitrateBps: Long?
     )
     private var lastBufferLabelKey: BufferLabelKey? = null
-    private data class LoadingLabelKey(val initial: Boolean, val percent: Int?)
+    private data class LoadingLabelKey(val initial: Boolean, val percent: Int?, val speedLabel: String? = null)
     private var lastLoadingLabelKey: LoadingLabelKey? = null
 
     private val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
@@ -325,7 +310,7 @@ class PlayerUiController(private val rootView: View) {
      * пока идет выбор канала.
      */
     fun showInfoPanelWithData(item: MediaItem, playlistSize: Int, showIndex: Boolean) {
-        if (inPictureInPicture) return
+        if (inPictureInPicture || isInitialLoading) return
         hideHandler.removeCallbacks(hideInfoPanelRunnable)
         topInfoPanel.isVisible = true
         refreshVisibleTimeLabels()
@@ -338,7 +323,7 @@ class PlayerUiController(private val rootView: View) {
      * Показывает только верхнюю инфопанель (без панели управления) и скрывает ее через 3 секунды.
      */
     fun showInfoPanelOnly() {
-        if (inPictureInPicture) return
+        if (inPictureInPicture || isInitialLoading) return
         topInfoPanel.isVisible = true
         renderInfoArtwork()
         renderPoster()
@@ -578,10 +563,9 @@ class PlayerUiController(private val rootView: View) {
     }
 
     fun showControls(focusOnSeekBar: Boolean = false) {
-        if (inPictureInPicture) return
+        if (inPictureInPicture || isInitialLoading) return
         val wasVisible = controlsView.isVisible
         controlsView.visibility = View.VISIBLE
-        positionInitialLoader()
         topInfoPanel.visibility = View.VISIBLE
         renderInfoArtwork()
         renderPoster()
@@ -599,7 +583,6 @@ class PlayerUiController(private val rootView: View) {
     fun hideControls(keepSkipFocus: Boolean = true) {
         val preserveSkip = keepSkipFocus && skipSegmentButton.hasFocus()
         controlsView.visibility = View.GONE
-        positionInitialLoader()
         topInfoPanel.visibility = View.GONE
         updateClockVisibility() // Показываем одиночные часы, если они разрешены
 
@@ -732,8 +715,13 @@ class PlayerUiController(private val rootView: View) {
         }
     }
 
-    /** Процент — заполнение буфера, а не доля загруженного фильма. */
-    internal fun updateBufferingState(isBuffering: Boolean, percent: Int?, artwork: PlayerArtwork?) {
+    /** Initial loading keeps the artwork/progress; rebuffering keeps the video and shows transfer speed. */
+    internal fun updateBufferingState(
+        isBuffering: Boolean,
+        percent: Int?,
+        artwork: PlayerArtwork?,
+        downloadBytesPerSecond: Long? = null
+    ) {
         val visible = isBuffering && !inPictureInPicture && !isErrorVisible
         val initial = visible && artwork != null
         bindLoadingArtwork(if (initial) artwork?.background else null)
@@ -745,20 +733,29 @@ class PlayerUiController(private val rootView: View) {
             return
         }
 
-        if (initial) positionInitialLoader()
-        val fill = percent?.coerceIn(0, 100)
-        val key = LoadingLabelKey(initial, fill)
-        // Buffer stats arrive several times per second. Do not rewrite identical labels.
-        if (lastLoadingLabelKey == key) return
-        lastLoadingLabelKey = key
-        val progress = if (initial) initialLoadingProgress else bufferingIndicator
-        val label = if (initial) initialLoadingStatus else bufferingPercentage
-        progress.isIndeterminate = fill == null
-        if (fill != null) {
-            progress.progress = fill
-            label.text = rootView.context.getString(R.string.buffer_percentage, fill)
+        if (initial) {
+            if (controlsView.isVisible || topInfoPanel.isVisible) hideControls(keepSkipFocus = false)
+            val fill = percent?.coerceIn(0, 100)
+            val key = LoadingLabelKey(true, fill)
+            if (lastLoadingLabelKey == key) return
+            lastLoadingLabelKey = key
+            initialLoadingProgress.isIndeterminate = fill == null
+            if (fill != null) {
+                initialLoadingProgress.progress = fill
+                initialLoadingStatus.text = rootView.context.getString(R.string.buffer_percentage, fill)
+            } else {
+                initialLoadingStatus.setText(R.string.luna_loading_preparing)
+            }
         } else {
-            label.setText(if (initial) R.string.luna_loading_preparing else R.string.luna_loading_buffering)
+            val speed = downloadBytesPerSecond?.takeIf { it > 0 }?.let {
+                if (it >= 1_000_000L) String.format(Locale.getDefault(), "%.1f MB/s", it / 1_000_000.0)
+                else String.format(Locale.getDefault(), "%.0f KB/s", it / 1000.0)
+            }
+            val key = LoadingLabelKey(false, null, speed)
+            if (lastLoadingLabelKey == key) return
+            lastLoadingLabelKey = key
+            bufferingSpeed.isVisible = speed != null
+            bufferingSpeed.text = speed
         }
     }
 

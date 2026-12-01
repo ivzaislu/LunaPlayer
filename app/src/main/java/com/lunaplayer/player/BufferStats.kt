@@ -5,7 +5,8 @@ data class BufferStats(
     val percent: Int = 0,
     val bandwidthBps: Long? = null,
     val videoBitrateBps: Long? = null,
-    val mediaId: String? = null
+    val mediaId: String? = null,
+    val downloadBytesPerSecond: Long? = null
 ) {
     /** Не используем замер другого видео или устаревший замер позиции. */
     fun percentForItem(itemId: String?, currentAheadMs: Long): Int? =
