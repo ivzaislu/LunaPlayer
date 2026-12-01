@@ -107,11 +107,14 @@ internal class SettingsNavigationController(
         val page = loadedPages[index] ?: run {
             val startedAt = SystemClock.elapsedRealtime()
             val section = activity.layoutInflater.inflate(category.layoutRes, contentContainer, false) as ViewGroup
+            val inflatedAt = SystemClock.elapsedRealtime()
             section.isVisible = false
             loadedPages[index] = section
             contentContainer.addView(section)
+            val bindingAt = SystemClock.elapsedRealtime()
             onPageCreated(category.sectionId)
-            Log.i("LunaSettings", "pageCreated: section=${category.sectionId} ms=${SystemClock.elapsedRealtime() - startedAt}")
+            val doneAt = SystemClock.elapsedRealtime()
+            Log.i("LunaSettings", "pageCreated: section=${category.sectionId} ms=${doneAt - startedAt} inflateMs=${inflatedAt - startedAt} attachMs=${bindingAt - inflatedAt} bindMs=${doneAt - bindingAt}")
             section
         }
         loadedPages.values.forEach { if (it !== page) it.isVisible = false }
