@@ -835,9 +835,14 @@ class PlayerManager(
                 if (exoItem.mediaId == exoItems.getOrNull(currentWindowIndex)?.mediaId) {
                     Log.i("LunaNetwork", "hls.extractor flags=$flags allowNonIdr=${flags and DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES != 0}")
                 }
+                // Extractor factories are mutable; don't share one between playlist items.
+                val extractor = DefaultHlsExtractorFactory(flags, false)
+                val traceCurrent = exoItem.mediaId in justPlusMediaIds &&
+                    exoItem.mediaId == exoItems.getOrNull(currentWindowIndex)?.mediaId
                 HlsMediaSource.Factory(createParsingDataSourceFactory(headers, exoItem.mediaId))
-                    // Extractor factories are mutable; don't share one between playlist items.
-                    .setExtractorFactory(DefaultHlsExtractorFactory(flags, false))
+                    .setExtractorFactory(if (traceCurrent)
+                        HlsSampleTraceFactory(extractor, currentPosition.takeIf { it >= 0L } ?: 0L)
+                    else extractor)
                     .setAllowChunklessPreparation(true)
                     .setPlaylistParserFactory(HlsStartupPlaylistParserFactory())
                     .setLoadErrorHandlingPolicy(loadErrorHandlingPolicy)
