@@ -43,6 +43,7 @@ import com.lunaplayer.logic.FileChapterReader
 import com.lunaplayer.logic.OnlineSegmentFinder
 import com.lunaplayer.logic.SegmentSkipState
 import com.lunaplayer.logic.StreamTypeLogic
+import com.lunaplayer.logic.PlaybackMenuLogic
 import com.lunaplayer.logic.TrackLogic
 import com.lunaplayer.model.AspectRatioMode
 import com.lunaplayer.model.HistoryEntry
@@ -1833,34 +1834,11 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     // --- Menu Generation ---
 
-    fun getPlaybackSpeedMenuItems(context: Context): List<MenuItem> {
-        val currentSpeed = _playbackSpeed.value ?: 1.0f
-        val defaultSpeed = repository.getDefaultPlaybackSpeed()
-        val customSpeed = repository.getCustomPlaybackSpeed()
-        val currentIsCustom = PlaybackSpeed.preset(currentSpeed) == null
-        val defaultMark = context.getString(R.string.playback_speed_default_mark)
-        val presets = PlaybackSpeed.entries.map { speed ->
-            MenuItem(
-                id = speed.value.toString(),
-                title = speed.label,
-                description = defaultMark.takeIf { PlaybackSpeed.preset(defaultSpeed) == speed },
-                isSelected = PlaybackSpeed.preset(currentSpeed) == speed
-            )
-        }
-        // Своя скорость: показываем текущую, если она не из списка, иначе сохраненную
-        val customValue = if (currentIsCustom) currentSpeed else customSpeed
-        val customDescription = listOfNotNull(
-            PlaybackSpeed.label(customValue),
-            defaultMark.takeIf { PlaybackSpeed.preset(defaultSpeed) == null }
-        ).joinToString(" · ")
-        return presets + MenuItem(
-            id = SPEED_MENU_CUSTOM,
-            title = context.getString(R.string.playback_speed_custom),
-            description = customDescription,
-            data = customValue,
-            isSelected = currentIsCustom
+    fun getPlaybackSpeedMenuItems(context: Context): List<MenuItem> =
+        PlaybackMenuLogic.speedItems(
+            context, _playbackSpeed.value ?: 1.0f,
+            repository.getDefaultPlaybackSpeed(), repository.getCustomPlaybackSpeed()
         )
-    }
 
     private fun getResizeModeIconResId(mode: ResizeMode?): Int? {
         return when (mode) {
@@ -1921,61 +1899,30 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    private fun skipModeLabel(context: Context, mode: Int): String =
-        context.getString(when (mode) {
-            SettingsRepository.SEGMENT_SKIP_OFF -> R.string.skip_mode_off
-            SettingsRepository.SEGMENT_SKIP_AUTO -> R.string.skip_mode_auto
-            else -> R.string.skip_mode_manual
-        })
-
     fun getMainMenuItems(context: Context): List<MenuItem> {
         val audio = getPlayingItem()?.justPlus?.voiceLabel
             ?: currentAudioTrack.value?.let { TrackLogic.buildTrackLabel(it, context) }.orEmpty()
         val subtitle = currentSubtitleTrack.value?.let { TrackLogic.buildTrackLabel(it, context) }.orEmpty()
-        val speed = PlaybackSpeed.label(_playbackSpeed.value ?: 1f)
-        return listOf(
-            MenuItem("audio", context.getString(R.string.menu_audio_title, audioMenuCount()),
-                audio, R.drawable.ic_luna_audio),
-            MenuItem("subtitles", context.getString(R.string.menu_subtitle_title,
-                (subtitleOptions.size - 1).coerceAtLeast(0)), subtitle, R.drawable.ic_luna_subtitles),
-            MenuItem("segments", context.getString(R.string.luna_menu_segments),
-                skipModeLabel(context, repository.getSegmentSkipMode(false)) + " / " +
-                    skipModeLabel(context, repository.getSegmentSkipMode(true)), R.drawable.ic_luna_menu_segments),
-            MenuItem("sound", context.getString(R.string.luna_menu_sound),
-                context.getString(if (repository.isDynamicRangeCompressionEnabled())
-                    R.string.luna_sound_leveling_on else R.string.luna_sound_leveling_off),
-                R.drawable.ic_luna_menu_sound),
-            MenuItem("speed", context.getString(R.string.playback_speed), speed, R.drawable.ic_luna_menu_speed),
-            MenuItem("global_settings", context.getString(R.string.menu_global_settings_title),
-                context.getString(R.string.menu_global_settings_desc), R.drawable.ic_luna_library_settings)
+        return PlaybackMenuLogic.mainItems(
+            context, audio, subtitle, audioMenuCount(), (subtitleOptions.size - 1).coerceAtLeast(0),
+            _playbackSpeed.value ?: 1f, repository.getSegmentSkipMode(false),
+            repository.getSegmentSkipMode(true), repository.isDynamicRangeCompressionEnabled()
         )
     }
 
-    fun getSegmentMenuItems(context: Context): List<MenuItem> = listOf(
-        MenuItem("intro", context.getString(R.string.pref_skip_intro_mode),
-            skipModeLabel(context, repository.getSegmentSkipMode(false)), R.drawable.ic_luna_menu_segments),
-        MenuItem("credits", context.getString(R.string.pref_skip_credits_mode),
-            skipModeLabel(context, repository.getSegmentSkipMode(true)), R.drawable.ic_luna_menu_segments)
-    )
+    fun getSegmentMenuItems(context: Context): List<MenuItem> =
+        PlaybackMenuLogic.segmentItems(context, repository.getSegmentSkipMode(false), repository.getSegmentSkipMode(true))
 
     fun getSegmentModeItems(context: Context, credits: Boolean): List<MenuItem> =
-        (SettingsRepository.SEGMENT_SKIP_OFF..SettingsRepository.SEGMENT_SKIP_AUTO).map { mode ->
-            MenuItem(mode.toString(), skipModeLabel(context, mode),
-                isSelected = mode == repository.getSegmentSkipMode(credits))
-        }
+        PlaybackMenuLogic.segmentModeItems(context, repository.getSegmentSkipMode(credits))
 
     fun setQuickSegmentMode(credits: Boolean, mode: Int) {
         repository.setSegmentSkipMode(credits, mode)
         updateSkipSegment()
     }
 
-    fun getSoundMenuItems(context: Context): List<MenuItem> = listOf(
-        MenuItem("off", context.getString(R.string.luna_sound_leveling_off),
-            isSelected = !repository.isDynamicRangeCompressionEnabled()),
-        MenuItem("on", context.getString(R.string.luna_sound_leveling_on),
-            context.getString(R.string.luna_sound_leveling_desc),
-            isSelected = repository.isDynamicRangeCompressionEnabled())
-    )
+    fun getSoundMenuItems(context: Context): List<MenuItem> =
+        PlaybackMenuLogic.soundItems(context, repository.isDynamicRangeCompressionEnabled())
 
     fun setSoundLeveling(enabled: Boolean) {
         if (repository.isDynamicRangeCompressionEnabled() == enabled) return
@@ -2197,16 +2144,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         // То же видео перезагружается: настройки и счетчики не сбрасываем
         recoveringMediaId = p.currentMediaItem?.mediaId
         playerManager.reloadPlaylistItems(newPlaylist, p.currentMediaItemIndex, p.currentPosition, p.playWhenReady)
-    }
-
-    private fun getResizeModeLabel(context: Context): String {
-        val mode = _resizeMode.value ?: ResizeMode.FIT
-        return when (mode) {
-            ResizeMode.FIT -> context.getString(R.string.resize_mode_fit)
-            ResizeMode.ZOOM -> context.getString(R.string.resize_mode_zoom)
-            ResizeMode.SCALE -> context.getString(R.string.playback_zoom_scale, _zoomScale.value ?: 115)
-            ResizeMode.FILL -> context.getString(R.string.resize_mode_fill)
-        }
     }
 
     private fun findRememberedAudioTrackIndex(): Int? {
