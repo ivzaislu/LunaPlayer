@@ -42,16 +42,6 @@
     </style>
 
     <!-- Стили для экрана настроек -->
-    <style name="SettingsSectionHeader">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:textColor">@color/text_tertiary</item>
-        <item name="android:textSize">14sp</item>
-        <item name="android:textAllCaps">true</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:layout_marginBottom">8dp</item>
-        <item name="android:layout_marginStart">16dp</item>
-    </style>
 
     <style name="SettingsItemContainer">
         <item name="android:layout_width">match_parent</item>
@@ -65,25 +55,7 @@
         <item name="android:clickable">true</item>
     </style>
 
-    <style name="SettingsItemTitle">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:textColor">@color/selector_settings_primary</item>
-        <item name="android:textSize">16sp</item>
-        <item name="android:textStyle">bold</item>
-        <!-- Важно: дублируем состояние родителя (LinearLayout) -->
-        <item name="android:duplicateParentState">true</item>
-    </style>
 
-    <style name="SettingsItemDesc">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:textColor">@color/selector_settings_secondary</item>
-        <item name="android:textSize">12sp</item>
-        <item name="android:layout_marginTop">2dp</item>
-        <!-- Важно: дублируем состояние родителя -->
-        <item name="android:duplicateParentState">true</item>
-    </style>
 
     <style name="SettingsItemValue">
         <item name="android:layout_width">wrap_content</item>
@@ -104,18 +76,4 @@
     </style>
 
     <!-- На компактных экранах значение под описанием, чтобы текст не сжимался в узкую колонку. -->
-    <style name="LunaSettingsValueContainer" parent="LunaSettingsItemContainer">
-        <item name="android:orientation">vertical</item>
-        <item name="android:gravity">start</item>
-    </style>
-    <style name="LunaSettingsValueLabel" parent="">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_weight">0</item>
-    </style>
-    <style name="LunaSettingsValue" parent="SettingsItemValue">
-        <item name="android:layout_marginStart">0dp</item>
-        <item name="android:layout_marginTop">6dp</item>
-        <item name="android:gravity">start</item>
-        <item name="android:textColor">@color/selector_luna_settings_value</item>
-    </style>
 </resources>

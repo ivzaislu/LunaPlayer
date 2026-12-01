@@ -11,7 +11,6 @@
     <string name="track_off">Выкл.</string>
     <string name="track_unknown">Неизвестно</string>
     <string name="pic">картинка</string>
-    <string name="develop_tost">Извините, это всё ещё в разработке.</string>
 
     <!-- ==================================================== -->
     <!-- Экран плеера (OSD, меню, сообщения)                  -->
@@ -20,7 +19,6 @@
     <string name="time_ends_at">Конец в %s</string>
 
 
-    <string name="val_custom">Пользов.</string>
     <!-- Управление воспроизведением -->
     <string name="playback_speed">Скорость</string>
     <string name="playback_speed_custom">Своя скорость</string>
@@ -30,7 +28,6 @@
     <string name="pref_default_speed">Скорость по умолчанию</string>
     <string name="pref_default_speed_desc">С этой скоростью начинается воспроизведение, прямой эфир всегда идет на 1.00x. В плеере: долгое нажатие на пункт меню скорости</string>
     <string name="playback_zoom">Масштабирование</string>
-    <string name="aspect_ratio">Соотношение сторон</string>
     <string name="aspect_ratio_auto">Как в видео</string>
     <string name="playback_zoom_scale">Увеличение %d%%</string>
     <string name="picture_in_picture">Картинка в картинке</string>
@@ -74,7 +71,6 @@
     <!-- Экран глобальных настроек (GlobalSettingsActivity)   -->
     <!-- ==================================================== -->
     <string name="pref_title">Глобальные настройки</string>
-    <string name="pref_title_desc">Глобальные параметры плеера</string>
     <string name="close_settings">Закрыть настройки</string>
     <string name="exit">Выход</string>
     <string name="pref_general_header">Воспроизведение</string>
@@ -127,7 +123,6 @@
     <string name="pref_skip_silence_off">Воспроизводить как есть</string>
     <string name="pref_audio_boost">Усиление громкости (Boost)</string>
     <string name="pref_audio_boost_desc">Полезно для тихих фильмов. Главная цель — сделать тихий звук громче, не вызывая жесткого клиппинга (хрипа) на пиках.</string>
-    <string name="pref_sec_lang_and_sub">Язык и Субтитры</string>
     <string name="pref_language_audio">Звуковая дорожка по умолчанию</string>
     <string name="pref_language_audio_desc">Предпочитаемая дорожка при старте видео</string>
     <string name="pref_language_track_default">По умолчанию (из файла)</string>
@@ -172,9 +167,6 @@
     <string name="button_label_quality">Качество видео</string>
     <string name="button_label_audio">Аудиодорожка</string>
     <string name="button_label_subtitles">Субтитры</string>
-    <string name="next_video">След: %s</string>
-    <string name="prev_video">Пред: %s</string>
-    <string name="release_to_switch">Отпустите для переключения</string>
     <string name="action_exit">Выход</string>
     <string name="swipe_pull_next">Тяните для переключения</string>
     <string name="swipe_pull_exit">Тяните для выхода</string>
@@ -406,11 +398,6 @@
     <string name="diag_no">нет</string>
     <string name="diag_builtin">встроенный</string>
     <string name="skip_segment">Пропустить</string>
-    <string name="skip_intro">Пропустить заставку</string>
-    <string name="skip_recap">Пропустить предыдущие события</string>
-    <string name="skip_credits">Пропустить титры</string>
-    <string name="skip_ad">Пропустить рекламу</string>
-    <string name="skip_preview">Пропустить анонс</string>
     <string name="pref_skip_intro_mode">Заставки и другие сегменты</string>
     <string name="pref_skip_credits_mode">Финальные титры</string>
     <string name="pref_skip_mode_desc">Выберите способ пропуска размеченных сегментов</string>

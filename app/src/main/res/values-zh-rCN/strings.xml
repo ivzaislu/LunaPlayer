@@ -9,7 +9,6 @@
     <string name="track_off">关闭</string>
     <string name="track_unknown">未知</string>
     <string name="pic">图片</string>
-    <string name="develop_tost">抱歉，此功能仍在开发中。</string>
 
     <!-- 播放器界面 -->
     <string name="time_ends_at">结束于 %s</string>
@@ -23,7 +22,6 @@
     <string name="pref_default_speed">默认速度</string>
     <string name="pref_default_speed_desc">播放以此速度开始，直播始终为 1.00x。播放器中：在速度菜单中长按某项</string>
     <string name="playback_zoom">缩放</string>
-    <string name="aspect_ratio">宽高比</string>
     <string name="aspect_ratio_auto">原始</string>
     <string name="playback_zoom_scale">放大 %d%%</string>
     <string name="picture_in_picture">画中画</string>
@@ -40,7 +38,6 @@
 
     <!-- OSD 设置标题 -->
     <!-- OSD 设置值 -->
-    <string name="val_custom">自定义</string>
     <!-- 侧边菜单 -->
     <string name="menu_main_title">设置</string>
     <string name="menu_audio_title">音轨 (%d)</string>
@@ -68,7 +65,6 @@
 
     <!-- 全局设置 -->
     <string name="pref_title">全局设置</string>
-    <string name="pref_title_desc">全局播放器参数</string>
     <string name="close_settings">关闭设置</string>
     <string name="exit">退出</string>
     <string name="pref_general_header">播放</string>
@@ -121,7 +117,6 @@
     <string name="pref_skip_silence_off">按原样播放</string>
     <string name="pref_audio_boost">音量增强</string>
     <string name="pref_audio_boost_desc">适用于安静的电影。主要目标是在不导致峰值硬削波（失真）的情况下使安静的声音更响。</string>
-    <string name="pref_sec_lang_and_sub">语言和字幕</string>
     <string name="pref_language_audio">默认音轨</string>
     <string name="pref_language_audio_desc">开始播放视频时的首选音轨</string>
     <string name="pref_language_track_default">默认（来自文件）</string>
@@ -166,9 +161,6 @@
     <string name="button_label_quality">视频质量</string>
     <string name="button_label_audio">音轨</string>
     <string name="button_label_subtitles">字幕</string>
-    <string name="next_video">下一个：%s</string>
-    <string name="prev_video">上一个：%s</string>
-    <string name="release_to_switch">松开切换</string>
     <string name="action_exit">退出</string>
     <string name="swipe_pull_next">拉动切换</string>
     <string name="swipe_pull_exit">拉动退出</string>
@@ -392,11 +384,6 @@
     <string name="diag_no">否</string>
     <string name="diag_builtin">内置</string>
     <string name="skip_segment">跳过</string>
-    <string name="skip_intro">跳过片头</string>
-    <string name="skip_recap">跳过前情回顾</string>
-    <string name="skip_credits">跳过片尾</string>
-    <string name="skip_ad">跳过广告</string>
-    <string name="skip_preview">跳过预告</string>
     <string name="pref_skip_intro_mode">片头和其他片段</string>
     <string name="pref_skip_credits_mode">片尾字幕</string>
     <string name="pref_skip_mode_desc">选择标记片段的跳过方式</string>

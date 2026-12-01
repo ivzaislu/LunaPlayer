@@ -10,13 +10,10 @@
     <string name="track_unknown">Unknown</string>
     <string name="percent_100" translatable="false">100%</string>
     <string name="pic">picture</string>
-    <string name="develop_tost">Sorry, this is still in development.</string>
 
     <!-- Player Screen -->
     <string name="seek_delta_format" translatable="false">%1$s %2$s</string>
     <string name="percentage_int_format" translatable="false">%d%%</string>
-    <string name="fps_counter_format" translatable="false">FPS: %d</string>
-    <string name="audio_badge_format" translatable="false">%1$s > %2$s</string>
     <string name="time_ends_at">Ends at %s</string>
 
     <!-- Playback Controls -->
@@ -28,7 +25,6 @@
     <string name="pref_default_speed">Default speed</string>
     <string name="pref_default_speed_desc">Playback starts at this speed; live streams always play at 1.00x. In the player: long press an item in the speed menu</string>
     <string name="playback_zoom">Zoom</string>
-    <string name="aspect_ratio">Aspect ratio</string>
     <string name="aspect_ratio_auto">Original</string>
     <string name="playback_zoom_percent">Zoom: %d%%</string>
     <string name="playback_zoom_scale">Scale %d%%</string>
@@ -44,7 +40,6 @@
     <string name="resize_mode_fill_desc">Full screen (ignores aspect ratio)</string>
 
 
-    <string name="val_custom">Custom</string>
     <!-- Side Menu -->
     <string name="menu_main_title">Settings</string>
     <string name="menu_audio_title">Audio Track (%d)</string>
@@ -72,7 +67,6 @@
 
     <!-- Global Settings -->
     <string name="pref_title">Global settings</string>
-    <string name="pref_title_desc">Global player parameters</string>
     <string name="close_settings">Close settings</string>
     <string name="exit">Exit</string>
     <string name="pref_general_header">Playback</string>
@@ -126,12 +120,10 @@
     <string name="pref_audio_boost">Volume Boost</string>
     <string name="pref_audio_boost_desc">Useful for quiet movies. The main goal is to make quiet sounds louder without causing hard clipping (distortion) at peaks.</string>
     <string name="loudness_boost_format" translatable="false">+%d dB</string>
-    <string name="pref_sec_lang_and_sub">Language &amp; Subtitles</string>
     <string name="pref_language_audio">Default Audio Track</string>
     <string name="pref_language_audio_desc">Preferred track when starting a video</string>
     <string name="pref_language_track_default">Default (from file)</string>
     <string name="pref_language_track_device">Device languages</string>
-    <string name="language_code_format" translatable="false">%1$s (%2$s)</string>
     <string name="pref_sub_lang_default">Default Subtitle Language</string>
     <string name="pref_sub_lang_default_desc">Preferred subtitles (if available)</string>
     <string name="pref_subtitle_auto">Auto-enable subtitles</string>
@@ -143,7 +135,6 @@
     <string name="pref_sec_app">Application</string>
     <string name="pref_app_language" translatable="false">Application Language</string>
     <string name="pref_app_language_desc">Change app language. Restart required.</string>
-    <string name="pref_language_dialog_title" translatable="false">Language</string>
     <string name="pref_language_system">System Default</string>
     <string name="pref_up_action">\'Up\' Button Action</string>
     <string name="pref_up_action_desc">What to open when pressing \'Up\' in the player</string>
@@ -175,9 +166,6 @@
     <string name="button_label_quality">Video quality</string>
     <string name="button_label_audio">Audio track</string>
     <string name="button_label_subtitles">Subtitles</string>
-    <string name="next_video">Next: %s</string>
-    <string name="prev_video">Prev: %s</string>
-    <string name="release_to_switch">Release to switch</string>
     <string name="action_exit">Exit</string>
     <string name="swipe_pull_next">Pull to switch</string>
     <string name="swipe_pull_exit">Pull to exit</string>
@@ -401,11 +389,6 @@
     <string name="diag_no">no</string>
     <string name="diag_builtin">built-in</string>
     <string name="skip_segment">Skip</string>
-    <string name="skip_intro">Skip intro</string>
-    <string name="skip_recap">Skip recap</string>
-    <string name="skip_credits">Skip credits</string>
-    <string name="skip_ad">Skip ad</string>
-    <string name="skip_preview">Skip preview</string>
     <string name="pref_skip_intro_mode">Intro and other segments</string>
     <string name="pref_skip_credits_mode">End credits</string>
     <string name="pref_skip_mode_desc">Choose how marked segments are skipped</string>

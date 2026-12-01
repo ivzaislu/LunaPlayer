@@ -22,7 +22,6 @@
     <string name="pref_default_speed">Хуткасць па змаўчанні</string>
     <string name="pref_default_speed_desc">З гэтай хуткасцю пачынаецца прайграванне, прамы эфір заўсёды ідзе на 1.00x. У плэеры: доўгі націск на пункт меню хуткасці</string>
     <string name="playback_zoom">Маштаб</string>
-    <string name="aspect_ratio">Суадносіны бакоў</string>
     <string name="aspect_ratio_auto">Як у відэа</string>
     <string name="playback_zoom_scale">Павялічыць на %d%%</string>
     <string name="picture_in_picture">Відарыс у відарысе</string>
@@ -39,7 +38,6 @@
 
     <!-- Загалоўкі налад OSD -->
     <!-- Значэнні налад OSD -->
-    <string name="val_custom">Карыст.</string>
     <!-- Бакавое меню -->
     <string name="menu_main_title">Налады</string>
     <string name="menu_audio_title">Аўдыядарожка (%d)</string>
@@ -66,7 +64,6 @@
 
     <!-- Глабальныя налады -->
     <string name="pref_title">Глабальныя налады</string>
-    <string name="pref_title_desc">Глабальныя параметры плэера</string>
     <string name="exit">Выхад</string>
     <string name="pref_general_header">Прайграванне</string>
     <string name="pref_video_decoder">Дэкодэр відэа (AV1)</string>
@@ -115,7 +112,6 @@
     <string name="afr_pause_none">Без паўзы</string>
     <string name="pref_skip_silence">Прапускаць цішыню</string>
     <string name="pref_audio_boost">Узмацненне гучнасці (Boost)</string>
-    <string name="pref_sec_lang_and_sub">Мова і Субцітры</string>
     <string name="pref_language_audio">Гукавая дарожка па змаўчанні</string>
     <string name="pref_language_audio_desc">Пераважная дарожка пры старце відэа</string>
     <string name="pref_language_track_default">Па змаўчанні (з файла)</string>
@@ -160,9 +156,6 @@
     <string name="button_label_quality">Якасць відэа</string>
     <string name="button_label_audio">Аўдыядарожка</string>
     <string name="button_label_subtitles">Субтытры</string>
-    <string name="next_video">Наступнае: %s</string>
-    <string name="prev_video">Папярэдняе: %s</string>
-    <string name="release_to_switch">Адпусціце для пераключэння</string>
     <string name="action_exit">Выхад</string>
     <string name="swipe_pull_next">Цягніце для пераключэння</string>
     <string name="swipe_pull_exit">Цягніце для выхаду</string>
@@ -238,7 +231,6 @@
     <string name="qr_code">QR-код</string>
 
     <string name="pref_app_language_desc">Змяніць мову праграмы. Змена патрабуе перазапуску праграмы.</string>
-    <string name="develop_tost">Выбачайце, гэтая функцыя яшчэ распрацоўваецца.</string>
     <string name="pref_remember_audio">Запамінаць аўдыядарожку</string>
     <string name="pref_dv_mode_desc">Як прайграваць Dolby Vision. Dolby Vision — дэкодэрам DV. Аўта — DV, калі экран і дэкодэр яго падтрымліваюць, інакш HDR10/HLG. HDR10/HLG — толькі базавы пласт, дапамагае пры чорным экране (часта з Profile 7). Dolby Vision (P7 → P8.1) — фільмы Profile 7 (рэмуксы UHD Blu-ray) канвертуюцца ў Profile 8.1 і граюць у DV на прыладах без падтрымкі Profile 7.</string>
     <string name="dv_mode_off">Dolby Vision</string>
@@ -380,11 +372,6 @@
     <string name="diag_no">не</string>
     <string name="diag_builtin">убудаваны</string>
     <string name="skip_segment">Прапусціць</string>
-    <string name="skip_intro">Прапусціць застаўку</string>
-    <string name="skip_recap">Прапусціць папярэднія падзеі</string>
-    <string name="skip_credits">Прапусціць тытры</string>
-    <string name="skip_ad">Прапусціць рэкламу</string>
-    <string name="skip_preview">Прапусціць анонс</string>
     <string name="pref_skip_intro_mode">Застаўкі і іншыя сегменты</string>
     <string name="pref_skip_credits_mode">Фінальныя тытры</string>
     <string name="pref_skip_mode_desc">Выберыце спосаб пропуску пазначаных сегментаў</string>
