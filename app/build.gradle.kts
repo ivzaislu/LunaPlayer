@@ -190,6 +190,13 @@ configurations.configureEach {
     }
 }
 
+// Keep the same local AAR selection, but avoid the nested map expression that
+// Android Lint's GradleDetector can misinterpret as a Maven coordinate on Windows.
+val bundledAars = fileTree("libs") {
+    include("*.aar")
+    exclude(decoderNames)
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.leanback)
@@ -221,7 +228,7 @@ dependencies {
     val decoderFiles = decoderNames.map { decoderDir.resolve(it) }
     require(decoderFiles.all { it.isFile }) { "Missing decoder AAR(s) in $decoderDir" }
     implementation(files(decoderFiles))
-    implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar"), "exclude" to decoderNames)))
+    implementation(bundledAars)
 
     // Room Database
     implementation(libs.androidx.room.runtime)
