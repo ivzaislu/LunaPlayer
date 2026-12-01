@@ -181,13 +181,12 @@ class GlobalSettingsActivity : AppCompatActivity() {
         setContentView(R.layout.activity_global_settings)
         val inflatedAt = SystemClock.elapsedRealtime()
 
-        bindViews()
-        navigation = SettingsNavigationController(this)
-        navigation.setup(savedInstanceState)
-        setupListeners()
-        observeViewModel()
+        bindShell()
+        val focusItemId = if (savedInstanceState == null) intent.getIntExtra("FOCUS_ITEM_ID", 0) else 0
+        navigation = SettingsNavigationController(this, ::bindPage)
+        navigation.setup(savedInstanceState, focusItemId)
         // После пересоздания (смена языка) пункт из интента повторно не открываем
-        navigation.handleInitialFocus(if (savedInstanceState == null) intent.getIntExtra("FOCUS_ITEM_ID", 0) else 0) { focusItemId ->
+        navigation.handleInitialFocus(focusItemId) { focusItemId ->
             if (focusItemId == R.id.item_update && updateViewModel.isUpdateChannelConfigured) {
                 val info = updateViewModel.updateInfo.value
                 if (info != null) {
@@ -231,213 +230,62 @@ class GlobalSettingsActivity : AppCompatActivity() {
         return super.dispatchKeyEvent(event)
     }
 
-    private fun bindViews() {
-        itemSubtitleStyle = findViewById(R.id.item_subtitle_style)
-        btnClose = findViewById(R.id.btn_close)
-        itemExit = findViewById(R.id.item_exit)
-        itemDecoder = findViewById(R.id.item_decoder)
-        itemAutoPip = findViewById(R.id.item_auto_pip)
-        itemAutoPip.visibility = if (isLunaTv()) View.GONE else View.VISIBLE
-        switchAutoPip = findViewById(R.id.switch_auto_pip)
-        textDecoderDesc = findViewById(R.id.text_decoder_desc)
-        textDecoderValue = findViewById(R.id.text_decoder_value)
-        itemHdr10Plus = findViewById(R.id.item_hdr10plus)
-        switchHdr10Plus = findViewById(R.id.switch_hdr10plus)
-        itemTunneling = findViewById(R.id.item_tunneling)
-        switchTunneling = findViewById(R.id.switch_tunneling)
-        itemHdAudioIec = findViewById(R.id.item_hd_audio_iec)
-        switchHdAudioIec = findViewById(R.id.switch_hd_audio_iec)
-        itemDv = findViewById(R.id.item_dv)
-        textDvValue = findViewById(R.id.text_dv_value)
-        itemAfr = findViewById(R.id.item_afr)
-        switchAfr = findViewById(R.id.switch_afr)
-        textAfrDesc = findViewById(R.id.text_afr_desc)
-        itemAfrResolution = findViewById(R.id.item_afr_resolution)
-        switchAfrResolution = findViewById(R.id.switch_afr_resolution)
-        itemAfrFpsCorrection = findViewById(R.id.item_afr_fps_correction)
-        switchAfrFpsCorrection = findViewById(R.id.switch_afr_fps_correction)
-        itemAfrDoubleRefresh = findViewById(R.id.item_afr_double_refresh)
-        switchAfrDoubleRefresh = findViewById(R.id.switch_afr_double_refresh)
-        itemAfrSkip24 = findViewById(R.id.item_afr_skip_24)
-        switchAfrSkip24 = findViewById(R.id.switch_afr_skip_24)
-        itemAfrPause = findViewById(R.id.item_afr_pause)
-        textAfrPauseValue = findViewById(R.id.text_afr_pause_value)
-        itemAfrSkipShorts = findViewById(R.id.item_afr_skip_shorts)
-        switchAfrSkipShorts = findViewById(R.id.switch_afr_skip_shorts)
-        itemSkipSilence = findViewById(R.id.item_skip_silence)
-        switchSkipSilence = findViewById(R.id.switch_skip_silence)
-        textSkipSilenceDesc = findViewById(R.id.text_skip_silence_desc)
-        itemBoost = findViewById(R.id.item_boost)
-        textBoostValue = findViewById(R.id.text_boost_value)
-        itemAudioLang = findViewById(R.id.item_audio_lang)
-        textAudioLangValue = findViewById(R.id.text_audio_lang_value)
-        itemSubLang = findViewById(R.id.item_sub_lang)
-        textSubLangValue = findViewById(R.id.text_sub_lang_value)
-        itemSubtitleAuto = findViewById(R.id.item_subtitle_auto)
-        textSubtitleAutoValue = findViewById(R.id.text_subtitle_auto_value)
-        itemDownmix = findViewById(R.id.item_downmix)
-        switchDownmix = findViewById(R.id.switch_downmix)
-        itemDownmixConfig = findViewById(R.id.item_downmix_config)
-        itemUpAction = findViewById(R.id.item_up_action)
-        textUpActionValue = findViewById(R.id.text_up_action_value)
-        itemOkAction = findViewById(R.id.item_ok_action)
-        textOkActionValue = findViewById(R.id.text_ok_action_value)
-        itemDefaultSpeed = findViewById(R.id.item_default_speed)
-        textDefaultSpeedValue = findViewById(R.id.text_default_speed_value)
-        itemResumeAction = findViewById(R.id.item_resume_mode)
-        textResumeActionValue = findViewById(R.id.text_resume_mode_value)
-        itemExternalPosition = findViewById(R.id.item_external_position)
-        textExternalPositionValue = findViewById(R.id.text_external_position_value)
-        itemGestureVolume = findViewById(R.id.item_gesture_volume)
-        switchGestureVolume = findViewById(R.id.switch_gesture_volume)
-        itemSwipeAction = findViewById(R.id.item_swipe_action)
-        textSwipeActionValue = findViewById(R.id.text_swipe_action_value)
-        itemUpdate = findViewById(R.id.item_update)
-        textUpdate = findViewById(R.id.text_update)
-        textUpdateDesc = findViewById(R.id.text_update_desc)
-        itemAppLanguage = findViewById(R.id.item_app_language)
-        textAppLanguageValue = findViewById(R.id.text_app_language_value)
-        itemRememberZoom = findViewById(R.id.item_remember_zoom)
-        switchRememberZoom = findViewById(R.id.switch_remember_zoom)
-        itemShowIndex = findViewById(R.id.item_show_index)
-        switchShowIndex = findViewById(R.id.switch_show_index)
-        itemConfirmExit = findViewById(R.id.item_confirm_exit)
-        switchConfirmExit = findViewById(R.id.switch_confirm_exit)
-        itemBackButton = findViewById(R.id.item_back_button)
-        switchBackButton = findViewById(R.id.switch_back_button)
-        itemControlButtons = findViewById(R.id.item_control_buttons)
-        textControlButtonsValue = findViewById(R.id.text_control_buttons_value)
-        itemShowClock = findViewById(R.id.item_show_clock)
-        textShowClockValue = findViewById(R.id.text_show_clock_value)
-        itemPauseDim = findViewById(R.id.item_pause_dim)
-        textPauseDimValue = findViewById(R.id.text_pause_dim_value)
-        itemLiveMode = findViewById(R.id.item_live_mode)
-        switchLiveMode = findViewById(R.id.switch_live_mode)
-        itemRememberAudio = findViewById(R.id.item_remember_audio)
-        textRememberAudioValue = findViewById(R.id.text_remember_audio_value)
-        itemAudioPriority = findViewById(R.id.item_audio_priority)
-        textAudioPriorityValue = findViewById(R.id.text_audio_priority_value)
-        itemTrackChangeInfo = findViewById(R.id.item_track_change_info)
-        switchTrackChangeInfo = findViewById(R.id.switch_track_change_info)
-        itemBufferDisplay = findViewById(R.id.item_buffer_display)
-        textBufferDisplayValue = findViewById(R.id.text_buffer_display_value)
-        itemBufferSize = findViewById(R.id.item_buffer_size)
-        textBufferSizeValue = findViewById(R.id.text_buffer_size_value)
+    /** Слушатели и наблюдатели подключаются один раз при первом создании страницы. */
+    private fun bindPage(sectionId: Int) {
+        when (sectionId) {
+            R.id.section_playback -> bindPlayback()
+            R.id.section_ui -> bindUi()
+            R.id.section_video -> bindVideo()
+            R.id.section_audio -> bindAudio()
+            R.id.section_subtitles -> bindSubtitles()
+            R.id.section_network -> bindNetwork()
+            R.id.section_control -> bindControl()
+            R.id.section_app -> bindApp()
+        }
     }
 
-    private fun setupListeners() {
+    private fun bindShell() {
+        btnClose = findViewById(R.id.btn_close)
+
         btnClose.setOnClickListener { finish() }
-        itemExit.setOnClickListener { finish() }
 
-        findViewById<View>(R.id.item_reset_settings).setOnClickListener { showResetSettingsDialog() }
-        findViewById<View>(R.id.item_licenses).setOnClickListener { showLicensesDialog() }
-        findViewById<View>(R.id.item_diagnostics).setOnClickListener {
-            startActivity(Intent(this, DeviceInfoActivity::class.java))
-        }
-        itemSubtitleStyle.setOnClickListener {
-            startActivity(Intent(this, SubtitleStyleActivity::class.java))
-        }
-
-        // Decoder
-        itemDecoder.setOnClickListener { settingsViewModel.toggleVideoDecoderPriority() }
-        findViewById<View>(R.id.item_av1_throughput).setOnClickListener {
-            settingsViewModel.toggleAv1Throughput(!findViewById<SwitchCompat>(R.id.switch_av1_throughput).isChecked)
-        }
-        findViewById<View>(R.id.item_audio_decoder).setOnClickListener { settingsViewModel.toggleAudioDecoderPriority() }
-        itemAutoPip.setOnClickListener {
-            settingsViewModel.toggleAutoPip(!switchAutoPip.isChecked)
-        }
-
-        // Downmix
-        itemDownmix.setOnClickListener {
-            settingsViewModel.toggleStereoDownmix(!switchDownmix.isChecked)
-        }
-        itemDownmixConfig.setOnClickListener {
-            settingsViewModel.refreshCustomMixParams()
-            showAudioMixDialog()
-        }
-
-        itemHdr10Plus.setOnClickListener {
-            settingsViewModel.toggleHdr10Plus(!switchHdr10Plus.isChecked)
-        }
-
-        // Tunneling
-        itemTunneling.setOnClickListener {
-            settingsViewModel.toggleTunneling(!switchTunneling.isChecked)
-        }
-
-        // HD-звук через IEC 61937
-        itemHdAudioIec.setOnClickListener {
-            settingsViewModel.toggleHdAudioIec(!switchHdAudioIec.isChecked)
-        }
-
-        // Dolby Vision
-        itemDv.setOnClickListener {
-            // Порядок пунктов совпадает с SettingsRepository.DV_MODE_*
-            val options = listOf(getString(R.string.dv_mode_off), getString(R.string.dv_mode_auto), getString(R.string.dv_mode_always)) +
-                // Конвертация P7 -> 8.1 только при собранной нативной части (lib-dovi-release.aar в app/libs)
-                listOfNotNull(getString(R.string.dv_mode_convert).takeIf { DoviBridge.isAvailable() })
-            // Конвертация выбрана, но библиотеки нет - режим работает как Авто, его и отмечаем
-            val current = (settingsViewModel.dvMode.value ?: SettingsRepository.DV_MODE_AUTO)
-                .let { if (it > options.lastIndex) SettingsRepository.DV_MODE_AUTO else it }
-            showSingleChoiceDialog(getString(R.string.pref_map_dv), options, current) {
-                settingsViewModel.setDvMode(it)
-            }
-        }
-
-        // AFR
-        itemAfr.setOnClickListener {
-            settingsViewModel.toggleFrameRateMatching(!switchAfr.isChecked)
-        }
-        itemAfrResolution.setOnClickListener {
-            settingsViewModel.toggleAfrResolutionSwitch(!switchAfrResolution.isChecked)
-        }
-        itemAfrFpsCorrection.setOnClickListener {
-            settingsViewModel.toggleAfrFpsCorrection(!switchAfrFpsCorrection.isChecked)
-        }
-        itemAfrDoubleRefresh.setOnClickListener {
-            settingsViewModel.toggleAfrDoubleRefreshRate(!switchAfrDoubleRefresh.isChecked)
-        }
-        itemAfrSkip24.setOnClickListener {
-            settingsViewModel.toggleAfrSkip24Rate(!switchAfrSkip24.isChecked)
-        }
-        itemAfrPause.setOnClickListener {
-            settingsViewModel.cycleAfrPause()
-        }
-        itemAfrSkipShorts.setOnClickListener {
-            settingsViewModel.toggleAfrSkipShorts(!switchAfrSkipShorts.isChecked)
-        }
-
-        // Skip Silence
-        itemSkipSilence.setOnClickListener {
-            settingsViewModel.toggleSkipSilence(!switchSkipSilence.isChecked)
-        }
-
-        // Boost
-        itemBoost.setOnClickListener { settingsViewModel.cycleLoudnessBoost() }
-
-        // Crash Test
         var crashCounter = 0
+
         findViewById<TextView>(R.id.settings_header).setOnClickListener {
             crashCounter++
             if (crashCounter >= 5) {
                 throw RuntimeException("Test Crash: This is a simulated exception!")
             }
         }
+    }
 
-        itemRememberZoom.setOnClickListener {
-            settingsViewModel.toggleRememberZoom(!switchRememberZoom.isChecked)
+    private fun bindPlayback() {
+        itemAutoPip = findViewById(R.id.item_auto_pip)
+
+        itemAutoPip.visibility = if (isLunaTv()) View.GONE else View.VISIBLE
+
+        switchAutoPip = findViewById(R.id.switch_auto_pip)
+
+        itemDefaultSpeed = findViewById(R.id.item_default_speed)
+
+        textDefaultSpeedValue = findViewById(R.id.text_default_speed_value)
+
+        itemResumeAction = findViewById(R.id.item_resume_mode)
+
+        textResumeActionValue = findViewById(R.id.text_resume_mode_value)
+
+        itemExternalPosition = findViewById(R.id.item_external_position)
+
+        textExternalPositionValue = findViewById(R.id.text_external_position_value)
+
+        itemLiveMode = findViewById(R.id.item_live_mode)
+
+        switchLiveMode = findViewById(R.id.switch_live_mode)
+
+        itemAutoPip.setOnClickListener {
+            settingsViewModel.toggleAutoPip(!switchAutoPip.isChecked)
         }
 
-        itemConfirmExit.setOnClickListener {
-            settingsViewModel.toggleConfirmExit(!switchConfirmExit.isChecked)
-        }
-
-        itemShowIndex.setOnClickListener {
-            settingsViewModel.toggleShowPlaylistIndex(!switchShowIndex.isChecked)
-        }
-
-        itemShowClock.setOnClickListener { settingsViewModel.cycleClockTransparency() }
         itemDefaultSpeed.setOnClickListener {
             // Список скоростей и своя скорость из меню плеера
             val custom = settingsViewModel.getCustomPlaybackSpeed()
@@ -463,57 +311,96 @@ class GlobalSettingsActivity : AppCompatActivity() {
                 }
             }
         }
-        findViewById<View>(R.id.item_online_segment_search).setOnClickListener {
-            val options = listOf(getString(R.string.skip_mode_off), getString(R.string.online_segment_on))
-            showSingleChoiceDialog(getString(R.string.pref_online_segment_search), options,
-                if (settingsViewModel.onlineSegmentSearch.value == true) 1 else 0) {
-                settingsViewModel.setOnlineSegmentSearch(it == 1)
-            }
-        }
+
         itemResumeAction.setOnClickListener {
             val options = listOf(getString(R.string.resume_mode_ask), getString(R.string.resume_mode_always), getString(R.string.resume_mode_never))
             showSingleChoiceDialog(getString(R.string.pref_resume_mode), options, settingsViewModel.resumeModeAction.value ?: 0) {
                 settingsViewModel.setResumeModeAction(it)
             }
         }
+
         itemExternalPosition.setOnClickListener {
             val options = listOf(getString(R.string.external_position_apply), getString(R.string.external_position_ask))
             showSingleChoiceDialog(getString(R.string.pref_external_position), options, settingsViewModel.externalPositionMode.value ?: SettingsRepository.EXTERNAL_POSITION_APPLY) {
                 settingsViewModel.setExternalPositionMode(it)
             }
         }
-        itemUpAction.setOnClickListener {
-            val actions = listOf(SettingsRepository.UP_ACTION_NONE, SettingsRepository.UP_ACTION_MENU, SettingsRepository.UP_ACTION_CONTROLS)
-            val options = listOf(getString(R.string.pref_up_action_none), getString(R.string.pref_up_action_menu), getString(R.string.pref_up_action_controls))
-            val current = settingsViewModel.upButtonAction.value ?: SettingsRepository.UP_ACTION_CONTROLS
-            showSingleChoiceDialog(getString(R.string.pref_up_action), options, actions.indexOf(current).coerceAtLeast(0)) {
-                settingsViewModel.setUpButtonAction(actions[it])
-            }
-        }
-        itemOkAction.setOnClickListener {
-            val options = listOf(getString(R.string.pref_ok_action_pause), getString(R.string.pref_ok_action_pause_panel), getString(R.string.pref_ok_action_panel))
-            showSingleChoiceDialog(getString(R.string.pref_ok_action), options, settingsViewModel.okButtonAction.value ?: SettingsRepository.OK_ACTION_PAUSE_PANEL) {
-                settingsViewModel.setOkButtonAction(it)
-            }
-        }
-        itemGestureVolume.setOnClickListener {
-            settingsViewModel.toggleVolumeBrightnessGestures(!switchGestureVolume.isChecked)
+
+        itemLiveMode.setOnClickListener { settingsViewModel.toggleLiveMode(!switchLiveMode.isChecked) }
+
+        settingsViewModel.isAutoPipEnabled.observe(this) { switchAutoPip.isChecked = it }
+
+        settingsViewModel.defaultPlaybackSpeed.observe(this) { textDefaultSpeedValue.text = PlaybackSpeed.label(it) }
+
+        fun skipModeLabel(mode: Int): String = getString(when (mode) {
+            SettingsRepository.SEGMENT_SKIP_OFF -> R.string.skip_mode_off
+            SettingsRepository.SEGMENT_SKIP_AUTO -> R.string.skip_mode_auto
+            else -> R.string.skip_mode_manual
+        })
+
+        settingsViewModel.introSkipMode.observe(this) {
+            findViewById<TextView>(R.id.text_skip_intro_mode).text = skipModeLabel(it)
         }
 
-        itemSwipeAction.setOnClickListener {
-            val options = listOf(
-                getString(R.string.swipe_action_none),
-                getString(R.string.swipe_action_seek),
-                getString(R.string.swipe_action_playlist),
-                getString(R.string.swipe_action_exit_next)
-            )
-            showSingleChoiceDialog(getString(R.string.pref_swipe_horizontal), options, settingsViewModel.horizontalSwipeAction.value ?: SettingsRepository.SWIPE_PLAYLIST) {
-                settingsViewModel.setHorizontalSwipeAction(it)
+        settingsViewModel.creditsSkipMode.observe(this) {
+            findViewById<TextView>(R.id.text_skip_credits_mode).text = skipModeLabel(it)
+        }
+
+        settingsViewModel.resumeModeAction.observe(this) { action ->
+            textResumeActionValue.text = when (action) {
+                SettingsRepository.RESUME_NEVER -> getString(R.string.resume_mode_never)
+                SettingsRepository.RESUME_ALWAYS -> getString(R.string.resume_mode_always)
+                else -> getString(R.string.resume_mode_ask)
             }
         }
-        itemBackButton.setOnClickListener {
-            settingsViewModel.toggleBackButton(!switchBackButton.isChecked)
+
+        settingsViewModel.externalPositionMode.observe(this) { mode ->
+            textExternalPositionValue.text = if (mode == SettingsRepository.EXTERNAL_POSITION_ASK)
+                getString(R.string.external_position_ask) else getString(R.string.external_position_apply)
         }
+
+        settingsViewModel.isLiveModeEnabled.observe(this) { switchLiveMode.isChecked = it }
+    }
+
+    private fun bindUi() {
+        itemRememberZoom = findViewById(R.id.item_remember_zoom)
+
+        switchRememberZoom = findViewById(R.id.switch_remember_zoom)
+
+        itemShowIndex = findViewById(R.id.item_show_index)
+
+        switchShowIndex = findViewById(R.id.switch_show_index)
+
+        itemControlButtons = findViewById(R.id.item_control_buttons)
+
+        textControlButtonsValue = findViewById(R.id.text_control_buttons_value)
+
+        itemShowClock = findViewById(R.id.item_show_clock)
+
+        textShowClockValue = findViewById(R.id.text_show_clock_value)
+
+        itemPauseDim = findViewById(R.id.item_pause_dim)
+
+        textPauseDimValue = findViewById(R.id.text_pause_dim_value)
+
+        itemTrackChangeInfo = findViewById(R.id.item_track_change_info)
+
+        switchTrackChangeInfo = findViewById(R.id.switch_track_change_info)
+
+        itemBufferDisplay = findViewById(R.id.item_buffer_display)
+
+        textBufferDisplayValue = findViewById(R.id.text_buffer_display_value)
+
+        itemRememberZoom.setOnClickListener {
+            settingsViewModel.toggleRememberZoom(!switchRememberZoom.isChecked)
+        }
+
+        itemShowIndex.setOnClickListener {
+            settingsViewModel.toggleShowPlaylistIndex(!switchShowIndex.isChecked)
+        }
+
+        itemShowClock.setOnClickListener { settingsViewModel.cycleClockTransparency() }
+
         itemControlButtons.setOnClickListener {
             val keys = availableOsdButtons()
             val hidden = settingsViewModel.hiddenControlButtons.value ?: emptySet()
@@ -523,24 +410,333 @@ class GlobalSettingsActivity : AppCompatActivity() {
             }
         }
 
-        // Пока канал не настроен, показываем версию без неработающей кнопки.
-        if (updateViewModel.isUpdateChannelConfigured) {
-            itemUpdate.setOnClickListener {
-                val info = updateViewModel.updateInfo.value
-                if (info != null) {
-                    showUpdateDialog(info)
-                } else {
-                    updateViewModel.forceCheckUpdates()
-                }
-            }
-        } else {
-            itemUpdate.isClickable = false
-            itemUpdate.isFocusable = false
-            findViewById<View>(R.id.update_arrow).visibility = View.GONE
-        }
-        updateUpdateUI()
+        itemTrackChangeInfo.setOnClickListener { settingsViewModel.toggleShowInfoOnTrackChange(!switchTrackChangeInfo.isChecked) }
 
-        itemLiveMode.setOnClickListener { settingsViewModel.toggleLiveMode(!switchLiveMode.isChecked) }
+        itemBufferDisplay.setOnClickListener {
+            val options = listOf(getString(R.string.buffer_off), getString(R.string.buffer_panel), getString(R.string.buffer_clock))
+            showSingleChoiceDialog(getString(R.string.pref_buffer_display), options, settingsViewModel.bufferDisplayMode.value ?: SettingsRepository.BUFFER_DISPLAY_OFF) {
+                settingsViewModel.setBufferDisplayMode(it)
+            }
+        }
+
+        itemPauseDim.setOnClickListener { settingsViewModel.cyclePauseDimLevel() }
+
+        settingsViewModel.hiddenControlButtons.observe(this) { hidden ->
+            val keys = availableOsdButtons()
+            val total = keys.size
+            val visible = keys.count { it !in hidden }
+            textControlButtonsValue.text = getString(R.string.pref_control_buttons_value, visible, total)
+        }
+
+        settingsViewModel.isRememberZoomEnabled.observe(this) { switchRememberZoom.isChecked = it }
+
+        settingsViewModel.isShowPlaylistIndexEnabled.observe(this) { switchShowIndex.isChecked = it }
+
+        settingsViewModel.clockTransparency.observe(this) { transparency ->
+            textShowClockValue.text = if (transparency == SettingsRepository.CLOCK_OFF) getString(R.string.track_off) else getString(R.string.percentage_int_format, transparency)
+        }
+
+        settingsViewModel.pauseDimLevel.observe(this) { level ->
+            textPauseDimValue.text = if (level == 0) getString(R.string.track_off) else "$level%"
+        }
+
+        settingsViewModel.isShowInfoOnTrackChange.observe(this) { switchTrackChangeInfo.isChecked = it }
+
+        settingsViewModel.bufferDisplayMode.observe(this) { mode ->
+            textBufferDisplayValue.text = when (mode) {
+                SettingsRepository.BUFFER_DISPLAY_PANEL -> getString(R.string.buffer_panel)
+                SettingsRepository.BUFFER_DISPLAY_CLOCK -> getString(R.string.buffer_clock)
+                else -> getString(R.string.buffer_off)
+            }
+        }
+    }
+
+    private fun bindVideo() {
+        itemDecoder = findViewById(R.id.item_decoder)
+
+        textDecoderDesc = findViewById(R.id.text_decoder_desc)
+
+        textDecoderValue = findViewById(R.id.text_decoder_value)
+
+        itemHdr10Plus = findViewById(R.id.item_hdr10plus)
+
+        switchHdr10Plus = findViewById(R.id.switch_hdr10plus)
+
+        itemTunneling = findViewById(R.id.item_tunneling)
+
+        switchTunneling = findViewById(R.id.switch_tunneling)
+
+        itemDv = findViewById(R.id.item_dv)
+
+        textDvValue = findViewById(R.id.text_dv_value)
+
+        itemAfr = findViewById(R.id.item_afr)
+
+        switchAfr = findViewById(R.id.switch_afr)
+
+        textAfrDesc = findViewById(R.id.text_afr_desc)
+
+        itemAfrResolution = findViewById(R.id.item_afr_resolution)
+
+        switchAfrResolution = findViewById(R.id.switch_afr_resolution)
+
+        itemAfrFpsCorrection = findViewById(R.id.item_afr_fps_correction)
+
+        switchAfrFpsCorrection = findViewById(R.id.switch_afr_fps_correction)
+
+        itemAfrDoubleRefresh = findViewById(R.id.item_afr_double_refresh)
+
+        switchAfrDoubleRefresh = findViewById(R.id.switch_afr_double_refresh)
+
+        itemAfrSkip24 = findViewById(R.id.item_afr_skip_24)
+
+        switchAfrSkip24 = findViewById(R.id.switch_afr_skip_24)
+
+        itemAfrPause = findViewById(R.id.item_afr_pause)
+
+        textAfrPauseValue = findViewById(R.id.text_afr_pause_value)
+
+        itemAfrSkipShorts = findViewById(R.id.item_afr_skip_shorts)
+
+        switchAfrSkipShorts = findViewById(R.id.switch_afr_skip_shorts)
+
+        itemDecoder.setOnClickListener { settingsViewModel.toggleVideoDecoderPriority() }
+
+        findViewById<View>(R.id.item_av1_throughput).setOnClickListener {
+            settingsViewModel.toggleAv1Throughput(!findViewById<SwitchCompat>(R.id.switch_av1_throughput).isChecked)
+        }
+
+        itemHdr10Plus.setOnClickListener {
+            settingsViewModel.toggleHdr10Plus(!switchHdr10Plus.isChecked)
+        }
+
+        itemTunneling.setOnClickListener {
+            settingsViewModel.toggleTunneling(!switchTunneling.isChecked)
+        }
+
+        itemDv.setOnClickListener {
+            // Порядок пунктов совпадает с SettingsRepository.DV_MODE_*
+            val options = listOf(getString(R.string.dv_mode_off), getString(R.string.dv_mode_auto), getString(R.string.dv_mode_always)) +
+                // Конвертация P7 -> 8.1 только при собранной нативной части (lib-dovi-release.aar в app/libs)
+                listOfNotNull(getString(R.string.dv_mode_convert).takeIf { DoviBridge.isAvailable() })
+            // Конвертация выбрана, но библиотеки нет - режим работает как Авто, его и отмечаем
+            val current = (settingsViewModel.dvMode.value ?: SettingsRepository.DV_MODE_AUTO)
+                .let { if (it > options.lastIndex) SettingsRepository.DV_MODE_AUTO else it }
+            showSingleChoiceDialog(getString(R.string.pref_map_dv), options, current) {
+                settingsViewModel.setDvMode(it)
+            }
+        }
+
+        itemAfr.setOnClickListener {
+            settingsViewModel.toggleFrameRateMatching(!switchAfr.isChecked)
+        }
+
+        itemAfrResolution.setOnClickListener {
+            settingsViewModel.toggleAfrResolutionSwitch(!switchAfrResolution.isChecked)
+        }
+
+        itemAfrFpsCorrection.setOnClickListener {
+            settingsViewModel.toggleAfrFpsCorrection(!switchAfrFpsCorrection.isChecked)
+        }
+
+        itemAfrDoubleRefresh.setOnClickListener {
+            settingsViewModel.toggleAfrDoubleRefreshRate(!switchAfrDoubleRefresh.isChecked)
+        }
+
+        itemAfrSkip24.setOnClickListener {
+            settingsViewModel.toggleAfrSkip24Rate(!switchAfrSkip24.isChecked)
+        }
+
+        itemAfrPause.setOnClickListener {
+            settingsViewModel.cycleAfrPause()
+        }
+
+        itemAfrSkipShorts.setOnClickListener {
+            settingsViewModel.toggleAfrSkipShorts(!switchAfrSkipShorts.isChecked)
+        }
+
+        settingsViewModel.av1ThroughputEnabled.observe(this) {
+            findViewById<SwitchCompat>(R.id.switch_av1_throughput).isChecked = it
+        }
+
+        settingsViewModel.videoDecoderPriority.observe(this) { mode ->
+            textDecoderValue.text = settingsViewModel.getDecoderValueString(mode)
+            textDecoderDesc.setText(settingsViewModel.getDecoderDescResId(mode, video = true))
+        }
+
+        settingsViewModel.isTunnelingEnabled.observe(this) { switchTunneling.isChecked = it }
+
+        settingsViewModel.isHdr10PlusEnabled.observe(this) { switchHdr10Plus.isChecked = it }
+
+        settingsViewModel.dvMode.observe(this) { mode ->
+            textDvValue.text = when (mode) {
+                SettingsRepository.DV_MODE_OFF -> getString(R.string.dv_mode_off)
+                SettingsRepository.DV_MODE_AUTO -> getString(R.string.dv_mode_auto)
+                SettingsRepository.DV_MODE_CONVERT -> getString(R.string.dv_mode_convert)
+                else -> getString(R.string.dv_mode_always)
+            }
+        }
+
+        settingsViewModel.isFrameRateMatchingEnabled.observe(this) { enabled ->
+            switchAfr.isChecked = enabled
+            textAfrDesc.setText(settingsViewModel.getAfrDescResId(enabled))
+
+            // Показываем под-настройки только если AFR включен
+            val visibility = if (enabled) View.VISIBLE else View.GONE
+            itemAfrResolution.visibility = visibility
+            itemAfrFpsCorrection.visibility = visibility
+            itemAfrDoubleRefresh.visibility = visibility
+            itemAfrSkip24.visibility = visibility
+            itemAfrPause.visibility = visibility
+            itemAfrSkipShorts.visibility = visibility
+        }
+
+        settingsViewModel.isAfrResolutionSwitchEnabled.observe(this) { switchAfrResolution.isChecked = it }
+
+        settingsViewModel.isAfrFpsCorrectionEnabled.observe(this) { switchAfrFpsCorrection.isChecked = it }
+
+        settingsViewModel.isAfrDoubleRefreshRateEnabled.observe(this) { switchAfrDoubleRefresh.isChecked = it }
+
+        settingsViewModel.isAfrSkip24RateEnabled.observe(this) { switchAfrSkip24.isChecked = it }
+
+        settingsViewModel.isAfrSkipShortsEnabled.observe(this) { switchAfrSkipShorts.isChecked = it }
+
+        settingsViewModel.afrPauseMs.observe(this) { ms ->
+            textAfrPauseValue.text = if (ms == 0)
+                getString(R.string.afr_pause_none)
+            else
+                getString(R.string.afr_pause_format, ms / 1000f)
+        }
+    }
+
+    private fun bindAudio() {
+        itemHdAudioIec = findViewById(R.id.item_hd_audio_iec)
+
+        switchHdAudioIec = findViewById(R.id.switch_hd_audio_iec)
+
+        itemSkipSilence = findViewById(R.id.item_skip_silence)
+
+        switchSkipSilence = findViewById(R.id.switch_skip_silence)
+
+        textSkipSilenceDesc = findViewById(R.id.text_skip_silence_desc)
+
+        itemBoost = findViewById(R.id.item_boost)
+
+        textBoostValue = findViewById(R.id.text_boost_value)
+
+        itemAudioLang = findViewById(R.id.item_audio_lang)
+
+        textAudioLangValue = findViewById(R.id.text_audio_lang_value)
+
+        itemDownmix = findViewById(R.id.item_downmix)
+
+        switchDownmix = findViewById(R.id.switch_downmix)
+
+        itemDownmixConfig = findViewById(R.id.item_downmix_config)
+
+        itemRememberAudio = findViewById(R.id.item_remember_audio)
+
+        textRememberAudioValue = findViewById(R.id.text_remember_audio_value)
+
+        itemAudioPriority = findViewById(R.id.item_audio_priority)
+
+        textAudioPriorityValue = findViewById(R.id.text_audio_priority_value)
+
+        findViewById<View>(R.id.item_audio_decoder).setOnClickListener { settingsViewModel.toggleAudioDecoderPriority() }
+
+        itemDownmix.setOnClickListener {
+            settingsViewModel.toggleStereoDownmix(!switchDownmix.isChecked)
+        }
+
+        itemDownmixConfig.setOnClickListener {
+            settingsViewModel.refreshCustomMixParams()
+            showAudioMixDialog()
+        }
+
+        itemHdAudioIec.setOnClickListener {
+            settingsViewModel.toggleHdAudioIec(!switchHdAudioIec.isChecked)
+        }
+
+        itemSkipSilence.setOnClickListener {
+            settingsViewModel.toggleSkipSilence(!switchSkipSilence.isChecked)
+        }
+
+        itemBoost.setOnClickListener { settingsViewModel.cycleLoudnessBoost() }
+
+        itemRememberAudio.setOnClickListener {
+            // Порядок пунктов совпадает с SettingsRepository.AUDIO_MEMORY_*
+            val options = listOf(getString(R.string.audio_memory_off), getString(R.string.audio_memory_playlist), getString(R.string.audio_memory_all))
+            showSingleChoiceDialog(getString(R.string.pref_remember_audio), options, settingsViewModel.audioTrackMemoryMode.value ?: SettingsRepository.AUDIO_MEMORY_OFF) {
+                settingsViewModel.setAudioTrackMemoryMode(it)
+            }
+        }
+
+        itemAudioPriority.setOnClickListener { showAudioPriorityDialog() }
+
+        itemAudioLang.setOnClickListener {
+            showLanguageSelectionDialog(getString(R.string.pref_language_audio), trackLanguages, settingsViewModel.preferredAudioLang.value ?: SettingsRepository.TRACK_DEFAULT) {
+                settingsViewModel.setPreferredAudioLang(it); itemAudioLang.requestFocus()
+            }
+        }
+
+        settingsViewModel.audioDecoderPriority.observe(this) { mode ->
+            findViewById<TextView>(R.id.text_audio_decoder_value).text = settingsViewModel.getDecoderValueString(mode)
+            findViewById<TextView>(R.id.text_audio_decoder_desc).setText(settingsViewModel.getDecoderDescResId(mode, video = false))
+        }
+
+        settingsViewModel.isHdAudioIecEnabled.observe(this) { switchHdAudioIec.isChecked = it }
+
+        settingsViewModel.isSkipSilenceEnabled.observe(this) { enabled ->
+            switchSkipSilence.isChecked = enabled
+            textSkipSilenceDesc.setText(settingsViewModel.getSkipSilenceDescResId(enabled))
+        }
+
+        settingsViewModel.loudnessBoost.observe(this) { boost ->
+            textBoostValue.text = if (boost == 0)
+                getString(R.string.track_off)
+            else
+                getString(R.string.loudness_boost_format, boost / 100)
+        }
+
+        settingsViewModel.isStereoDownmixEnabled.observe(this) { enabled ->
+            switchDownmix.isChecked = enabled
+            itemDownmixConfig.visibility = if (enabled) View.VISIBLE else View.GONE
+        }
+
+        settingsViewModel.preferredAudioLang.observe(this) { langCode ->
+            updateLangUI(textAudioLangValue, langCode)
+        }
+
+        settingsViewModel.audioTrackMemoryMode.observe(this) { mode ->
+            textRememberAudioValue.text = when (mode) {
+                SettingsRepository.AUDIO_MEMORY_PLAYLIST -> getString(R.string.audio_memory_playlist)
+                SettingsRepository.AUDIO_MEMORY_ALL -> getString(R.string.audio_memory_all)
+                else -> getString(R.string.audio_memory_off)
+            }
+            // Список приоритетов нужен только для запоминания между разными видео
+            itemAudioPriority.isVisible = mode == SettingsRepository.AUDIO_MEMORY_ALL
+        }
+
+        settingsViewModel.audioTrackStats.observe(this) { stats ->
+            textAudioPriorityValue.text = stats.size.toString()
+        }
+    }
+
+    private fun bindSubtitles() {
+        itemSubtitleStyle = findViewById(R.id.item_subtitle_style)
+
+        itemSubLang = findViewById(R.id.item_sub_lang)
+
+        textSubLangValue = findViewById(R.id.text_sub_lang_value)
+
+        itemSubtitleAuto = findViewById(R.id.item_subtitle_auto)
+
+        textSubtitleAutoValue = findViewById(R.id.text_subtitle_auto_value)
+
+        itemSubtitleStyle.setOnClickListener {
+            startActivity(Intent(this, SubtitleStyleActivity::class.java))
+        }
+
         itemSubtitleAuto.setOnClickListener {
             // Порядок пунктов совпадает с SettingsRepository.SUB_AUTO_*
             val options = listOf(
@@ -551,20 +747,37 @@ class GlobalSettingsActivity : AppCompatActivity() {
                 settingsViewModel.setSubtitleAutoMode(it)
             }
         }
-        itemRememberAudio.setOnClickListener {
-            // Порядок пунктов совпадает с SettingsRepository.AUDIO_MEMORY_*
-            val options = listOf(getString(R.string.audio_memory_off), getString(R.string.audio_memory_playlist), getString(R.string.audio_memory_all))
-            showSingleChoiceDialog(getString(R.string.pref_remember_audio), options, settingsViewModel.audioTrackMemoryMode.value ?: SettingsRepository.AUDIO_MEMORY_OFF) {
-                settingsViewModel.setAudioTrackMemoryMode(it)
+
+        itemSubLang.setOnClickListener {
+            showLanguageSelectionDialog(getString(R.string.pref_sub_lang_default), trackLanguages, settingsViewModel.preferredSubLang.value ?: SettingsRepository.TRACK_DEFAULT) {
+                settingsViewModel.setPreferredSubLang(it); itemSubLang.requestFocus()
             }
         }
-        itemAudioPriority.setOnClickListener { showAudioPriorityDialog() }
-        itemTrackChangeInfo.setOnClickListener { settingsViewModel.toggleShowInfoOnTrackChange(!switchTrackChangeInfo.isChecked) }
 
-        itemBufferDisplay.setOnClickListener {
-            val options = listOf(getString(R.string.buffer_off), getString(R.string.buffer_panel), getString(R.string.buffer_clock))
-            showSingleChoiceDialog(getString(R.string.pref_buffer_display), options, settingsViewModel.bufferDisplayMode.value ?: SettingsRepository.BUFFER_DISPLAY_OFF) {
-                settingsViewModel.setBufferDisplayMode(it)
+        settingsViewModel.preferredSubLang.observe(this) { langCode ->
+            updateLangUI(textSubLangValue, langCode)
+        }
+
+        settingsViewModel.subtitleAutoMode.observe(this) { mode ->
+            textSubtitleAutoValue.text = when (mode) {
+                SettingsRepository.SUB_AUTO_OFF -> getString(R.string.sub_auto_off)
+                SettingsRepository.SUB_AUTO_FORCED -> getString(R.string.sub_auto_forced)
+                SettingsRepository.SUB_AUTO_FULL -> getString(R.string.sub_auto_full)
+                else -> getString(R.string.sub_auto_default)
+            }
+        }
+    }
+
+    private fun bindNetwork() {
+        itemBufferSize = findViewById(R.id.item_buffer_size)
+
+        textBufferSizeValue = findViewById(R.id.text_buffer_size_value)
+
+        findViewById<View>(R.id.item_online_segment_search).setOnClickListener {
+            val options = listOf(getString(R.string.skip_mode_off), getString(R.string.online_segment_on))
+            showSingleChoiceDialog(getString(R.string.pref_online_segment_search), options,
+                if (settingsViewModel.onlineSegmentSearch.value == true) 1 else 0) {
+                settingsViewModel.setOnlineSegmentSearch(it == 1)
             }
         }
 
@@ -581,135 +794,79 @@ class GlobalSettingsActivity : AppCompatActivity() {
             }
         }
 
-        // Languages
-        itemAudioLang.setOnClickListener {
-            showLanguageSelectionDialog(getString(R.string.pref_language_audio), trackLanguages, settingsViewModel.preferredAudioLang.value ?: SettingsRepository.TRACK_DEFAULT) {
-                settingsViewModel.setPreferredAudioLang(it); itemAudioLang.requestFocus()
-            }
-        }
-
-        itemSubLang.setOnClickListener {
-            showLanguageSelectionDialog(getString(R.string.pref_sub_lang_default), trackLanguages, settingsViewModel.preferredSubLang.value ?: SettingsRepository.TRACK_DEFAULT) {
-                settingsViewModel.setPreferredSubLang(it); itemSubLang.requestFocus()
-            }
-        }
-
-        itemAppLanguage.setOnClickListener {
-            showLanguageSelectionDialog(getString(R.string.pref_app_language), appLanguageCodes, settingsViewModel.appLanguage.value ?: SettingsRepository.LANG_SYSTEM_DEFAULT) {
-                settingsViewModel.setAppLanguage(it); applyAppLocale(it)
-            }
-        }
-
-        itemPauseDim.setOnClickListener { settingsViewModel.cyclePauseDimLevel() }
-    }
-
-    private fun observeViewModel() {
-        // Playback
-        settingsViewModel.isAutoPipEnabled.observe(this) { switchAutoPip.isChecked = it }
-        settingsViewModel.av1ThroughputEnabled.observe(this) {
-            findViewById<SwitchCompat>(R.id.switch_av1_throughput).isChecked = it
-        }
-        settingsViewModel.videoDecoderPriority.observe(this) { mode ->
-            textDecoderValue.text = settingsViewModel.getDecoderValueString(mode)
-            textDecoderDesc.setText(settingsViewModel.getDecoderDescResId(mode, video = true))
-        }
-        settingsViewModel.audioDecoderPriority.observe(this) { mode ->
-            findViewById<TextView>(R.id.text_audio_decoder_value).text = settingsViewModel.getDecoderValueString(mode)
-            findViewById<TextView>(R.id.text_audio_decoder_desc).setText(settingsViewModel.getDecoderDescResId(mode, video = false))
-        }
-        settingsViewModel.isTunnelingEnabled.observe(this) { switchTunneling.isChecked = it }
-        settingsViewModel.isHdr10PlusEnabled.observe(this) { switchHdr10Plus.isChecked = it }
-        settingsViewModel.isHdAudioIecEnabled.observe(this) { switchHdAudioIec.isChecked = it }
-        settingsViewModel.dvMode.observe(this) { mode ->
-            textDvValue.text = when (mode) {
-                SettingsRepository.DV_MODE_OFF -> getString(R.string.dv_mode_off)
-                SettingsRepository.DV_MODE_AUTO -> getString(R.string.dv_mode_auto)
-                SettingsRepository.DV_MODE_CONVERT -> getString(R.string.dv_mode_convert)
-                else -> getString(R.string.dv_mode_always)
-            }
-        }
-        // AFR
-        settingsViewModel.isFrameRateMatchingEnabled.observe(this) { enabled ->
-            switchAfr.isChecked = enabled
-            textAfrDesc.setText(settingsViewModel.getAfrDescResId(enabled))
-
-            // Показываем под-настройки только если AFR включен
-            val visibility = if (enabled) View.VISIBLE else View.GONE
-            itemAfrResolution.visibility = visibility
-            itemAfrFpsCorrection.visibility = visibility
-            itemAfrDoubleRefresh.visibility = visibility
-            itemAfrSkip24.visibility = visibility
-            itemAfrPause.visibility = visibility
-            itemAfrSkipShorts.visibility = visibility
-        }
-        settingsViewModel.isAfrResolutionSwitchEnabled.observe(this) { switchAfrResolution.isChecked = it }
-        settingsViewModel.isAfrFpsCorrectionEnabled.observe(this) { switchAfrFpsCorrection.isChecked = it }
-        settingsViewModel.isAfrDoubleRefreshRateEnabled.observe(this) { switchAfrDoubleRefresh.isChecked = it }
-        settingsViewModel.isAfrSkip24RateEnabled.observe(this) { switchAfrSkip24.isChecked = it }
-        settingsViewModel.isAfrSkipShortsEnabled.observe(this) { switchAfrSkipShorts.isChecked = it }
-        settingsViewModel.afrPauseMs.observe(this) { ms ->
-            textAfrPauseValue.text = if (ms == 0)
-                getString(R.string.afr_pause_none)
-            else
-                getString(R.string.afr_pause_format, ms / 1000f)
-        }
-
-        settingsViewModel.isSkipSilenceEnabled.observe(this) { enabled ->
-            switchSkipSilence.isChecked = enabled
-            textSkipSilenceDesc.setText(settingsViewModel.getSkipSilenceDescResId(enabled))
-        }
-        settingsViewModel.loudnessBoost.observe(this) { boost ->
-            textBoostValue.text = if (boost == 0)
-                getString(R.string.track_off)
-            else
-                getString(R.string.loudness_boost_format, boost / 100)
-        }
-
-        // Downmix
-        settingsViewModel.isStereoDownmixEnabled.observe(this) { enabled ->
-            switchDownmix.isChecked = enabled
-            itemDownmixConfig.visibility = if (enabled) View.VISIBLE else View.GONE
-        }
-
-        // Languages
-        settingsViewModel.preferredAudioLang.observe(this) { langCode ->
-            updateLangUI(textAudioLangValue, langCode)
-        }
-        settingsViewModel.preferredSubLang.observe(this) { langCode ->
-            updateLangUI(textSubLangValue, langCode)
-        }
-        settingsViewModel.appLanguage.observe(this) { langCode ->
-            updateLangUI(textAppLanguageValue, langCode)
-        }
-
-        // UI
-        settingsViewModel.defaultPlaybackSpeed.observe(this) { textDefaultSpeedValue.text = PlaybackSpeed.label(it) }
-        fun skipModeLabel(mode: Int): String = getString(when (mode) {
-            SettingsRepository.SEGMENT_SKIP_OFF -> R.string.skip_mode_off
-            SettingsRepository.SEGMENT_SKIP_AUTO -> R.string.skip_mode_auto
-            else -> R.string.skip_mode_manual
-        })
-        settingsViewModel.introSkipMode.observe(this) {
-            findViewById<TextView>(R.id.text_skip_intro_mode).text = skipModeLabel(it)
-        }
-        settingsViewModel.creditsSkipMode.observe(this) {
-            findViewById<TextView>(R.id.text_skip_credits_mode).text = skipModeLabel(it)
-        }
         settingsViewModel.onlineSegmentSearch.observe(this) { enabled ->
             findViewById<TextView>(R.id.text_online_segment_search).text =
                 getString(if (enabled) R.string.online_segment_on else R.string.skip_mode_off)
         }
-        settingsViewModel.resumeModeAction.observe(this) { action ->
-            textResumeActionValue.text = when (action) {
-                SettingsRepository.RESUME_NEVER -> getString(R.string.resume_mode_never)
-                SettingsRepository.RESUME_ALWAYS -> getString(R.string.resume_mode_always)
-                else -> getString(R.string.resume_mode_ask)
+
+        settingsViewModel.targetBufferMB.observe(this) { size ->
+            textBufferSizeValue.text = if (size == SettingsRepository.BUFFER_SIZE_AUTO) getString(R.string.buffer_size_auto) else getString(R.string.buffer_size_mb, size)
+        }
+    }
+
+    private fun bindControl() {
+        itemUpAction = findViewById(R.id.item_up_action)
+
+        textUpActionValue = findViewById(R.id.text_up_action_value)
+
+        itemOkAction = findViewById(R.id.item_ok_action)
+
+        textOkActionValue = findViewById(R.id.text_ok_action_value)
+
+        itemGestureVolume = findViewById(R.id.item_gesture_volume)
+
+        switchGestureVolume = findViewById(R.id.switch_gesture_volume)
+
+        itemSwipeAction = findViewById(R.id.item_swipe_action)
+
+        textSwipeActionValue = findViewById(R.id.text_swipe_action_value)
+
+        itemConfirmExit = findViewById(R.id.item_confirm_exit)
+
+        switchConfirmExit = findViewById(R.id.switch_confirm_exit)
+
+        itemBackButton = findViewById(R.id.item_back_button)
+
+        switchBackButton = findViewById(R.id.switch_back_button)
+
+        itemConfirmExit.setOnClickListener {
+            settingsViewModel.toggleConfirmExit(!switchConfirmExit.isChecked)
+        }
+
+        itemUpAction.setOnClickListener {
+            val actions = listOf(SettingsRepository.UP_ACTION_NONE, SettingsRepository.UP_ACTION_MENU, SettingsRepository.UP_ACTION_CONTROLS)
+            val options = listOf(getString(R.string.pref_up_action_none), getString(R.string.pref_up_action_menu), getString(R.string.pref_up_action_controls))
+            val current = settingsViewModel.upButtonAction.value ?: SettingsRepository.UP_ACTION_CONTROLS
+            showSingleChoiceDialog(getString(R.string.pref_up_action), options, actions.indexOf(current).coerceAtLeast(0)) {
+                settingsViewModel.setUpButtonAction(actions[it])
             }
         }
 
-        settingsViewModel.externalPositionMode.observe(this) { mode ->
-            textExternalPositionValue.text = if (mode == SettingsRepository.EXTERNAL_POSITION_ASK)
-                getString(R.string.external_position_ask) else getString(R.string.external_position_apply)
+        itemOkAction.setOnClickListener {
+            val options = listOf(getString(R.string.pref_ok_action_pause), getString(R.string.pref_ok_action_pause_panel), getString(R.string.pref_ok_action_panel))
+            showSingleChoiceDialog(getString(R.string.pref_ok_action), options, settingsViewModel.okButtonAction.value ?: SettingsRepository.OK_ACTION_PAUSE_PANEL) {
+                settingsViewModel.setOkButtonAction(it)
+            }
+        }
+
+        itemGestureVolume.setOnClickListener {
+            settingsViewModel.toggleVolumeBrightnessGestures(!switchGestureVolume.isChecked)
+        }
+
+        itemSwipeAction.setOnClickListener {
+            val options = listOf(
+                getString(R.string.swipe_action_none),
+                getString(R.string.swipe_action_seek),
+                getString(R.string.swipe_action_playlist),
+                getString(R.string.swipe_action_exit_next)
+            )
+            showSingleChoiceDialog(getString(R.string.pref_swipe_horizontal), options, settingsViewModel.horizontalSwipeAction.value ?: SettingsRepository.SWIPE_PLAYLIST) {
+                settingsViewModel.setHorizontalSwipeAction(it)
+            }
+        }
+
+        itemBackButton.setOnClickListener {
+            settingsViewModel.toggleBackButton(!switchBackButton.isChecked)
         }
 
         settingsViewModel.upButtonAction.observe(this) { action ->
@@ -729,6 +886,7 @@ class GlobalSettingsActivity : AppCompatActivity() {
         }
 
         settingsViewModel.isVolumeBrightnessGestures.observe(this) { switchGestureVolume.isChecked = it }
+
         settingsViewModel.horizontalSwipeAction.observe(this) { action ->
             textSwipeActionValue.text = when (action) {
                 SettingsRepository.SWIPE_SEEK -> getString(R.string.swipe_action_seek)
@@ -737,62 +895,68 @@ class GlobalSettingsActivity : AppCompatActivity() {
                 else -> getString(R.string.swipe_action_none)
             }
         }
+
         settingsViewModel.isBackButtonEnabled.observe(this) { switchBackButton.isChecked = it }
-        settingsViewModel.hiddenControlButtons.observe(this) { hidden ->
-            val keys = availableOsdButtons()
-            val total = keys.size
-            val visible = keys.count { it !in hidden }
-            textControlButtonsValue.text = getString(R.string.pref_control_buttons_value, visible, total)
-        }
 
-        settingsViewModel.isRememberZoomEnabled.observe(this) { switchRememberZoom.isChecked = it }
-        settingsViewModel.isShowPlaylistIndexEnabled.observe(this) { switchShowIndex.isChecked = it }
         settingsViewModel.isConfirmExitEnabled.observe(this) { switchConfirmExit.isChecked = it }
-        settingsViewModel.clockTransparency.observe(this) { transparency ->
-            textShowClockValue.text = if (transparency == SettingsRepository.CLOCK_OFF) getString(R.string.track_off) else getString(R.string.percentage_int_format, transparency)
-        }
-        settingsViewModel.pauseDimLevel.observe(this) { level ->
-            textPauseDimValue.text = if (level == 0) getString(R.string.track_off) else "$level%"
+    }
+
+    private fun bindApp() {
+        itemExit = findViewById(R.id.item_exit)
+
+        itemUpdate = findViewById(R.id.item_update)
+
+        textUpdate = findViewById(R.id.text_update)
+
+        textUpdateDesc = findViewById(R.id.text_update_desc)
+
+        itemAppLanguage = findViewById(R.id.item_app_language)
+
+        textAppLanguageValue = findViewById(R.id.text_app_language_value)
+
+        itemExit.setOnClickListener { finish() }
+
+        findViewById<View>(R.id.item_reset_settings).setOnClickListener { showResetSettingsDialog() }
+
+        findViewById<View>(R.id.item_licenses).setOnClickListener { showLicensesDialog() }
+
+        findViewById<View>(R.id.item_diagnostics).setOnClickListener {
+            startActivity(Intent(this, DeviceInfoActivity::class.java))
         }
 
+        if (updateViewModel.isUpdateChannelConfigured) {
+            itemUpdate.setOnClickListener {
+                val info = updateViewModel.updateInfo.value
+                if (info != null) {
+                    showUpdateDialog(info)
+                } else {
+                    updateViewModel.forceCheckUpdates()
+                }
+            }
+        } else {
+            itemUpdate.isClickable = false
+            itemUpdate.isFocusable = false
+            findViewById<View>(R.id.update_arrow).visibility = View.GONE
+        }
 
-        settingsViewModel.isLiveModeEnabled.observe(this) { switchLiveMode.isChecked = it }
-        settingsViewModel.subtitleAutoMode.observe(this) { mode ->
-            textSubtitleAutoValue.text = when (mode) {
-                SettingsRepository.SUB_AUTO_OFF -> getString(R.string.sub_auto_off)
-                SettingsRepository.SUB_AUTO_FORCED -> getString(R.string.sub_auto_forced)
-                SettingsRepository.SUB_AUTO_FULL -> getString(R.string.sub_auto_full)
-                else -> getString(R.string.sub_auto_default)
+        updateUpdateUI()
+
+        itemAppLanguage.setOnClickListener {
+            showLanguageSelectionDialog(getString(R.string.pref_app_language), appLanguageCodes, settingsViewModel.appLanguage.value ?: SettingsRepository.LANG_SYSTEM_DEFAULT) {
+                settingsViewModel.setAppLanguage(it); applyAppLocale(it)
             }
         }
-        settingsViewModel.audioTrackMemoryMode.observe(this) { mode ->
-            textRememberAudioValue.text = when (mode) {
-                SettingsRepository.AUDIO_MEMORY_PLAYLIST -> getString(R.string.audio_memory_playlist)
-                SettingsRepository.AUDIO_MEMORY_ALL -> getString(R.string.audio_memory_all)
-                else -> getString(R.string.audio_memory_off)
-            }
-            // Список приоритетов нужен только для запоминания между разными видео
-            itemAudioPriority.isVisible = mode == SettingsRepository.AUDIO_MEMORY_ALL
-        }
-        settingsViewModel.audioTrackStats.observe(this) { stats ->
-            textAudioPriorityValue.text = stats.size.toString()
-        }
-        settingsViewModel.isShowInfoOnTrackChange.observe(this) { switchTrackChangeInfo.isChecked = it }
-        settingsViewModel.bufferDisplayMode.observe(this) { mode ->
-            textBufferDisplayValue.text = when (mode) {
-                SettingsRepository.BUFFER_DISPLAY_PANEL -> getString(R.string.buffer_panel)
-                SettingsRepository.BUFFER_DISPLAY_CLOCK -> getString(R.string.buffer_clock)
-                else -> getString(R.string.buffer_off)
-            }
-        }
-        settingsViewModel.targetBufferMB.observe(this) { size ->
-            textBufferSizeValue.text = if (size == SettingsRepository.BUFFER_SIZE_AUTO) getString(R.string.buffer_size_auto) else getString(R.string.buffer_size_mb, size)
+
+        settingsViewModel.appLanguage.observe(this) { langCode ->
+            updateLangUI(textAppLanguageValue, langCode)
         }
 
         updateViewModel.updateInfo.observe(this) { updateUpdateUI() }
+
         updateViewModel.isCheckingUpdates.observe(this) { checking ->
             if (checking) textUpdateDesc.text = getString(R.string.update_btn_checking) else updateUpdateUI()
         }
+
         updateViewModel.downloadProgress.observe(this) { updateDownloadProgress(it) }
     }
 

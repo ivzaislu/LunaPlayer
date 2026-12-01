@@ -34,6 +34,9 @@ class SettingsNavigationControllerTest {
         withScreen(null) { activity, navigation ->
             val rail = activity.findViewById<LinearLayout>(R.id.settings_categories)
             assertEquals(8, rail.childCount)
+            val content = activity.findViewById<LinearLayout>(R.id.settings_content)
+            assertEquals(1, content.childCount)
+            assertNull(activity.findViewById<View>(R.id.section_audio))
             assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.section_playback).visibility)
             rail.getChildAt(3).performClick()
             assertEquals(View.GONE, activity.findViewById<View>(R.id.section_playback).visibility)
@@ -46,6 +49,12 @@ class SettingsNavigationControllerTest {
             navigation.saveState(state)
             assertEquals(R.id.section_audio, state.getInt("settings_section"))
             assertEquals(3, state.getInt("settings_category"))
+            assertEquals(2, content.childCount)
+            val audio = activity.findViewById<View>(R.id.section_audio)
+            rail.getChildAt(0).performClick()
+            rail.getChildAt(3).performClick()
+            assertSame(audio, activity.findViewById<View>(R.id.section_audio))
+            assertEquals(2, content.childCount)
         }
     }
 
@@ -57,7 +66,8 @@ class SettingsNavigationControllerTest {
         }
         withScreen(saved) { activity, _ ->
             assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.section_network).visibility)
-            assertEquals(View.GONE, activity.findViewById<View>(R.id.section_playback).visibility)
+            assertNull(activity.findViewById<View>(R.id.section_playback))
+            assertEquals(1, activity.findViewById<LinearLayout>(R.id.settings_content).childCount)
         }
     }
 
@@ -70,6 +80,28 @@ class SettingsNavigationControllerTest {
             navigation.release()
             rail.getChildAt(0).performClick()
             assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.section_app).visibility)
+        }
+    }
+
+    @Test
+    fun `direct focus creates only destination page and binds once`() {
+        val lifecycle = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+        val activity = lifecycle.get()
+        activity.setContentView(R.layout.activity_global_settings)
+        val created = mutableListOf<Int>()
+        val navigation = SettingsNavigationController(activity) { created.add(it) }
+        try {
+            navigation.setup(null, R.id.item_reset_settings)
+            assertEquals(listOf(R.id.section_app), created)
+            assertNotNull(activity.findViewById<View>(R.id.item_reset_settings))
+            assertNull(activity.findViewById<View>(R.id.section_playback))
+            val rail = activity.findViewById<LinearLayout>(R.id.settings_categories)
+            rail.getChildAt(0).performClick()
+            rail.getChildAt(7).performClick()
+            assertEquals(listOf(R.id.section_app, R.id.section_playback), created)
+        } finally {
+            navigation.release()
+            lifecycle.pause().stop().destroy()
         }
     }
 }

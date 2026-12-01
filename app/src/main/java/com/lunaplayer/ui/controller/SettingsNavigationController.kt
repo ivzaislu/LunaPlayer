@@ -1,6 +1,8 @@
 package com.lunaplayer.ui.controller
 
 import android.os.Bundle
+import android.os.SystemClock
+import android.util.Log
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -16,22 +18,26 @@ import androidx.core.view.isVisible
 import com.lunaplayer.R
 
 /** Навигация Luna Dashboard. Не читает и не записывает настройки воспроизведения. */
-internal class SettingsNavigationController(private val activity: ComponentActivity) {
+internal class SettingsNavigationController(
+    private val activity: ComponentActivity,
+    private val onPageCreated: (Int) -> Unit = {}
+) {
     // Категория настроек: секция в разметке, название и иконка в списке слева
-    private data class SettingsCategory(val sectionId: Int, val titleRes: Int, val iconRes: Int, val descriptionRes: Int)
+    private data class SettingsCategory(val sectionId: Int, val layoutRes: Int, val titleRes: Int, val iconRes: Int, val descriptionRes: Int, val focusIds: Set<Int>)
 
     private val categories = listOf(
-        SettingsCategory(R.id.section_playback, R.string.pref_general_header, R.drawable.ic_luna_playback, R.string.luna_page_playback_description),
-        SettingsCategory(R.id.section_ui, R.string.settings_cat_ui, R.drawable.ic_luna_interface, R.string.luna_page_ui_description),
-        SettingsCategory(R.id.section_video, R.string.settings_cat_video, R.drawable.ic_luna_video, R.string.luna_page_video_description),
-        SettingsCategory(R.id.section_audio, R.string.settings_cat_audio, R.drawable.ic_luna_audio, R.string.luna_page_audio_description),
-        SettingsCategory(R.id.section_subtitles, R.string.settings_cat_subtitles, R.drawable.ic_luna_subtitles, R.string.luna_page_subtitles_description),
-        SettingsCategory(R.id.section_network, R.string.settings_cat_network, R.drawable.ic_luna_network, R.string.luna_page_network_description),
-        SettingsCategory(R.id.section_control, R.string.settings_cat_control, R.drawable.ic_luna_remote, R.string.luna_page_control_description),
-        SettingsCategory(R.id.section_app, R.string.pref_sec_app, R.drawable.ic_luna_application, R.string.luna_page_app_description)
+        SettingsCategory(R.id.section_playback, R.layout.luna_settings_page_playback, R.string.pref_general_header, R.drawable.ic_luna_playback, R.string.luna_page_playback_description, setOf(R.id.item_resume_mode, R.id.item_skip_intro_mode, R.id.item_skip_credits_mode, R.id.item_external_position, R.id.item_default_speed, R.id.item_live_mode, R.id.item_auto_pip)),
+        SettingsCategory(R.id.section_ui, R.layout.luna_settings_page_ui, R.string.settings_cat_ui, R.drawable.ic_luna_interface, R.string.luna_page_ui_description, setOf(R.id.item_show_clock, R.id.item_buffer_display, R.id.item_track_change_info, R.id.item_control_buttons, R.id.item_show_index, R.id.item_pause_dim, R.id.item_remember_zoom)),
+        SettingsCategory(R.id.section_video, R.layout.luna_settings_page_video, R.string.settings_cat_video, R.drawable.ic_luna_video, R.string.luna_page_video_description, setOf(R.id.item_decoder, R.id.item_av1_throughput, R.id.item_dv, R.id.item_hdr10plus, R.id.item_tunneling, R.id.item_afr, R.id.item_afr_resolution, R.id.item_afr_fps_correction, R.id.item_afr_double_refresh, R.id.item_afr_skip_24, R.id.item_afr_pause, R.id.item_afr_skip_shorts)),
+        SettingsCategory(R.id.section_audio, R.layout.luna_settings_page_audio, R.string.settings_cat_audio, R.drawable.ic_luna_audio, R.string.luna_page_audio_description, setOf(R.id.item_audio_lang, R.id.item_remember_audio, R.id.item_audio_priority, R.id.item_audio_decoder, R.id.item_downmix, R.id.item_downmix_config, R.id.item_hd_audio_iec, R.id.item_boost, R.id.item_skip_silence)),
+        SettingsCategory(R.id.section_subtitles, R.layout.luna_settings_page_subtitles, R.string.settings_cat_subtitles, R.drawable.ic_luna_subtitles, R.string.luna_page_subtitles_description, setOf(R.id.item_sub_lang, R.id.item_subtitle_auto, R.id.item_subtitle_style)),
+        SettingsCategory(R.id.section_network, R.layout.luna_settings_page_network, R.string.settings_cat_network, R.drawable.ic_luna_network, R.string.luna_page_network_description, setOf(R.id.item_buffer_size, R.id.item_online_segment_search)),
+        SettingsCategory(R.id.section_control, R.layout.luna_settings_page_control, R.string.settings_cat_control, R.drawable.ic_luna_remote, R.string.luna_page_control_description, setOf(R.id.item_up_action, R.id.item_ok_action, R.id.item_confirm_exit, R.id.item_swipe_action, R.id.item_gesture_volume, R.id.item_back_button)),
+        SettingsCategory(R.id.section_app, R.layout.luna_settings_page_app, R.string.pref_sec_app, R.drawable.ic_luna_application, R.string.luna_page_app_description, setOf(R.id.item_app_language, R.id.item_update, R.id.item_diagnostics, R.id.item_licenses, R.id.item_reset_settings, R.id.item_exit))
     )
     private val categoryViews = mutableListOf<View>()
     private var selectedCategory = -1
+    private val loadedPages = mutableMapOf<Int, ViewGroup>()
     // Последний пункт с фокусом в каждой категории: при возврате в категорию фокус встает на него
     private val lastFocusedInCategory = mutableMapOf<Int, View>()
 
@@ -44,10 +50,16 @@ internal class SettingsNavigationController(private val activity: ComponentActiv
         if (!released && isInSettingsContent(newFocus)) lastFocusedInCategory[selectedCategory] = newFocus
     }
 
-    fun setup(savedInstanceState: Bundle?) {
+    fun setup(savedInstanceState: Bundle?, focusItemId: Int = 0) {
         val savedSection = savedInstanceState?.getInt(STATE_SECTION, View.NO_ID) ?: View.NO_ID
         val restoredCategory = categories.indexOfFirst { it.sectionId == savedSection }
-        setupCategories(if (restoredCategory >= 0) restoredCategory else savedInstanceState?.getInt(STATE_CATEGORY) ?: 0)
+        val focusedCategory = categories.indexOfFirst { focusItemId in it.focusIds }
+        setupCategories(when {
+            restoredCategory >= 0 -> restoredCategory
+            savedInstanceState != null -> savedInstanceState.getInt(STATE_CATEGORY)
+            focusedCategory >= 0 -> focusedCategory
+            else -> 0
+        })
     }
 
     fun startTrackingFocus() {
@@ -76,7 +88,7 @@ internal class SettingsNavigationController(private val activity: ComponentActiv
             view.findViewById<ImageView>(R.id.category_icon).setImageResource(category.iconRes)
             view.findViewById<TextView>(R.id.category_title).setText(category.titleRes)
             // Пульт: фокус на категории сразу показывает ее настройки
-            view.setOnFocusChangeListener { _, hasFocus -> if (hasFocus) selectCategory(index) }
+            view.setOnFocusChangeListener { _, hasFocus -> if (hasFocus && selectedCategory >= 0) selectCategory(index) }
             view.setOnClickListener { selectCategory(index) }
             // Вправо - к настройкам категории
             view.setOnKeyListener { _, keyCode, event ->
@@ -89,11 +101,22 @@ internal class SettingsNavigationController(private val activity: ComponentActiv
     }
 
     private fun selectCategory(index: Int) {
-        if (index == selectedCategory) return
+        if (released || index == selectedCategory) return
         selectedCategory = index
-        categories.forEachIndexed { i, category -> activity.findViewById<View>(category.sectionId).isVisible = i == index }
-        categoryViews.forEachIndexed { i, view -> view.isSelected = i == index }
         val category = categories[index]
+        val page = loadedPages[index] ?: run {
+            val startedAt = SystemClock.elapsedRealtime()
+            val section = activity.layoutInflater.inflate(category.layoutRes, contentContainer, false) as ViewGroup
+            section.isVisible = false
+            loadedPages[index] = section
+            contentContainer.addView(section)
+            onPageCreated(category.sectionId)
+            Log.i("LunaSettings", "pageCreated: section=${category.sectionId} ms=${SystemClock.elapsedRealtime() - startedAt}")
+            section
+        }
+        loadedPages.values.forEach { if (it !== page) it.isVisible = false }
+        page.isVisible = true
+        categoryViews.forEachIndexed { i, view -> view.isSelected = i == index }
         activity.findViewById<TextView>(R.id.settings_category_heading).setText(category.titleRes)
         activity.findViewById<TextView>(R.id.settings_category_description).setText(category.descriptionRes)
         activity.findViewById<ImageView>(R.id.settings_category_icon).setImageResource(category.iconRes)
@@ -105,7 +128,7 @@ internal class SettingsNavigationController(private val activity: ComponentActiv
         lastFocusedInCategory[selectedCategory]?.takeIf { it.isShown && it.isFocusable }?.let {
             return it.requestFocus()
         }
-        val section = activity.findViewById<ViewGroup>(categories[selectedCategory].sectionId)
+        val section = loadedPages[selectedCategory] ?: return false
         val first = section.children.firstOrNull { it.isVisible && it.isFocusable } ?: return false
         return first.requestFocus()
     }
@@ -135,7 +158,7 @@ internal class SettingsNavigationController(private val activity: ComponentActiv
     private fun isTopItem(view: View?): Boolean {
         if (view == null) return false
         if (view === categoryViews.firstOrNull()) return true
-        val section = activity.findViewById<ViewGroup>(categories[selectedCategory].sectionId)
+        val section = loadedPages[selectedCategory] ?: return false
         // В сетке верхний ряд может содержать две карточки.
         val firstTop = section.children.filter { it.isVisible && it.isFocusable }.minOfOrNull { it.top }
         return view.parent === section && view.isVisible && view.isFocusable && view.top == firstTop
@@ -161,7 +184,7 @@ internal class SettingsNavigationController(private val activity: ComponentActiv
                     (focusBeforeClose?.takeIf { it.isShown } ?: categoryViews[selectedCategory]).requestFocus()
                     return true
                 } else if (focused != null && isInSettingsContent(focused)) {
-                    val section = activity.findViewById<ViewGroup>(categories[selectedCategory].sectionId)
+                    val section = loadedPages[selectedCategory] ?: return false
                     // Сначала соседняя карточка в том же ряду, затем навигация по разделам.
                     val left = section.children.firstOrNull {
                         it.isVisible && it.isFocusable && it.top == focused.top && it.right <= focused.left
@@ -183,11 +206,10 @@ internal class SettingsNavigationController(private val activity: ComponentActiv
     }
 
     fun handleInitialFocus(focusItemId: Int, onFocused: (Int) -> Unit) {
+        val categoryIndex = categories.indexOfFirst { focusItemId in it.focusIds }
+        if (categoryIndex >= 0) selectCategory(categoryIndex)
         val viewToFocus = if (focusItemId != 0) activity.findViewById<View>(focusItemId) else null
         if (viewToFocus != null) {
-            // Открываем категорию, в которой находится пункт
-            val categoryIndex = categories.indexOfFirst { isDescendant(viewToFocus, activity.findViewById(it.sectionId)) }
-            if (categoryIndex != -1) selectCategory(categoryIndex)
             viewToFocus.post {
                 if (released) return@post
                 // requestFocus сам прокручивает список к пункту
@@ -200,15 +222,6 @@ internal class SettingsNavigationController(private val activity: ComponentActiv
                 if (!released) categoryViews[selectedCategory].requestFocus()
             }
         }
-    }
-
-    private fun isDescendant(view: View, ancestor: View): Boolean {
-        var current: View? = view
-        while (current != null) {
-            if (current === ancestor) return true
-            current = current.parent as? View
-        }
-        return false
     }
 
     /** Не оставляем наблюдатель фокуса и отложенные переходы после уничтожения Activity. */
@@ -225,6 +238,7 @@ internal class SettingsNavigationController(private val activity: ComponentActiv
             it.setOnKeyListener(null)
         }
         lastFocusedInCategory.clear()
+        loadedPages.clear()
         focusBeforeClose = null
     }
 

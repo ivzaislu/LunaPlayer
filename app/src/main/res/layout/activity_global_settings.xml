@@ -158,14 +158,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
-            <include layout="@layout/luna_settings_page_playback" />
-            <include layout="@layout/luna_settings_page_ui" />
-            <include layout="@layout/luna_settings_page_video" />
-            <include layout="@layout/luna_settings_page_audio" />
-            <include layout="@layout/luna_settings_page_subtitles" />
-            <include layout="@layout/luna_settings_page_network" />
-            <include layout="@layout/luna_settings_page_control" />
-            <include layout="@layout/luna_settings_page_app" />
         </LinearLayout>
     </ScrollView>
 </androidx.constraintlayout.widget.ConstraintLayout>
