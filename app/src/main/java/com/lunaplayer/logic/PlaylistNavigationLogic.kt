@@ -6,7 +6,10 @@ import com.lunaplayer.viewmodel.PlaylistUiState
 /** Навигация по снимку плейлиста. Не управляет Player, таймерами или сохранением позиции. */
 internal object PlaylistNavigationLogic {
     fun indexItems(items: List<MediaItem>): List<MediaItem> =
-        items.mapIndexed { index, item -> item.copy(absoluteIndex = index) }
+        items.mapIndexed { index, item ->
+            // Just+ already supplies absolute indices. Retain immutable items instead of cloning them.
+            if (item.absoluteIndex == index) item else item.copy(absoluteIndex = index)
+        }
 
     fun initialState(indexedItems: List<MediaItem>, startIndex: Int): PlaylistUiState {
         val groups = indexedItems.mapNotNull { it.group }.distinct()
