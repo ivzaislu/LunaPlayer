@@ -430,7 +430,9 @@ class PlayerActivity : AppCompatActivity() {
             Log.i("LunaStartup", "player.frameMetrics: firstDraw=${metrics.getMetric(FrameMetrics.FIRST_DRAW_FRAME)} " +
                 "totalMs=${ms(FrameMetrics.TOTAL_DURATION)} layoutMs=${ms(FrameMetrics.LAYOUT_MEASURE_DURATION)} " +
                 "drawMs=${ms(FrameMetrics.DRAW_DURATION)} syncMs=${ms(FrameMetrics.SYNC_DURATION)} " +
-                "swapMs=${ms(FrameMetrics.SWAP_BUFFERS_DURATION)} droppedReports=$dropped")
+                "swapMs=${ms(FrameMetrics.SWAP_BUFFERS_DURATION)} unknownDelayMs=${ms(FrameMetrics.UNKNOWN_DELAY_DURATION)} " +
+                "inputMs=${ms(FrameMetrics.INPUT_HANDLING_DURATION)} animationMs=${ms(FrameMetrics.ANIMATION_DURATION)} " +
+                "commandMs=${ms(FrameMetrics.COMMAND_ISSUE_DURATION)} droppedReports=$dropped")
             clearFirstFrameMetrics()
         }
         firstFrameMetricsListener = listener
@@ -540,7 +542,7 @@ class PlayerActivity : AppCompatActivity() {
 
         shouldReturnResult = intent.getBooleanExtra("return_result", false)
         isCompleted = false
-        val (playlist, startIndex) = startupTrace("intent.parseMedia") { IntentUtils.parseIntent(this, intent) }
+        val (playlist, startIndex) = startupTrace("intent.parseMedia") { IntentUtils.parseLegacyIntent(this, intent) }
 
         // История "Продолжить просмотр" ведется только для видео со стартового экрана
         viewModel.setHistorySource(IntentUtils.parseHistorySource(intent))
