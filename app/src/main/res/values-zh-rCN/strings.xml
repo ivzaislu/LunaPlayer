@@ -446,4 +446,5 @@
     <string name="luna_sub_preview_mixed">混合</string>
     <string name="luna_sub_preview_dark">深色</string>
     <string name="luna_sub_preview_light">浅色</string>
+    <string name="luna_home_description">您的视频、播放列表和网络来源</string>
 </resources>

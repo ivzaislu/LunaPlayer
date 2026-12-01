@@ -5,7 +5,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#101215">
+    android:background="@drawable/bg_luna_dashboard_screen">
 
     <!-- Иконка приложения слева от названия (только на главном экране) -->
     <ImageView
@@ -30,8 +30,8 @@
         android:ellipsize="middle"
         android:singleLine="true"
         android:text="@string/files_title"
-        android:textColor="@color/tv_white"
-        android:textSize="26sp"
+        android:textColor="@color/luna_dashboard_primary"
+        android:textSize="28sp"
         android:textStyle="bold"
         app:layout_constraintEnd_toStartOf="@id/btn_files_settings"
         app:layout_constraintStart_toEndOf="@id/files_app_icon"
@@ -44,7 +44,7 @@
         android:layout_height="wrap_content"
         android:ellipsize="start"
         android:singleLine="true"
-        android:textColor="@color/text_secondary"
+        android:textColor="@color/luna_dashboard_secondary"
         android:textSize="14sp"
         android:layout_marginEnd="16dp"
         app:layout_constraintEnd_toStartOf="@id/btn_files_settings"
@@ -57,30 +57,30 @@
         android:layout_width="48dp"
         android:layout_height="48dp"
         android:layout_marginEnd="8dp"
-        android:background="@drawable/bg_luna_osd_button"
+        android:background="@drawable/bg_luna_dashboard_rail_item"
         android:contentDescription="@string/menu_global_settings_title"
         android:focusable="true"
         android:padding="12dp"
-        android:src="@drawable/ic_global_settings"
+        android:src="@drawable/ic_luna_library_settings"
         app:layout_constraintBottom_toBottomOf="@id/files_header"
         app:layout_constraintEnd_toStartOf="@id/btn_files_close"
         app:layout_constraintTop_toTopOf="@id/files_header"
-        app:tint="@color/selector_settings_primary" />
+        app:tint="@color/luna_dashboard_primary" />
 
     <ImageButton
         android:id="@+id/btn_files_close"
         android:layout_width="48dp"
         android:layout_height="48dp"
         android:layout_marginEnd="24dp"
-        android:background="@drawable/bg_luna_osd_button"
+        android:background="@drawable/bg_luna_dashboard_rail_item"
         android:contentDescription="@string/close"
         android:focusable="true"
         android:padding="12dp"
-        android:src="@drawable/ic_close"
+        android:src="@drawable/ic_luna_close"
         app:layout_constraintBottom_toBottomOf="@id/files_header"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@id/files_header"
-        app:tint="@color/selector_settings_primary" />
+        app:tint="@color/luna_dashboard_primary" />
 
     <View
         android:id="@+id/files_divider"
@@ -89,7 +89,7 @@
         android:layout_marginStart="24dp"
         android:layout_marginEnd="24dp"
         android:layout_marginTop="10dp"
-        android:background="#26FFFFFF"
+        android:background="#354154"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toBottomOf="@id/files_path" />
@@ -103,6 +103,7 @@
         android:layout_marginEnd="24dp"
         android:clipToPadding="false"
         android:paddingBottom="24dp"
+        android:scrollbars="vertical"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -112,7 +113,7 @@
         android:id="@+id/files_empty"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textColor="@color/text_secondary"
+        android:textColor="@color/luna_dashboard_secondary"
         android:textSize="16sp"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="@id/files_list"
@@ -128,7 +129,7 @@
         android:layout_height="6dp"
         android:indeterminate="true"
         android:indeterminateOnly="true"
-        android:indeterminateTint="@color/tv_white"
+        android:indeterminateTint="@color/luna_dashboard_accent"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="@id/files_list"
         app:layout_constraintEnd_toEndOf="parent"

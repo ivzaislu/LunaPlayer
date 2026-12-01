@@ -455,4 +455,5 @@
     <string name="luna_sub_preview_mixed">Mixed</string>
     <string name="luna_sub_preview_dark">Dark</string>
     <string name="luna_sub_preview_light">Light</string>
+    <string name="luna_home_description">Your media, playlists and network sources</string>
 </resources>

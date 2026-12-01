@@ -10,6 +10,16 @@ import com.lunaplayer.model.HistoryEntry
 @RunWith(RobolectricTestRunner::class)
 class HomeLogicTest {
 
+    @Test
+    fun `home grid adapts to width and font scale while folders stay lists`() {
+        assertEquals(1, HomeLogic.homeColumns(599, true, 1f))
+        assertEquals(2, HomeLogic.homeColumns(600, true, 1f))
+        assertEquals(2, HomeLogic.homeColumns(899, true, 1f))
+        assertEquals(3, HomeLogic.homeColumns(900, true, 1f))
+        assertEquals(1, HomeLogic.homeColumns(1000, false, 1f))
+        assertEquals(1, HomeLogic.homeColumns(1000, true, 1.5f))
+    }
+
     private fun entry(source: String, uri: String, time: Long) =
         HistoryEntry(HistoryEntry.KIND_FOLDER, source, source, uri, uri, 1000, 2000, time)
 

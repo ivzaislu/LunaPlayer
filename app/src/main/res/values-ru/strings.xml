@@ -460,4 +460,5 @@
     <string name="luna_sub_preview_mixed">Смешанный</string>
     <string name="luna_sub_preview_dark">Тёмный</string>
     <string name="luna_sub_preview_light">Светлый</string>
+    <string name="luna_home_description">Ваши видео, плейлисты и сетевые источники</string>
 </resources>

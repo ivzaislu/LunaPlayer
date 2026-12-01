@@ -27,8 +27,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
+import androidx.core.view.doOnNextLayout
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -95,6 +96,8 @@ class FileBrowserActivity : AppCompatActivity() {
     private lateinit var emptyView: TextView
     private lateinit var progress: ProgressBar
     private lateinit var list: RecyclerView
+    private lateinit var gridManager: GridLayoutManager
+    private var displayedHome = true
     private val adapter = FileAdapter()
 
     private var roots: List<StorageRoot> = emptyList()
@@ -137,8 +140,19 @@ class FileBrowserActivity : AppCompatActivity() {
         emptyView = findViewById(R.id.files_empty)
         progress = findViewById(R.id.files_progress)
         list = findViewById(R.id.files_list)
-        list.layoutManager = LinearLayoutManager(this)
+        gridManager = GridLayoutManager(this, 1).apply {
+            spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+                override fun getSpanSize(position: Int): Int =
+                    if (rows.getOrNull(position)?.type in setOf(RowType.HEADER, RowType.HISTORY_TOGGLE, RowType.ACCESS))
+                        spanCount else 1
+            }
+        }
+        list.layoutManager = gridManager
         list.adapter = adapter
+        list.itemAnimator = null
+        list.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+            if (right - left != oldRight - oldLeft) updateColumns()
+        }
 
         settingsButton = findViewById(R.id.btn_files_settings)
         settingsButton.setOnClickListener {
@@ -180,7 +194,10 @@ class FileBrowserActivity : AppCompatActivity() {
             val focused = currentFocus
             val item = focused?.let { list.findContainingItemView(it) }
             val position = item?.let { list.getChildAdapterPosition(it) } ?: RecyclerView.NO_POSITION
-            if (position != RecyclerView.NO_POSITION && rows.take(position).all { it.type == RowType.HEADER }) {
+            val first = rows.indexOfFirst { it.type != RowType.HEADER }
+            if (position in rows.indices && first >= 0 &&
+                gridManager.spanSizeLookup.getSpanGroupIndex(position, gridManager.spanCount) ==
+                gridManager.spanSizeLookup.getSpanGroupIndex(first, gridManager.spanCount)) {
                 list.scrollToPosition(0)
                 settingsButton.requestFocus()
                 return true
@@ -266,12 +283,12 @@ class FileBrowserActivity : AppCompatActivity() {
             is Location.Smb -> target.address.path.substringAfterLast('/').ifEmpty { target.server.name }
         }
         pathView.text = when (target) {
-            Location.Home -> ""
+            Location.Home -> getString(R.string.luna_home_description)
             is Location.Local -> target.path
             is Location.Dlna -> target.server.name
             is Location.Smb -> SmbLogic.format(target.address)
         }
-        pathView.isVisible = target != Location.Home
+        pathView.isVisible = true
         appIcon.isVisible = target == Location.Home
         progress.isVisible = true
         emptyView.isVisible = false
@@ -288,6 +305,8 @@ class FileBrowserActivity : AppCompatActivity() {
             if (location != target) return@launch
             progress.isVisible = false
             rows = newRows ?: emptyList()
+            displayedHome = target == Location.Home
+            updateColumns()
             adapter.notifyDataSetChanged()
             val hasContent = rows.any { it.type != RowType.PARENT }
             emptyView.isVisible = !hasContent
@@ -295,6 +314,13 @@ class FileBrowserActivity : AppCompatActivity() {
             focusRow(rows.indexOfFirst { it.path == focusPath && it.type != RowType.HEADER }.takeIf { it >= 0 }
                 ?: rows.indexOfFirst { it.type != RowType.PARENT && it.type != RowType.HEADER }.takeIf { it >= 0 } ?: 0)
         }
+    }
+
+    private fun updateColumns() {
+        val widthPx = (list.width - list.paddingLeft - list.paddingRight).coerceAtLeast(0)
+        val widthDp = (widthPx / resources.displayMetrics.density).toInt()
+        val columns = HomeLogic.homeColumns(widthDp, displayedHome, resources.configuration.fontScale)
+        if (gridManager.spanCount != columns) gridManager.spanCount = columns
     }
 
     /** Главный экран: продолжить просмотр, плейлисты по ссылке, устройства, сеть. */
@@ -425,12 +451,17 @@ class FileBrowserActivity : AppCompatActivity() {
     // Фокус на строку после загрузки списка (для пульта): сначала прокрутка, затем фокус после разметки
     private fun focusRow(index: Int) {
         if (index !in rows.indices) return
-        // Заголовок раздела над строкой ("Продолжить просмотр") не должен уезжать за верх списка
-        list.scrollToPosition(if (index > 0 && rows[index - 1].type == RowType.HEADER) index - 1 else index)
-        list.post {
-            list.findViewHolderForAdapterPosition(index)?.itemView?.requestFocus()
-                ?: list.post { list.findViewHolderForAdapterPosition(index)?.itemView?.requestFocus() }
+        // Прокручиваем к разделу и возвращаем фокус по фактической раскладке.
+        val expectedRows = rows
+        val expectedLocation = location
+        val firstInSection = if (index > 0 && rows[index - 1].type == RowType.HEADER) index - 1 else index
+        list.doOnNextLayout {
+            if (rows === expectedRows && location == expectedLocation) {
+                list.findViewHolderForAdapterPosition(index)?.itemView?.requestFocus()
+                    ?: list.findViewHolderForAdapterPosition(firstInSection)?.itemView?.takeIf { it.isFocusable }?.requestFocus()
+            }
         }
+        list.scrollToPosition(firstInSection)
     }
 
     private fun onRowClick(row: Row) {
@@ -757,12 +788,21 @@ class FileBrowserActivity : AppCompatActivity() {
             val title: TextView = view.findViewById(R.id.header_title)
         }
 
-        override fun getItemViewType(position: Int): Int = if (rows[position].type == RowType.HEADER) 1 else 0
+        override fun getItemViewType(position: Int): Int = when {
+            rows[position].type == RowType.HEADER -> 1
+            displayedHome && rows[position].type == RowType.HISTORY -> 2
+            displayedHome -> 3
+            else -> 0
+        }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
             val inflater = LayoutInflater.from(parent.context)
-            return if (viewType == 1) HeaderHolder(inflater.inflate(R.layout.item_file_header, parent, false))
-            else Holder(inflater.inflate(R.layout.item_file_entry, parent, false))
+            return when (viewType) {
+                1 -> HeaderHolder(inflater.inflate(R.layout.item_file_header, parent, false))
+                2 -> Holder(inflater.inflate(R.layout.item_luna_home_history, parent, false))
+                3 -> Holder(inflater.inflate(R.layout.item_luna_home_source, parent, false))
+                else -> Holder(inflater.inflate(R.layout.item_file_entry, parent, false))
+            }
         }
 
         override fun getItemCount(): Int = rows.size
@@ -784,18 +824,18 @@ class FileBrowserActivity : AppCompatActivity() {
             holder.watchProgress.isVisible = progress != null
             holder.icon.setImageResource(
                 when (row.type) {
-                    RowType.HEADER, RowType.HISTORY -> R.drawable.ic_play_arrow
-                    RowType.HISTORY_TOGGLE, RowType.SAVED_PLAYLIST, RowType.PLAYLIST -> R.drawable.ic_playlist_play
-                    RowType.ADD_PLAYLIST -> R.drawable.ic_add
-                    RowType.ACCESS -> R.drawable.ic_lock_open
-                    RowType.STORAGE -> R.drawable.ic_storage
-                    RowType.DLNA_SERVER -> R.drawable.ic_dlna
-                    RowType.SMB_SERVER -> R.drawable.ic_folder_shared
-                    RowType.ADD_SMB -> R.drawable.ic_add
-                    RowType.DLNA_SEARCH -> R.drawable.ic_update
-                    RowType.PARENT -> R.drawable.ic_arrow_left
-                    RowType.DIR, RowType.DLNA_FOLDER, RowType.SMB_DIR -> R.drawable.ic_folder
-                    RowType.VIDEO, RowType.DLNA_VIDEO, RowType.SMB_VIDEO -> R.drawable.ic_video_file
+                    RowType.HEADER, RowType.HISTORY -> R.drawable.ic_luna_playback
+                    RowType.HISTORY_TOGGLE, RowType.SAVED_PLAYLIST, RowType.PLAYLIST -> R.drawable.ic_luna_library_playlist
+                    RowType.ADD_PLAYLIST -> R.drawable.ic_luna_library_add
+                    RowType.ACCESS -> R.drawable.ic_luna_library_access
+                    RowType.STORAGE -> R.drawable.ic_luna_library_storage
+                    RowType.DLNA_SERVER -> R.drawable.ic_luna_library_server
+                    RowType.SMB_SERVER -> R.drawable.ic_luna_library_shared
+                    RowType.ADD_SMB -> R.drawable.ic_luna_library_add
+                    RowType.DLNA_SEARCH -> R.drawable.ic_luna_library_refresh
+                    RowType.PARENT -> R.drawable.ic_luna_previous
+                    RowType.DIR, RowType.DLNA_FOLDER, RowType.SMB_DIR -> R.drawable.ic_luna_library_folder
+                    RowType.VIDEO, RowType.DLNA_VIDEO, RowType.SMB_VIDEO -> R.drawable.ic_luna_video
                 }
             )
             holder.itemView.setOnClickListener { onRowClick(row) }

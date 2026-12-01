@@ -13,6 +13,14 @@ object HomeLogic {
     // Сколько записей истории видно сразу, остальные - по "Вся история"
     const val HISTORY_PREVIEW = 3
 
+    /** Колонки определяются шириной контента, а не моделью устройства. В папках остаётся список. */
+    fun homeColumns(widthDp: Int, home: Boolean, fontScale: Float): Int = when {
+        !home || fontScale > 1.3f -> 1
+        widthDp >= 900 -> 3
+        widthDp >= 600 -> 2
+        else -> 1
+    }
+
     /** Добавляет или обновляет запись источника и поднимает ее наверх. */
     fun upsertHistory(history: List<HistoryEntry>, entry: HistoryEntry, max: Int = MAX_HISTORY): List<HistoryEntry> =
         (listOf(entry) + history.filter { it.key != entry.key }).take(max)
