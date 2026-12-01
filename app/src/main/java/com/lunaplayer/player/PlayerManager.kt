@@ -820,10 +820,11 @@ class PlayerManager(
         // Метаданные и заголовки принадлежат конкретному элементу, включая предзагрузку.
         return exoItems.map { exoItem ->
             val headers = headersByMediaId[exoItem.mediaId].orEmpty()
-            val uriStr = exoItem.localConfiguration?.uri?.toString() ?: ""
-            val mimeType = resolvedTypeFor(uriStr)
-                ?: exoItem.localConfiguration?.mimeType
-                ?: MediaFormatHelper.getVideoMimeType(uriStr.toUri())
+            val local = exoItem.localConfiguration
+            val uri = local?.uri
+            val mimeType = resolvedTypeFor(uri?.toString().orEmpty())
+                ?: local?.mimeType
+                ?: uri?.let(MediaFormatHelper::getVideoMimeType)
             val isHls = mimeType == MimeTypes.APPLICATION_M3U8
 
             if (isHls) {
@@ -906,7 +907,7 @@ class PlayerManager(
 
     // Тип запоминается по URL из OkHttp: он может быть перекодирован (кириллица, пробелы, "|")
     private fun resolvedTypeFor(url: String): String? =
-        resolvedMediaTypes[url] ?: url.toHttpUrlOrNull()?.toString()?.let { resolvedMediaTypes[it] }
+        StreamTypeLogic.resolvedType(resolvedMediaTypes, url) { it.toHttpUrlOrNull()?.toString() }
 
     /**
      * Если передана одна ссылка на .m3u/.m3u8, проверяет, не плейлист ли это (IPTV/список файлов).
@@ -1003,6 +1004,17 @@ class PlayerManager(
         return out.toByteArray()
     }
 
+    // Immutable configuration is identical for every playlist entry.
+    private val sharedLiveConfig by lazy(LazyThreadSafetyMode.NONE) {
+        // Даем плееру больше времени на "переваривание" битых кадров,
+        // отодвигая точку воспроизведения дальше от края трансляции.
+        Media3MediaItem.LiveConfiguration.Builder()
+            .setTargetOffsetMs(15000) // увеличили до 15 сек
+            .setMaxOffsetMs(30000)    // Максимальное отставание
+            .setMaxPlaybackSpeed(1.05f) // Разрешаем ускоряться до 1.05x чтобы догнать поток
+            .build()
+    }
+
     private fun buildExoItem(item: MediaItem): Media3MediaItem {
         val subConfigs = item.subtitles.mapIndexed { index, sub ->
             Media3MediaItem.SubtitleConfiguration.Builder(sub.uri)
@@ -1019,21 +1031,13 @@ class PlayerManager(
             .setArtworkUri(item.posterUri)
             .build()
 
-        // Даем плееру больше времени на "переваривание" битых кадров,
-        // отодвигая точку воспроизведения дальше от края трансляции.
-        val liveConfig = Media3MediaItem.LiveConfiguration.Builder()
-            .setTargetOffsetMs(15000) // увеличили до 15 сек
-            .setMaxOffsetMs(30000)    // Максимальное отставание
-            .setMaxPlaybackSpeed(1.05f) // Разрешаем ускоряться до 1.05x чтобы догнать поток
-            .build()
-
         return Media3MediaItem.Builder()
             .setMediaId(item.uuid)
             .setUri(item.uri)
 //            .setMimeType(mimeType)
             .setMediaMetadata(metadata)
             .setSubtitleConfigurations(subConfigs)
-            .setLiveConfiguration(liveConfig)
+            .setLiveConfiguration(sharedLiveConfig)
             .build()
     }
 
