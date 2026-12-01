@@ -429,4 +429,21 @@
     <string name="track_external_voice">External voice</string>
     <string name="track_quality_auto">Auto</string>
     <string name="track_video_bitrate">%.1f Mb/s</string>
+    <string name="luna_page_playback_description">Resume, episode transitions and playback modes</string>
+    <string name="luna_page_ui_description">On-screen information and player controls</string>
+    <string name="luna_page_video_description">Decoding, HDR and display refresh rate</string>
+    <string name="luna_page_audio_description">Track selection, decoding and audio output</string>
+    <string name="luna_page_subtitles_description">Language, automatic selection and subtitle appearance</string>
+    <string name="luna_page_network_description">Network buffering and online segment lookup</string>
+    <string name="luna_page_control_description">Remote control, gestures and navigation</string>
+    <string name="luna_page_app_description">Language, updates, diagnostics and maintenance</string>
+    <string name="luna_group_playback">Resume and transitions</string>
+    <string name="luna_group_modes">Playback modes</string>
+    <string name="luna_group_osd">On-screen display</string>
+    <string name="luna_group_decoding">Decoding and HDR</string>
+    <string name="luna_group_tracks">Track selection</string>
+    <string name="luna_group_processing">Audio processing</string>
+    <string name="luna_group_remote">Remote control</string>
+    <string name="luna_group_touch">Touch controls</string>
+    <string name="luna_group_maintenance">Maintenance</string>
 </resources>

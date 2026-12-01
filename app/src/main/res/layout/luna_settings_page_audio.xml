@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.lunaplayer.ui.widget.LunaSettingsPage xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/section_audio"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:descendantFocusability="afterDescendants"
+    android:visibility="gone">
+
+    <!-- Аудио язык -->
+    <TextView
+        style="@style/LunaDashboardSectionLabel"
+        android:text="@string/luna_group_tracks" />
+
+    <LinearLayout
+        android:id="@+id/item_audio_lang"
+        style="@style/LunaDashboardChoiceCard">
+
+        <LinearLayout
+            style="@style/LunaDashboardChoiceLabel"
+            android:layout_height="wrap_content"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/LunaDashboardTitle"
+                android:text="@string/pref_language_audio" />
+
+            <TextView
+                style="@style/LunaDashboardDescription"
+                android:text="@string/pref_language_audio_desc" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/text_audio_lang_value"
+            style="@style/LunaDashboardChoiceValue"
+            tools:text="Русский" />
+    </LinearLayout>
+
+    <!-- Запоминание аудиодорожки -->
+    <LinearLayout android:id="@+id/item_remember_audio" style="@style/LunaDashboardChoiceCard">
+        <LinearLayout style="@style/LunaDashboardChoiceLabel" android:layout_height="wrap_content" android:orientation="vertical" android:duplicateParentState="true">
+            <TextView style="@style/LunaDashboardTitle" android:text="@string/pref_remember_audio" />
+            <TextView style="@style/LunaDashboardDescription" android:text="@string/pref_remember_audio_desc" />
+        </LinearLayout>
+        <TextView android:id="@+id/text_remember_audio_value" style="@style/LunaDashboardChoiceValue" tools:text="Off" />
+    </LinearLayout>
+
+    <!-- Приоритет аудиодорожек (экспериментально) -->
+    <LinearLayout android:id="@+id/item_audio_priority" style="@style/LunaDashboardChoiceCard" android:visibility="gone">
+        <LinearLayout style="@style/LunaDashboardChoiceLabel" android:layout_height="wrap_content" android:orientation="vertical" android:duplicateParentState="true">
+            <TextView style="@style/LunaDashboardTitle" android:text="@string/pref_audio_priority" />
+            <TextView style="@style/LunaDashboardDescription" android:text="@string/pref_audio_priority_desc" />
+        </LinearLayout>
+        <TextView android:id="@+id/text_audio_priority_value" style="@style/LunaDashboardChoiceValue" tools:text="5" />
+    </LinearLayout>
+
+    <!-- Декодер аудио (встроенный FFmpeg) -->
+    <TextView
+        style="@style/LunaDashboardSectionLabel"
+        android:text="@string/luna_group_processing" />
+
+    <LinearLayout
+        android:id="@+id/item_audio_decoder"
+        style="@style/LunaDashboardChoiceCard">
+
+        <LinearLayout
+            style="@style/LunaDashboardChoiceLabel"
+            android:layout_height="wrap_content"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/LunaDashboardTitle"
+                android:text="@string/pref_audio_decoder" />
+
+            <TextView
+                android:id="@+id/text_audio_decoder_desc"
+                style="@style/LunaDashboardDescription"
+                tools:text="HW+SW" />
+
+            <TextView
+                style="@style/LunaDashboardDescription"
+                android:text="@string/pref_audio_decoder_sw_desc" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/text_audio_decoder_value"
+            style="@style/LunaDashboardChoiceValue"
+            tools:text="SW" />
+    </LinearLayout>
+
+    <!-- Downmix -->
+    <LinearLayout
+        android:id="@+id/item_downmix"
+        style="@style/LunaDashboardToggleCard">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+            <TextView
+                style="@style/LunaDashboardTitle"
+                android:text="@string/pref_downmix" />
+            <TextView
+                style="@style/LunaDashboardDescription"
+                android:text="@string/pref_downmix_desc" />
+        </LinearLayout>
+
+        <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
+            android:id="@+id/switch_downmix"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:focusable="false"
+            android:clickable="false" />
+    </LinearLayout>
+
+    <!-- Настройка Downmix (появляется при включении) -->
+    <LinearLayout
+        android:id="@+id/item_downmix_config"
+        style="@style/LunaDashboardActionCard"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/LunaDashboardTitle"
+                android:text="@string/pref_downmix_config" />
+
+            <TextView
+                style="@style/LunaDashboardDescription"
+                android:text="@string/pref_downmix_config_desc" />
+        </LinearLayout>
+
+        <ImageView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:contentDescription="@string/pref_downmix_config"
+            android:src="@drawable/ic_arrow_right"
+            android:duplicateParentState="true"
+            app:tint="@color/luna_dashboard_secondary" />
+    </LinearLayout>
+
+    <!-- HD-звук через IEC 61937 -->
+    <LinearLayout
+        android:id="@+id/item_hd_audio_iec"
+        style="@style/LunaDashboardToggleCard">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/LunaDashboardTitle"
+                android:text="@string/pref_hd_audio_iec" />
+
+            <TextView
+                style="@style/LunaDashboardDescription"
+                android:text="@string/pref_hd_audio_iec_summary" />
+        </LinearLayout>
+
+        <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
+            android:id="@+id/switch_hd_audio_iec"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clickable="false"
+            android:focusable="false" />
+    </LinearLayout>
+
+    <!-- Boost -->
+    <LinearLayout
+        android:id="@+id/item_boost"
+        style="@style/LunaDashboardChoiceCard">
+
+        <LinearLayout
+            style="@style/LunaDashboardChoiceLabel"
+            android:layout_height="wrap_content"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/LunaDashboardTitle"
+                android:text="@string/pref_audio_boost" />
+
+            <TextView
+                style="@style/LunaDashboardDescription"
+                android:text="@string/pref_audio_boost_desc" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/text_boost_value"
+            style="@style/LunaDashboardChoiceValue"
+            tools:text="Выкл" />
+    </LinearLayout>
+
+    <!-- Skip Silence -->
+    <LinearLayout
+        android:id="@+id/item_skip_silence"
+        style="@style/LunaDashboardToggleCard">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/LunaDashboardTitle"
+                android:text="@string/pref_skip_silence" />
+
+            <TextView
+                android:id="@+id/text_skip_silence_desc"
+                style="@style/LunaDashboardDescription"
+                tools:text="@string/pref_skip_silence_off" />
+        </LinearLayout>
+
+        <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
+            android:id="@+id/switch_skip_silence"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clickable="false"
+            android:focusable="false" />
+    </LinearLayout>
+</com.lunaplayer.ui.widget.LunaSettingsPage>

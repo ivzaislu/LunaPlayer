@@ -1,0 +1,279 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.lunaplayer.ui.widget.LunaSettingsPage xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/section_video"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:descendantFocusability="afterDescendants"
+    android:visibility="gone">
+
+    <!-- Декодер видео (встроенный AV1) -->
+    <TextView
+        style="@style/LunaDashboardSectionLabel"
+        android:text="@string/luna_group_decoding" />
+
+    <LinearLayout
+        android:id="@+id/item_decoder"
+        style="@style/LunaDashboardChoiceCard">
+
+        <LinearLayout
+            style="@style/LunaDashboardChoiceLabel"
+            android:layout_height="wrap_content"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/LunaDashboardTitle"
+                android:text="@string/pref_video_decoder" />
+
+            <TextView
+                android:id="@+id/text_decoder_desc"
+                style="@style/LunaDashboardDescription"
+                tools:text="HW+SW" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/text_decoder_value"
+            style="@style/LunaDashboardChoiceValue"
+            tools:text="HW+SW" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/item_av1_throughput" style="@style/LunaDashboardToggleCard">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:duplicateParentState="true">
+            <TextView style="@style/LunaDashboardTitle" android:text="@string/pref_av1_throughput" />
+            <TextView style="@style/LunaDashboardDescription" android:text="@string/pref_av1_throughput_desc" />
+        </LinearLayout>
+        <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track" android:id="@+id/switch_av1_throughput" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clickable="false" android:focusable="false" />
+    </LinearLayout>
+
+    <!-- Dolby Vision -->
+    <LinearLayout
+        android:id="@+id/item_dv"
+        style="@style/LunaDashboardChoiceCard">
+
+        <LinearLayout
+            style="@style/LunaDashboardChoiceLabel"
+            android:layout_height="wrap_content"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/LunaDashboardTitle"
+                android:text="@string/pref_map_dv" />
+
+            <TextView
+                style="@style/LunaDashboardDescription"
+                android:text="@string/pref_dv_mode_desc" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/text_dv_value"
+            style="@style/LunaDashboardChoiceValue"
+            tools:text="Auto" />
+    </LinearLayout>
+
+    <!-- Динамические метаданные HDR10+ -->
+    <LinearLayout android:id="@+id/item_hdr10plus" style="@style/LunaDashboardToggleCard">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:duplicateParentState="true">
+            <TextView style="@style/LunaDashboardTitle" android:text="@string/pref_hdr10plus" />
+            <TextView style="@style/LunaDashboardDescription" android:text="@string/pref_hdr10plus_desc" />
+        </LinearLayout>
+        <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track" android:id="@+id/switch_hdr10plus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clickable="false" android:focusable="false" />
+    </LinearLayout>
+
+    <!-- Tunneling -->
+    <LinearLayout
+        android:id="@+id/item_tunneling"
+        style="@style/LunaDashboardToggleCard">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/LunaDashboardTitle"
+                android:text="@string/pref_tunneling" />
+
+            <TextView
+                style="@style/LunaDashboardDescription"
+                android:text="@string/pref_tunneling_summary" />
+        </LinearLayout>
+
+        <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
+            android:id="@+id/switch_tunneling"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clickable="false"
+            android:focusable="false" />
+    </LinearLayout>
+
+    <!-- Подгруппа: AFR -->
+    <TextView
+        style="@style/LunaDashboardSectionLabel"
+        android:layout_marginTop="16dp"
+        android:text="@string/pref_afr_sec" />
+
+    <!-- AFR -->
+    <LinearLayout
+        android:id="@+id/item_afr"
+        style="@style/LunaDashboardToggleCard" >
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/LunaDashboardTitle"
+                android:text="@string/pref_framerate_matching" />
+
+            <TextView
+                android:id="@+id/text_afr_desc"
+                style="@style/LunaDashboardDescription"
+                tools:text="@string/pref_framerate_matching_off" />
+        </LinearLayout>
+
+        <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
+            android:id="@+id/switch_afr"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clickable="false"
+            android:focusable="false" />
+    </LinearLayout>
+
+    <!-- AFR Sub-settings -->
+    <LinearLayout
+        android:id="@+id/item_afr_resolution"
+        style="@style/LunaDashboardToggleCard"
+        android:visibility="gone"
+        tools:visibility="visible">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+            <TextView style="@style/LunaDashboardTitle" android:text="@string/pref_afr_resolution" />
+            <TextView style="@style/LunaDashboardDescription" android:text="@string/pref_afr_resolution_desc" />
+        </LinearLayout>
+        <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
+            android:id="@+id/switch_afr_resolution"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clickable="false"
+            android:focusable="false" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/item_afr_fps_correction"
+        style="@style/LunaDashboardToggleCard"
+        android:visibility="gone"
+        tools:visibility="visible">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+            <TextView style="@style/LunaDashboardTitle" android:text="@string/pref_afr_fps_correction" />
+            <TextView style="@style/LunaDashboardDescription" android:text="@string/pref_afr_fps_correction_desc" />
+        </LinearLayout>
+        <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
+            android:id="@+id/switch_afr_fps_correction"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clickable="false"
+            android:focusable="false" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/item_afr_double_refresh"
+        style="@style/LunaDashboardToggleCard"
+        android:visibility="gone"
+        tools:visibility="visible">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+            <TextView style="@style/LunaDashboardTitle" android:text="@string/pref_afr_double_refresh" />
+            <TextView style="@style/LunaDashboardDescription" android:text="@string/pref_afr_double_refresh_desc" />
+        </LinearLayout>
+        <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
+            android:id="@+id/switch_afr_double_refresh"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clickable="false"
+            android:focusable="false" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/item_afr_skip_24"
+        style="@style/LunaDashboardToggleCard"
+        android:visibility="gone"
+        tools:visibility="visible">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+            <TextView style="@style/LunaDashboardTitle" android:text="@string/pref_afr_skip_24" />
+            <TextView style="@style/LunaDashboardDescription" android:text="@string/pref_afr_skip_24_desc" />
+        </LinearLayout>
+        <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
+            android:id="@+id/switch_afr_skip_24"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clickable="false"
+            android:focusable="false" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/item_afr_pause"
+        style="@style/LunaDashboardChoiceCard"
+        android:visibility="gone"
+        tools:visibility="visible">
+        <LinearLayout
+            style="@style/LunaDashboardChoiceLabel"
+            android:layout_height="wrap_content"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+            <TextView style="@style/LunaDashboardTitle" android:text="@string/pref_afr_pause" />
+            <TextView style="@style/LunaDashboardDescription" android:text="@string/pref_afr_pause_desc" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/text_afr_pause_value"
+            style="@style/LunaDashboardChoiceValue"
+            tools:text="2.0 сек" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/item_afr_skip_shorts"
+        style="@style/LunaDashboardToggleCard"
+        android:visibility="gone"
+        tools:visibility="visible">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+            <TextView style="@style/LunaDashboardTitle" android:text="@string/pref_afr_skip_shorts" />
+            <TextView style="@style/LunaDashboardDescription" android:text="@string/pref_afr_skip_shorts_desc" />
+        </LinearLayout>
+        <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
+            android:id="@+id/switch_afr_skip_shorts"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clickable="false"
+            android:focusable="false" />
+    </LinearLayout>
+</com.lunaplayer.ui.widget.LunaSettingsPage>

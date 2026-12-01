@@ -408,4 +408,21 @@
     <string name="track_external_voice">Зовнішнє озвучення</string>
     <string name="track_quality_auto">Авто</string>
     <string name="track_video_bitrate">%.1f Мбіт/с</string>
+    <string name="luna_page_playback_description">Продовження перегляду, переходи між серіями та режими</string>
+    <string name="luna_page_ui_description">Інформація на екрані й елементи керування плеєром</string>
+    <string name="luna_page_video_description">Декодування, HDR і частота оновлення екрана</string>
+    <string name="luna_page_audio_description">Вибір доріжок, декодування та виведення звуку</string>
+    <string name="luna_page_subtitles_description">Мова, автоматичний вибір і вигляд субтитрів</string>
+    <string name="luna_page_network_description">Мережевий буфер і онлайн-пошук сегментів</string>
+    <string name="luna_page_control_description">Пульт, жести й навігація</string>
+    <string name="luna_page_app_description">Мова, оновлення, діагностика та обслуговування</string>
+    <string name="luna_group_playback">Продовження та переходи</string>
+    <string name="luna_group_modes">Режими відтворення</string>
+    <string name="luna_group_osd">Екранна панель</string>
+    <string name="luna_group_decoding">Декодування та HDR</string>
+    <string name="luna_group_tracks">Вибір доріжок</string>
+    <string name="luna_group_processing">Обробка звуку</string>
+    <string name="luna_group_remote">Пульт керування</string>
+    <string name="luna_group_touch">Сенсорне керування</string>
+    <string name="luna_group_maintenance">Обслуговування</string>
 </resources>

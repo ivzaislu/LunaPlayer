@@ -420,4 +420,21 @@
     <string name="track_external_voice">外部配音</string>
     <string name="track_quality_auto">自动</string>
     <string name="track_video_bitrate">%.1f Mb/s</string>
+    <string name="luna_page_playback_description">继续播放、剧集切换和播放模式</string>
+    <string name="luna_page_ui_description">屏幕信息和播放器控件</string>
+    <string name="luna_page_video_description">解码、HDR 和屏幕刷新率</string>
+    <string name="luna_page_audio_description">音轨选择、解码和音频输出</string>
+    <string name="luna_page_subtitles_description">语言、自动选择和字幕样式</string>
+    <string name="luna_page_network_description">网络缓冲和在线片段查询</string>
+    <string name="luna_page_control_description">遥控器、手势和导航</string>
+    <string name="luna_page_app_description">语言、更新、诊断和维护</string>
+    <string name="luna_group_playback">继续播放和切换</string>
+    <string name="luna_group_modes">播放模式</string>
+    <string name="luna_group_osd">屏幕显示</string>
+    <string name="luna_group_decoding">解码和 HDR</string>
+    <string name="luna_group_tracks">音轨选择</string>
+    <string name="luna_group_processing">音频处理</string>
+    <string name="luna_group_remote">遥控器</string>
+    <string name="luna_group_touch">触控操作</string>
+    <string name="luna_group_maintenance">维护</string>
 </resources>

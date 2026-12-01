@@ -48,17 +48,17 @@ import com.lunaplayer.viewmodel.UpdateViewModel
 class GlobalSettingsActivity : AppCompatActivity() {
 
     // Категория настроек: секция в разметке, название и иконка в списке слева
-    private data class SettingsCategory(val sectionId: Int, val titleRes: Int, val iconRes: Int)
+    private data class SettingsCategory(val sectionId: Int, val titleRes: Int, val iconRes: Int, val descriptionRes: Int)
 
     private val categories = listOf(
-        SettingsCategory(R.id.section_playback, R.string.pref_general_header, R.drawable.ic_settings_play),
-        SettingsCategory(R.id.section_ui, R.string.settings_cat_ui, R.drawable.ic_settings_ui),
-        SettingsCategory(R.id.section_video, R.string.settings_cat_video, R.drawable.ic_settings_video),
-        SettingsCategory(R.id.section_audio, R.string.settings_cat_audio, R.drawable.ic_settings_audio),
-        SettingsCategory(R.id.section_subtitles, R.string.settings_cat_subtitles, R.drawable.ic_settings_subtitles),
-        SettingsCategory(R.id.section_network, R.string.settings_cat_network, R.drawable.ic_luna_settings_network),
-        SettingsCategory(R.id.section_control, R.string.settings_cat_control, R.drawable.ic_settings_remote),
-        SettingsCategory(R.id.section_app, R.string.pref_sec_app, R.drawable.ic_settings_info)
+        SettingsCategory(R.id.section_playback, R.string.pref_general_header, R.drawable.ic_settings_play, R.string.luna_page_playback_description),
+        SettingsCategory(R.id.section_ui, R.string.settings_cat_ui, R.drawable.ic_settings_ui, R.string.luna_page_ui_description),
+        SettingsCategory(R.id.section_video, R.string.settings_cat_video, R.drawable.ic_settings_video, R.string.luna_page_video_description),
+        SettingsCategory(R.id.section_audio, R.string.settings_cat_audio, R.drawable.ic_settings_audio, R.string.luna_page_audio_description),
+        SettingsCategory(R.id.section_subtitles, R.string.settings_cat_subtitles, R.drawable.ic_settings_subtitles, R.string.luna_page_subtitles_description),
+        SettingsCategory(R.id.section_network, R.string.settings_cat_network, R.drawable.ic_luna_settings_network, R.string.luna_page_network_description),
+        SettingsCategory(R.id.section_control, R.string.settings_cat_control, R.drawable.ic_settings_remote, R.string.luna_page_control_description),
+        SettingsCategory(R.id.section_app, R.string.pref_sec_app, R.drawable.ic_settings_info, R.string.luna_page_app_description)
     )
     private val categoryViews = mutableListOf<View>()
     private var selectedCategory = -1
@@ -252,7 +252,10 @@ class GlobalSettingsActivity : AppCompatActivity() {
         selectedCategory = index
         categories.forEachIndexed { i, category -> findViewById<View>(category.sectionId).isVisible = i == index }
         categoryViews.forEachIndexed { i, view -> view.isSelected = i == index }
-        findViewById<TextView>(R.id.settings_category_heading).setText(categories[index].titleRes)
+        val category = categories[index]
+        findViewById<TextView>(R.id.settings_category_heading).setText(category.titleRes)
+        findViewById<TextView>(R.id.settings_category_description).setText(category.descriptionRes)
+        findViewById<ImageView>(R.id.settings_category_icon).setImageResource(category.iconRes)
         scrollView.scrollTo(0, 0)
     }
 
@@ -292,7 +295,9 @@ class GlobalSettingsActivity : AppCompatActivity() {
         if (view == null) return false
         if (view === categoryViews.firstOrNull()) return true
         val section = findViewById<ViewGroup>(categories[selectedCategory].sectionId)
-        return view === section.children.firstOrNull { it.isVisible && it.isFocusable }
+        // В сетке верхний ряд может содержать две карточки.
+        val firstTop = section.children.filter { it.isVisible && it.isFocusable }.minOfOrNull { it.top }
+        return view.parent === section && view.isVisible && view.isFocusable && view.top == firstTop
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -314,8 +319,13 @@ class GlobalSettingsActivity : AppCompatActivity() {
                 KeyEvent.KEYCODE_DPAD_LEFT -> if (focused === btnClose) {
                     (focusBeforeClose?.takeIf { it.isShown } ?: categoryViews[selectedCategory]).requestFocus()
                     return true
-                } else if (isInSettingsContent(focused)) {
-                    categoryViews[selectedCategory].requestFocus()
+                } else if (focused != null && isInSettingsContent(focused)) {
+                    val section = findViewById<ViewGroup>(categories[selectedCategory].sectionId)
+                    // Сначала соседняя карточка в том же ряду, затем навигация по разделам.
+                    val left = section.children.firstOrNull {
+                        it.isVisible && it.isFocusable && it.top == focused.top && it.right <= focused.left
+                    }
+                    if (left?.requestFocus() != true) categoryViews[selectedCategory].requestFocus()
                     return true
                 }
                 KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_PAGE_UP -> {

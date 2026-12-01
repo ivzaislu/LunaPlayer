@@ -4,70 +4,67 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#101215">
+    android:background="@drawable/bg_luna_dashboard_screen">
 
-    <!-- Иконка приложения слева от заголовка, как на стартовом экране -->
+    <!-- Бренд и глобальная навигация. -->
     <ImageView
         android:id="@+id/settings_app_icon"
-        android:layout_width="36dp"
-        android:layout_height="36dp"
-        android:layout_marginStart="24dp"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_marginStart="18dp"
         android:importantForAccessibility="no"
         android:src="@mipmap/ic_launcher_round"
-        app:layout_constraintBottom_toBottomOf="@id/settings_header"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="@id/settings_header" />
+        app:layout_constraintTop_toTopOf="@id/settings_header"
+        app:layout_constraintBottom_toBottomOf="@id/settings_header" />
 
-    <!-- Заголовок -->
     <TextView
         android:id="@+id/settings_header"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
-        android:layout_marginTop="20dp"
-        android:layout_marginEnd="16dp"
+        android:layout_marginStart="10dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginTop="16dp"
         android:text="@string/pref_title"
-        android:textColor="@color/tv_white"
-        android:textSize="26sp"
+        android:textColor="@color/luna_dashboard_primary"
+        android:textSize="21sp"
         android:textStyle="bold"
-        app:layout_constraintEnd_toStartOf="@id/btn_close"
         app:layout_constraintStart_toEndOf="@id/settings_app_icon"
+        app:layout_constraintEnd_toStartOf="@id/btn_close"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- КНОПКА ЗАКРЫТИЯ (для сенсорных экранов, на ТВ - "Назад") -->
     <ImageButton
         android:id="@+id/btn_close"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:layout_marginEnd="24dp"
-        android:background="@drawable/bg_luna_osd_button"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_marginEnd="18dp"
+        android:background="@drawable/bg_luna_dashboard_rail_item"
         android:clickable="true"
-        android:contentDescription="@string/close_settings"
         android:focusable="true"
-        android:padding="12dp"
+        android:contentDescription="@string/close_settings"
+        android:padding="10dp"
         android:src="@drawable/ic_close"
-        app:layout_constraintBottom_toBottomOf="@id/settings_header"
+        app:tint="@color/luna_dashboard_primary"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@id/settings_header"
-        app:tint="@color/selector_settings_primary"/>
+        app:layout_constraintBottom_toBottomOf="@id/settings_header" />
 
-    <!-- Категории (заполняются в коде) -->
     <ScrollView
         android:id="@+id/settings_categories_scroll"
         android:layout_width="0dp"
-        app:layout_constraintWidth_percent="0.31"
-        app:layout_constraintWidth_max="260dp"
         android:layout_height="0dp"
-        android:layout_marginStart="20dp"
-        android:layout_marginTop="16dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="14dp"
         android:layout_marginBottom="16dp"
+        android:background="@drawable/bg_luna_dashboard_rail"
         android:clipToPadding="false"
-        android:padding="8dp"
-        android:background="@drawable/bg_luna_settings_column"
+        android:padding="6dp"
         android:scrollbars="none"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintWidth_percent="0.28"
+        app:layout_constraintWidth_max="216dp"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/settings_header">
+        app:layout_constraintTop_toBottomOf="@id/settings_header"
+        app:layout_constraintBottom_toBottomOf="parent">
 
         <LinearLayout
             android:id="@+id/settings_categories"
@@ -80,1186 +77,95 @@
         android:id="@+id/settings_divider"
         android:layout_width="1dp"
         android:layout_height="0dp"
-        android:layout_marginStart="16dp"
+        android:layout_marginStart="12dp"
         android:layout_marginTop="16dp"
-        android:layout_marginBottom="24dp"
-        android:background="@color/stroke_glass"
-        app:layout_constraintBottom_toBottomOf="parent"
+        android:layout_marginBottom="16dp"
+        android:background="#293344"
         app:layout_constraintStart_toEndOf="@id/settings_categories_scroll"
-        app:layout_constraintTop_toBottomOf="@id/settings_header" />
+        app:layout_constraintTop_toBottomOf="@id/settings_header"
+        app:layout_constraintBottom_toBottomOf="parent" />
 
-    <!-- Название выбранной категории остаётся видимым при прокрутке. -->
-    <TextView
-        android:id="@+id/settings_category_heading"
+    <!-- Шапка страницы: иконка, заголовок и пояснение выбранного раздела. -->
+    <LinearLayout
+        android:id="@+id/settings_hero"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:layout_marginTop="16dp"
-        android:layout_marginEnd="24dp"
-        android:textColor="@color/tv_white"
-        android:textSize="21sp"
-        android:textStyle="bold"
+        android:layout_marginStart="14dp"
+        android:layout_marginEnd="18dp"
+        android:layout_marginTop="14dp"
+        android:background="@drawable/bg_luna_dashboard_hero"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
         app:layout_constraintStart_toEndOf="@id/settings_divider"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/settings_header"
-        tools:text="Воспроизведение" />
+        app:layout_constraintTop_toBottomOf="@id/settings_header">
 
-    <!-- Настройки выбранной категории -->
+        <ImageView
+            android:id="@+id/settings_category_icon"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="12dp"
+            android:background="@drawable/bg_luna_dashboard_value"
+            android:importantForAccessibility="no"
+            android:padding="8dp"
+            app:tint="@color/luna_dashboard_accent"
+            tools:src="@drawable/ic_settings_video" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/settings_category_heading"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/luna_dashboard_primary"
+                android:textSize="25sp"
+                android:textStyle="bold"
+                tools:text="Видео" />
+
+            <TextView
+                android:id="@+id/settings_category_description"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:textColor="@color/luna_dashboard_secondary"
+                android:textSize="12sp"
+                tools:text="Декодирование, HDR и частота обновления экрана" />
+        </LinearLayout>
+    </LinearLayout>
+
     <ScrollView
         android:id="@+id/settings_scrollview"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_marginStart="16dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginEnd="24dp"
+        android:layout_marginStart="14dp"
+        android:layout_marginEnd="18dp"
+        android:layout_marginTop="10dp"
         android:clipToPadding="false"
-        android:paddingBottom="24dp"
+        android:paddingBottom="16dp"
         android:scrollbars="vertical"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@id/settings_divider"
-        app:layout_constraintTop_toBottomOf="@id/settings_category_heading">
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/settings_hero"
+        app:layout_constraintBottom_toBottomOf="parent">
 
         <LinearLayout
             android:id="@+id/settings_content"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
-
-            <LinearLayout
-                android:id="@+id/section_playback"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-                <!-- Resume Mode -->
-                <LinearLayout
-                    android:id="@+id/item_resume_mode"
-                    style="@style/LunaSettingsValueContainer">
-                    <LinearLayout
-                        style="@style/LunaSettingsValueLabel"
-                        android:layout_height="wrap_content"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-                        <TextView
-                            style="@style/SettingsItemTitle"
-                            android:text="@string/pref_resume_mode" />
-                        <TextView
-                            style="@style/SettingsItemDesc"
-                            android:text="@string/pref_resume_mode_desc" />
-                    </LinearLayout>
-                    <TextView
-                        android:id="@+id/text_resume_mode_value"
-                        style="@style/LunaSettingsValue"
-                        tools:text="Спрашивать" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/item_skip_intro_mode"
-                    style="@style/LunaSettingsValueContainer">
-                    <LinearLayout
-                        style="@style/LunaSettingsValueLabel"
-                        android:layout_height="wrap_content"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-                        <TextView
-                            style="@style/SettingsItemTitle"
-                            android:text="@string/pref_skip_intro_mode" />
-                        <TextView
-                            style="@style/SettingsItemDesc"
-                            android:text="@string/pref_skip_mode_desc" />
-                    </LinearLayout>
-                    <TextView
-                        android:id="@+id/text_skip_intro_mode"
-                        style="@style/LunaSettingsValue" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/item_skip_credits_mode"
-                    style="@style/LunaSettingsValueContainer">
-                    <LinearLayout
-                        style="@style/LunaSettingsValueLabel"
-                        android:layout_height="wrap_content"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-                        <TextView
-                            style="@style/SettingsItemTitle"
-                            android:text="@string/pref_skip_credits_mode" />
-                        <TextView
-                            style="@style/SettingsItemDesc"
-                            android:text="@string/pref_skip_mode_desc" />
-                    </LinearLayout>
-                    <TextView
-                        android:id="@+id/text_skip_credits_mode"
-                        style="@style/LunaSettingsValue" />
-                </LinearLayout>
-
-
-
-                <!-- External position (intent) -->
-                <LinearLayout
-                    android:id="@+id/item_external_position"
-                    style="@style/LunaSettingsValueContainer">
-                    <LinearLayout
-                        style="@style/LunaSettingsValueLabel"
-                        android:layout_height="wrap_content"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-                        <TextView
-                            style="@style/SettingsItemTitle"
-                            android:text="@string/pref_external_position" />
-                        <TextView
-                            style="@style/SettingsItemDesc"
-                            android:text="@string/pref_external_position_desc" />
-                    </LinearLayout>
-                    <TextView
-                        android:id="@+id/text_external_position_value"
-                        style="@style/LunaSettingsValue"
-                        tools:text="Применять сразу" />
-                </LinearLayout>
-
-                <!-- Live Mode -->
-                <!-- Скорость по умолчанию -->
-                <LinearLayout android:id="@+id/item_default_speed" style="@style/LunaSettingsValueContainer">
-                    <LinearLayout style="@style/LunaSettingsValueLabel" android:layout_height="wrap_content" android:orientation="vertical" android:duplicateParentState="true">
-                        <TextView style="@style/SettingsItemTitle" android:text="@string/pref_default_speed" />
-                        <TextView style="@style/SettingsItemDesc" android:text="@string/pref_default_speed_desc" />
-                    </LinearLayout>
-                    <TextView android:id="@+id/text_default_speed_value" style="@style/LunaSettingsValue" tools:text="1.00x" />
-                </LinearLayout>
-
-                <LinearLayout android:id="@+id/item_live_mode" style="@style/LunaSettingsItemContainer">
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:duplicateParentState="true">
-                        <TextView style="@style/SettingsItemTitle" android:text="@string/pref_live_mode" />
-                        <TextView style="@style/SettingsItemDesc" android:text="@string/pref_live_mode_desc" />
-                    </LinearLayout>
-                    <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track" android:id="@+id/switch_live_mode" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clickable="false" android:focusable="false" />
-                </LinearLayout>
-
-
-
-                <!-- Picture-in-picture -->
-                <LinearLayout
-                    android:id="@+id/item_auto_pip"
-                    style="@style/LunaSettingsItemContainer">
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-                        <TextView
-                            style="@style/SettingsItemTitle"
-                            android:text="@string/picture_in_picture" />
-                        <TextView
-                            style="@style/SettingsItemDesc"
-                            android:text="@string/pref_auto_pip_desc" />
-                    </LinearLayout>
-                    <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
-                        android:id="@+id/switch_auto_pip"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:focusable="false"
-                        android:clickable="false" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/section_ui"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <!-- Show Clock -->
-                <LinearLayout
-                    android:id="@+id/item_show_clock"
-                    style="@style/LunaSettingsValueContainer">
-                    <LinearLayout
-                        style="@style/LunaSettingsValueLabel"
-                        android:layout_height="wrap_content"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-                        <TextView
-                            style="@style/SettingsItemTitle"
-                            android:text="@string/pref_show_clock" />
-                        <TextView
-                            style="@style/SettingsItemDesc"
-                            android:text="@string/pref_show_clock_desc" />
-                    </LinearLayout>
-                    <TextView
-                        android:id="@+id/text_show_clock_value"
-                        style="@style/LunaSettingsValue"
-                        tools:text="60%" />
-                </LinearLayout>
-
-                <!-- Отображение буфера -->
-                <LinearLayout android:id="@+id/item_buffer_display" style="@style/LunaSettingsValueContainer">
-                    <LinearLayout style="@style/LunaSettingsValueLabel" android:layout_height="wrap_content" android:orientation="vertical" android:duplicateParentState="true">
-                        <TextView style="@style/SettingsItemTitle" android:text="@string/pref_buffer_display" />
-                        <TextView style="@style/SettingsItemDesc" android:text="@string/pref_buffer_display_desc" />
-                    </LinearLayout>
-                    <TextView android:id="@+id/text_buffer_display_value" style="@style/LunaSettingsValue" tools:text="Выкл" />
-                </LinearLayout>
-
-                <!-- Info Panel on track change -->
-                <LinearLayout android:id="@+id/item_track_change_info" style="@style/LunaSettingsItemContainer">
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:duplicateParentState="true">
-                        <TextView style="@style/SettingsItemTitle" android:text="@string/pref_track_change_info" />
-                        <TextView style="@style/SettingsItemDesc" android:text="@string/pref_track_change_info_desc" />
-                    </LinearLayout>
-                    <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track" android:id="@+id/switch_track_change_info" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clickable="false" android:focusable="false" />
-                </LinearLayout>
-
-                <!-- Видимые кнопки нижней панели -->
-                <LinearLayout android:id="@+id/item_control_buttons" style="@style/LunaSettingsValueContainer">
-                    <LinearLayout style="@style/LunaSettingsValueLabel" android:layout_height="wrap_content" android:orientation="vertical" android:duplicateParentState="true">
-                        <TextView style="@style/SettingsItemTitle" android:text="@string/pref_control_buttons" />
-                        <TextView style="@style/SettingsItemDesc" android:text="@string/pref_control_buttons_desc" />
-                    </LinearLayout>
-                    <TextView android:id="@+id/text_control_buttons_value" style="@style/LunaSettingsValue" tools:text="6/6" />
-                </LinearLayout>
-
-                <!-- Show Playlist Index -->
-                <LinearLayout
-                    android:id="@+id/item_show_index"
-                    style="@style/LunaSettingsItemContainer">
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-                        <TextView
-                            style="@style/SettingsItemTitle"
-                            android:text="@string/pref_show_playlist_index" />
-                        <TextView
-                            style="@style/SettingsItemDesc"
-                            android:text="@string/pref_show_playlist_index_desc" />
-                    </LinearLayout>
-                    <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
-                        android:id="@+id/switch_show_index"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:clickable="false"
-                        android:focusable="false" />
-                </LinearLayout>
-
-                <!-- Затемнение на паузе -->
-                <LinearLayout
-                    android:id="@+id/item_pause_dim"
-                    style="@style/LunaSettingsValueContainer">
-                    <LinearLayout
-                        style="@style/LunaSettingsValueLabel"
-                        android:layout_height="wrap_content"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-                        <TextView
-                            style="@style/SettingsItemTitle"
-                            android:text="@string/pref_pause_dim" />
-                        <TextView
-                            style="@style/SettingsItemDesc"
-                            android:text="@string/pref_pause_dim_desc" />
-                    </LinearLayout>
-                    <TextView
-                        android:id="@+id/text_pause_dim_value"
-                        style="@style/LunaSettingsValue"
-                        tools:text="60%" />
-                </LinearLayout>
-
-                <!-- Remember Zoom -->
-                <LinearLayout
-                    android:id="@+id/item_remember_zoom"
-                    style="@style/LunaSettingsItemContainer">
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-                        <TextView
-                            style="@style/SettingsItemTitle"
-                            android:text="@string/pref_remember_zoom" />
-                        <TextView
-                            style="@style/SettingsItemDesc"
-                            android:text="@string/pref_remember_zoom_desc" />
-                    </LinearLayout>
-                    <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
-                        android:id="@+id/switch_remember_zoom"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:clickable="false"
-                        android:focusable="false" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/section_video"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <!-- Декодер видео (встроенный AV1) -->
-                <LinearLayout
-                    android:id="@+id/item_decoder"
-                    style="@style/LunaSettingsValueContainer">
-
-                    <LinearLayout
-                        style="@style/LunaSettingsValueLabel"
-                        android:layout_height="wrap_content"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-
-                        <TextView
-                            style="@style/SettingsItemTitle"
-                            android:text="@string/pref_video_decoder" />
-
-                        <TextView
-                            android:id="@+id/text_decoder_desc"
-                            style="@style/SettingsItemDesc"
-                            tools:text="HW+SW" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/text_decoder_value"
-                        style="@style/LunaSettingsValue"
-                        tools:text="HW+SW" />
-                </LinearLayout>
-
-                <LinearLayout android:id="@+id/item_av1_throughput" style="@style/LunaSettingsItemContainer">
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:duplicateParentState="true">
-                        <TextView style="@style/SettingsItemTitle" android:text="@string/pref_av1_throughput" />
-                        <TextView style="@style/SettingsItemDesc" android:text="@string/pref_av1_throughput_desc" />
-                    </LinearLayout>
-                    <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track" android:id="@+id/switch_av1_throughput" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clickable="false" android:focusable="false" />
-                </LinearLayout>
-
-                <!-- Dolby Vision -->
-                <LinearLayout
-                    android:id="@+id/item_dv"
-                    style="@style/LunaSettingsValueContainer">
-
-                    <LinearLayout
-                        style="@style/LunaSettingsValueLabel"
-                        android:layout_height="wrap_content"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-
-                        <TextView
-                            style="@style/SettingsItemTitle"
-                            android:text="@string/pref_map_dv" />
-
-                        <TextView
-                            style="@style/SettingsItemDesc"
-                            android:text="@string/pref_dv_mode_desc" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/text_dv_value"
-                        style="@style/LunaSettingsValue"
-                        tools:text="Auto" />
-                </LinearLayout>
-
-                <!-- Динамические метаданные HDR10+ -->
-                <LinearLayout android:id="@+id/item_hdr10plus" style="@style/LunaSettingsItemContainer">
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:duplicateParentState="true">
-                        <TextView style="@style/SettingsItemTitle" android:text="@string/pref_hdr10plus" />
-                        <TextView style="@style/SettingsItemDesc" android:text="@string/pref_hdr10plus_desc" />
-                    </LinearLayout>
-                    <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track" android:id="@+id/switch_hdr10plus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clickable="false" android:focusable="false" />
-                </LinearLayout>
-
-                <!-- Tunneling -->
-                <LinearLayout
-                    android:id="@+id/item_tunneling"
-                    style="@style/LunaSettingsItemContainer">
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-
-                        <TextView
-                            style="@style/SettingsItemTitle"
-                            android:text="@string/pref_tunneling" />
-
-                        <TextView
-                            style="@style/SettingsItemDesc"
-                            android:text="@string/pref_tunneling_summary" />
-                    </LinearLayout>
-
-                    <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
-                        android:id="@+id/switch_tunneling"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:clickable="false"
-                        android:focusable="false" />
-                </LinearLayout>
-
-                <!-- Подгруппа: AFR -->
-                <TextView
-                    style="@style/SettingsSectionHeader"
-                    android:layout_marginTop="16dp"
-                    android:text="@string/pref_afr_sec" />
-
-                <!-- AFR -->
-                <LinearLayout
-                    android:id="@+id/item_afr"
-                    style="@style/LunaSettingsItemContainer" >
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-
-                        <TextView
-                            style="@style/SettingsItemTitle"
-                            android:text="@string/pref_framerate_matching" />
-
-                        <TextView
-                            android:id="@+id/text_afr_desc"
-                            style="@style/SettingsItemDesc"
-                            tools:text="@string/pref_framerate_matching_off" />
-                    </LinearLayout>
-
-                    <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
-                        android:id="@+id/switch_afr"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:clickable="false"
-                        android:focusable="false" />
-                </LinearLayout>
-
-                <!-- AFR Sub-settings -->
-                <LinearLayout
-                    android:id="@+id/item_afr_resolution"
-                    style="@style/LunaSettingsItemContainer"
-                    android:visibility="gone"
-                    tools:visibility="visible">
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-                        <TextView style="@style/SettingsItemTitle" android:text="@string/pref_afr_resolution" />
-                        <TextView style="@style/SettingsItemDesc" android:text="@string/pref_afr_resolution_desc" />
-                    </LinearLayout>
-                    <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
-                        android:id="@+id/switch_afr_resolution"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:clickable="false"
-                        android:focusable="false" />
-                </LinearLayout>
-
-    <LinearLayout
-                    android:id="@+id/item_afr_fps_correction"
-                    style="@style/LunaSettingsItemContainer"
-                    android:visibility="gone"
-                    tools:visibility="visible">
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-                        <TextView style="@style/SettingsItemTitle" android:text="@string/pref_afr_fps_correction" />
-                        <TextView style="@style/SettingsItemDesc" android:text="@string/pref_afr_fps_correction_desc" />
-                    </LinearLayout>
-                    <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
-                        android:id="@+id/switch_afr_fps_correction"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:clickable="false"
-                        android:focusable="false" />
-                </LinearLayout>
-
-    <LinearLayout
-                    android:id="@+id/item_afr_double_refresh"
-                    style="@style/LunaSettingsItemContainer"
-                    android:visibility="gone"
-                    tools:visibility="visible">
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-                        <TextView style="@style/SettingsItemTitle" android:text="@string/pref_afr_double_refresh" />
-                        <TextView style="@style/SettingsItemDesc" android:text="@string/pref_afr_double_refresh_desc" />
-                    </LinearLayout>
-                    <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
-                        android:id="@+id/switch_afr_double_refresh"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:clickable="false"
-                        android:focusable="false" />
-                </LinearLayout>
-
-    <LinearLayout
-                    android:id="@+id/item_afr_skip_24"
-                    style="@style/LunaSettingsItemContainer"
-                    android:visibility="gone"
-                    tools:visibility="visible">
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-                        <TextView style="@style/SettingsItemTitle" android:text="@string/pref_afr_skip_24" />
-                        <TextView style="@style/SettingsItemDesc" android:text="@string/pref_afr_skip_24_desc" />
-                    </LinearLayout>
-                    <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
-                        android:id="@+id/switch_afr_skip_24"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:clickable="false"
-                        android:focusable="false" />
-                </LinearLayout>
-
-    <LinearLayout
-                    android:id="@+id/item_afr_pause"
-                    style="@style/LunaSettingsValueContainer"
-                    android:visibility="gone"
-                    tools:visibility="visible">
-                    <LinearLayout
-                        style="@style/LunaSettingsValueLabel"
-                        android:layout_height="wrap_content"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-                        <TextView style="@style/SettingsItemTitle" android:text="@string/pref_afr_pause" />
-                        <TextView style="@style/SettingsItemDesc" android:text="@string/pref_afr_pause_desc" />
-                    </LinearLayout>
-                    <TextView
-                        android:id="@+id/text_afr_pause_value"
-                        style="@style/LunaSettingsValue"
-                        tools:text="2.0 сек" />
-                </LinearLayout>
-
-    <LinearLayout
-                    android:id="@+id/item_afr_skip_shorts"
-                    style="@style/LunaSettingsItemContainer"
-                    android:visibility="gone"
-                    tools:visibility="visible">
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-                        <TextView style="@style/SettingsItemTitle" android:text="@string/pref_afr_skip_shorts" />
-                        <TextView style="@style/SettingsItemDesc" android:text="@string/pref_afr_skip_shorts_desc" />
-                    </LinearLayout>
-                    <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
-                        android:id="@+id/switch_afr_skip_shorts"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:clickable="false"
-                        android:focusable="false" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/section_audio"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <!-- Аудио язык -->
-                <LinearLayout
-                    android:id="@+id/item_audio_lang"
-                    style="@style/LunaSettingsValueContainer">
-
-                    <LinearLayout
-                        style="@style/LunaSettingsValueLabel"
-                        android:layout_height="wrap_content"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-
-                        <TextView
-                            style="@style/SettingsItemTitle"
-                            android:text="@string/pref_language_audio" />
-
-                        <TextView
-                            style="@style/SettingsItemDesc"
-                            android:text="@string/pref_language_audio_desc" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/text_audio_lang_value"
-                        style="@style/LunaSettingsValue"
-                        tools:text="Русский" />
-                </LinearLayout>
-
-                <!-- Запоминание аудиодорожки -->
-                <LinearLayout android:id="@+id/item_remember_audio" style="@style/LunaSettingsValueContainer">
-                    <LinearLayout style="@style/LunaSettingsValueLabel" android:layout_height="wrap_content" android:orientation="vertical" android:duplicateParentState="true">
-                        <TextView style="@style/SettingsItemTitle" android:text="@string/pref_remember_audio" />
-                        <TextView style="@style/SettingsItemDesc" android:text="@string/pref_remember_audio_desc" />
-                    </LinearLayout>
-                    <TextView android:id="@+id/text_remember_audio_value" style="@style/LunaSettingsValue" tools:text="Off" />
-                </LinearLayout>
-
-                <!-- Приоритет аудиодорожек (экспериментально) -->
-                <LinearLayout android:id="@+id/item_audio_priority" style="@style/LunaSettingsValueContainer" android:visibility="gone">
-                    <LinearLayout style="@style/LunaSettingsValueLabel" android:layout_height="wrap_content" android:orientation="vertical" android:duplicateParentState="true">
-                        <TextView style="@style/SettingsItemTitle" android:text="@string/pref_audio_priority" />
-                        <TextView style="@style/SettingsItemDesc" android:text="@string/pref_audio_priority_desc" />
-                    </LinearLayout>
-                    <TextView android:id="@+id/text_audio_priority_value" style="@style/LunaSettingsValue" tools:text="5" />
-                </LinearLayout>
-
-                <!-- Декодер аудио (встроенный FFmpeg) -->
-                <LinearLayout
-                    android:id="@+id/item_audio_decoder"
-                    style="@style/LunaSettingsValueContainer">
-
-                    <LinearLayout
-                        style="@style/LunaSettingsValueLabel"
-                        android:layout_height="wrap_content"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-
-                        <TextView
-                            style="@style/SettingsItemTitle"
-                            android:text="@string/pref_audio_decoder" />
-
-                        <TextView
-                            android:id="@+id/text_audio_decoder_desc"
-                            style="@style/SettingsItemDesc"
-                            tools:text="HW+SW" />
-
-                        <TextView
-                            style="@style/SettingsItemDesc"
-                            android:text="@string/pref_audio_decoder_sw_desc" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/text_audio_decoder_value"
-                        style="@style/LunaSettingsValue"
-                        tools:text="SW" />
-                </LinearLayout>
-
-                <!-- Downmix -->
-                <LinearLayout
-                    android:id="@+id/item_downmix"
-                    style="@style/LunaSettingsItemContainer">
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-                        <TextView
-                            style="@style/SettingsItemTitle"
-                            android:text="@string/pref_downmix" />
-                        <TextView
-                            style="@style/SettingsItemDesc"
-                            android:text="@string/pref_downmix_desc" />
-                    </LinearLayout>
-
-                    <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
-                        android:id="@+id/switch_downmix"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:focusable="false"
-                        android:clickable="false" />
-                </LinearLayout>
-
-                <!-- Настройка Downmix (появляется при включении) -->
-                <LinearLayout
-                    android:id="@+id/item_downmix_config"
-                    style="@style/LunaSettingsItemContainer"
-                    android:visibility="gone"
-                    tools:visibility="visible">
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-
-                        <TextView
-                            style="@style/SettingsItemTitle"
-                            android:text="@string/pref_downmix_config" />
-
-                        <TextView
-                            style="@style/SettingsItemDesc"
-                            android:text="@string/pref_downmix_config_desc" />
-                    </LinearLayout>
-
-                    <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:contentDescription="@string/pref_downmix_config"
-                        android:src="@drawable/ic_arrow_right"
-                        android:duplicateParentState="true"
-                        app:tint="@color/selector_settings_secondary" />
-                </LinearLayout>
-
-                <!-- HD-звук через IEC 61937 -->
-                <LinearLayout
-                    android:id="@+id/item_hd_audio_iec"
-                    style="@style/LunaSettingsItemContainer">
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-
-                        <TextView
-                            style="@style/SettingsItemTitle"
-                            android:text="@string/pref_hd_audio_iec" />
-
-                        <TextView
-                            style="@style/SettingsItemDesc"
-                            android:text="@string/pref_hd_audio_iec_summary" />
-                    </LinearLayout>
-
-                    <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
-                        android:id="@+id/switch_hd_audio_iec"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:clickable="false"
-                        android:focusable="false" />
-                </LinearLayout>
-
-                <!-- Boost -->
-                <LinearLayout
-                    android:id="@+id/item_boost"
-                    style="@style/LunaSettingsValueContainer">
-
-                    <LinearLayout
-                        style="@style/LunaSettingsValueLabel"
-                        android:layout_height="wrap_content"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-
-                        <TextView
-                            style="@style/SettingsItemTitle"
-                            android:text="@string/pref_audio_boost" />
-
-                        <TextView
-                            style="@style/SettingsItemDesc"
-                            android:text="@string/pref_audio_boost_desc" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/text_boost_value"
-                        style="@style/LunaSettingsValue"
-                        tools:text="Выкл" />
-                </LinearLayout>
-
-                <!-- Skip Silence -->
-                <LinearLayout
-                    android:id="@+id/item_skip_silence"
-                    style="@style/LunaSettingsItemContainer">
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-
-                        <TextView
-                            style="@style/SettingsItemTitle"
-                            android:text="@string/pref_skip_silence" />
-
-                        <TextView
-                            android:id="@+id/text_skip_silence_desc"
-                            style="@style/SettingsItemDesc"
-                            tools:text="@string/pref_skip_silence_off" />
-                    </LinearLayout>
-
-                    <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
-                        android:id="@+id/switch_skip_silence"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:clickable="false"
-                        android:focusable="false" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/section_subtitles"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <!-- Субтитры язык -->
-                <LinearLayout
-                    android:id="@+id/item_sub_lang"
-                    style="@style/LunaSettingsValueContainer">
-
-                    <LinearLayout
-                        style="@style/LunaSettingsValueLabel"
-                        android:layout_height="wrap_content"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-
-                        <TextView
-                            style="@style/SettingsItemTitle"
-                            android:text="@string/pref_sub_lang_default" />
-
-                        <TextView
-                            style="@style/SettingsItemDesc"
-                            android:text="@string/pref_sub_lang_default_desc" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/text_sub_lang_value"
-                        style="@style/LunaSettingsValue"
-                        tools:text="Английский" />
-                </LinearLayout>
-
-                <!-- Автовключение субтитров при загрузке видео -->
-                <LinearLayout
-                    android:id="@+id/item_subtitle_auto"
-                    style="@style/LunaSettingsValueContainer">
-
-                    <LinearLayout
-                        style="@style/LunaSettingsValueLabel"
-                        android:layout_height="wrap_content"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-
-                        <TextView
-                            style="@style/SettingsItemTitle"
-                            android:text="@string/pref_subtitle_auto" />
-
-                        <TextView
-                            style="@style/SettingsItemDesc"
-                            android:text="@string/pref_subtitle_auto_desc" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/text_subtitle_auto_value"
-                        style="@style/LunaSettingsValue"
-                        tools:text="Полные" />
-                </LinearLayout>
-
-                <!-- Стиль субтитров (отдельный экран с предпросмотром) -->
-                <LinearLayout android:id="@+id/item_subtitle_style" style="@style/LunaSettingsItemContainer">
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:duplicateParentState="true">
-                        <TextView style="@style/SettingsItemTitle" android:text="@string/pref_subtitle_style" />
-                        <TextView style="@style/SettingsItemDesc" android:text="@string/pref_subtitle_style_desc" />
-                    </LinearLayout>
-                    <ImageView android:layout_width="24dp" android:layout_height="24dp" android:importantForAccessibility="no" android:src="@drawable/ic_arrow_right" android:duplicateParentState="true" app:tint="@color/selector_settings_secondary" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/section_network"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <LinearLayout
-                    android:id="@+id/item_buffer_size"
-                    style="@style/LunaSettingsValueContainer">
-                    <LinearLayout
-                        style="@style/LunaSettingsValueLabel"
-                        android:layout_height="wrap_content"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-                        <TextView
-                            style="@style/SettingsItemTitle"
-                            android:text="@string/pref_buffer_size" />
-                        <TextView
-                            style="@style/SettingsItemDesc"
-                            android:text="@string/pref_buffer_size_desc" />
-                    </LinearLayout>
-                    <TextView
-                        android:id="@+id/text_buffer_size_value"
-                        style="@style/LunaSettingsValue"
-                        tools:text="Авто" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/item_online_segment_search"
-                    style="@style/LunaSettingsValueContainer">
-                    <LinearLayout
-                        style="@style/LunaSettingsValueLabel"
-                        android:layout_height="wrap_content"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-                        <TextView
-                            style="@style/SettingsItemTitle"
-                            android:text="@string/pref_online_segment_search" />
-                        <TextView
-                            style="@style/SettingsItemDesc"
-                            android:text="@string/pref_online_segment_search_desc" />
-                    </LinearLayout>
-                    <TextView
-                        android:id="@+id/text_online_segment_search"
-                        style="@style/LunaSettingsValue" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/section_control"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <!-- Кнопка Вверх -->
-                <LinearLayout
-                    android:id="@+id/item_up_action"
-                    style="@style/LunaSettingsValueContainer">
-
-                    <LinearLayout
-                        style="@style/LunaSettingsValueLabel"
-                        android:layout_height="wrap_content"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-
-                        <TextView
-                            style="@style/SettingsItemTitle"
-                            android:text="@string/pref_up_action" />
-
-                        <TextView
-                            style="@style/SettingsItemDesc"
-                            android:text="@string/pref_up_action_desc" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/text_up_action_value"
-                        style="@style/LunaSettingsValue"
-                        tools:text="@string/pref_up_action_menu" />
-                </LinearLayout>
-
-                <!-- Кнопка OK -->
-                <LinearLayout
-                    android:id="@+id/item_ok_action"
-                    style="@style/LunaSettingsValueContainer">
-                    <LinearLayout
-                        style="@style/LunaSettingsValueLabel"
-                        android:layout_height="wrap_content"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-                        <TextView
-                            style="@style/SettingsItemTitle"
-                            android:text="@string/pref_ok_action" />
-                        <TextView
-                            style="@style/SettingsItemDesc"
-                            android:text="@string/pref_ok_action_desc" />
-                    </LinearLayout>
-                    <TextView
-                        android:id="@+id/text_ok_action_value"
-                        style="@style/LunaSettingsValue"
-                        tools:text="Pause + Panel" />
-                </LinearLayout>
-
-                <!-- Confirm exit -->
-                <LinearLayout
-                    android:id="@+id/item_confirm_exit"
-                    style="@style/LunaSettingsItemContainer">
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-                        <TextView
-                            style="@style/SettingsItemTitle"
-                            android:text="@string/pref_confirm_exit" />
-                        <TextView
-                            style="@style/SettingsItemDesc"
-                            android:text="@string/pref_confirm_exit_desc" />
-                    </LinearLayout>
-                    <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
-                        android:id="@+id/switch_confirm_exit"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:clickable="false"
-                        android:focusable="false" />
-                </LinearLayout>
-
-                <!-- Horizontal Swipe -->
-                <LinearLayout
-                    android:id="@+id/item_swipe_action"
-                    style="@style/LunaSettingsValueContainer">
-
-                    <LinearLayout
-                        style="@style/LunaSettingsValueLabel"
-                        android:layout_height="wrap_content"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-
-                        <TextView
-                            style="@style/SettingsItemTitle"
-                            android:text="@string/pref_swipe_horizontal" />
-
-                        <TextView
-                            style="@style/SettingsItemDesc"
-                            android:text="@string/pref_swipe_horizontal_desc"
-                            tools:ignore="TooManyViews" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/text_swipe_action_value"
-                        style="@style/LunaSettingsValue"
-                        tools:text="@string/swipe_action_none" />
-                </LinearLayout>
-
-                <!-- Жесты громкости и яркости -->
-                <LinearLayout android:id="@+id/item_gesture_volume" style="@style/LunaSettingsItemContainer">
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:duplicateParentState="true">
-                        <TextView style="@style/SettingsItemTitle" android:text="@string/pref_gesture_volume" />
-                        <TextView style="@style/SettingsItemDesc" android:text="@string/pref_gesture_volume_desc" />
-                    </LinearLayout>
-                    <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track" android:id="@+id/switch_gesture_volume" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clickable="false" android:focusable="false" />
-                </LinearLayout>
-
-                <!-- Кнопка выхода в инфопанели (сенсорные экраны) -->
-                <LinearLayout android:id="@+id/item_back_button" style="@style/LunaSettingsItemContainer">
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:duplicateParentState="true">
-                        <TextView style="@style/SettingsItemTitle" android:text="@string/pref_back_button" />
-                        <TextView style="@style/SettingsItemDesc" android:text="@string/pref_back_button_desc" />
-                    </LinearLayout>
-                    <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track" android:id="@+id/switch_back_button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clickable="false" android:focusable="false" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/section_app"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <!-- Язык приложения -->
-                <LinearLayout
-                    android:id="@+id/item_app_language"
-                    style="@style/LunaSettingsValueContainer">
-
-                    <LinearLayout
-                        style="@style/LunaSettingsValueLabel"
-                        android:layout_height="wrap_content"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-
-                        <TextView
-                            style="@style/SettingsItemTitle"
-                            android:text="@string/pref_app_language" />
-
-                        <TextView
-                            style="@style/SettingsItemDesc"
-                            android:text="@string/pref_app_language_desc" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/text_app_language_value"
-                        style="@style/LunaSettingsValue"
-                        tools:text="System" />
-                </LinearLayout>
-
-                <!-- Обновление -->
-                <LinearLayout
-                    android:id="@+id/item_update"
-                    style="@style/LunaSettingsItemContainer">
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:id="@+id/text_update"
-                            style="@style/SettingsItemTitle"
-                            android:text="@string/pref_update_check" />
-
-                        <TextView
-                            android:id="@+id/text_update_desc"
-                            style="@style/SettingsItemDesc"
-                            tools:text="v1.0.6"
-                            tools:ignore="TooManyViews" />
-                    </LinearLayout>
-
-                    <ImageView
-                        android:id="@+id/update_arrow"
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:contentDescription="@string/pref_update_check"
-                        android:duplicateParentState="true"
-                        android:src="@drawable/ic_arrow_right"
-                        app:tint="@color/selector_settings_secondary" />
-                </LinearLayout>
-
-                <!-- Диагностика устройства -->
-                <LinearLayout android:id="@+id/item_diagnostics" style="@style/LunaSettingsItemContainer">
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:duplicateParentState="true">
-                        <TextView style="@style/SettingsItemTitle" android:text="@string/pref_diagnostics" />
-                        <TextView style="@style/SettingsItemDesc" android:text="@string/pref_diagnostics_desc" />
-                    </LinearLayout>
-                    <ImageView android:layout_width="24dp" android:layout_height="24dp" android:importantForAccessibility="no" android:src="@drawable/ic_arrow_right" android:duplicateParentState="true" app:tint="@color/selector_settings_secondary" />
-                </LinearLayout>
-
-                <!-- Лицензии открытых компонентов -->
-                <LinearLayout android:id="@+id/item_licenses" style="@style/LunaSettingsItemContainer">
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:duplicateParentState="true">
-                        <TextView style="@style/SettingsItemTitle" android:text="@string/pref_licenses" />
-                        <TextView style="@style/SettingsItemDesc" android:text="@string/pref_licenses_desc" />
-                    </LinearLayout>
-                    <ImageView android:layout_width="24dp" android:layout_height="24dp" android:importantForAccessibility="no" android:src="@drawable/ic_arrow_right" android:duplicateParentState="true" app:tint="@color/selector_settings_secondary" />
-                </LinearLayout>
-
-                <!-- Сброс всех настроек -->
-                <LinearLayout android:id="@+id/item_reset_settings" style="@style/LunaSettingsItemContainer">
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:duplicateParentState="true">
-                        <TextView style="@style/SettingsItemTitle" android:text="@string/pref_reset_settings" />
-                        <TextView style="@style/SettingsItemDesc" android:text="@string/pref_reset_settings_desc" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <!-- Пункт: Выход -->
-                <LinearLayout
-                    android:id="@+id/item_exit"
-                    style="@style/LunaSettingsItemContainer">
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:duplicateParentState="true"
-                        android:orientation="vertical">
-
-                        <TextView
-                            style="@style/SettingsItemTitle"
-                            android:text="@string/exit" />
-
-                        <TextView
-                            style="@style/SettingsItemDesc"
-                            android:text="@string/close_settings" />
-                    </LinearLayout>
-
-                    <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:contentDescription="@string/close_settings"
-                        android:src="@drawable/ic_exit"
-                        android:duplicateParentState="true"
-                        app:tint="@color/selector_settings_secondary" />
-                </LinearLayout>
-            </LinearLayout>
-
+            <include layout="@layout/luna_settings_page_playback" />
+            <include layout="@layout/luna_settings_page_ui" />
+            <include layout="@layout/luna_settings_page_video" />
+            <include layout="@layout/luna_settings_page_audio" />
+            <include layout="@layout/luna_settings_page_subtitles" />
+            <include layout="@layout/luna_settings_page_network" />
+            <include layout="@layout/luna_settings_page_control" />
+            <include layout="@layout/luna_settings_page_app" />
         </LinearLayout>
     </ScrollView>
 </androidx.constraintlayout.widget.ConstraintLayout>

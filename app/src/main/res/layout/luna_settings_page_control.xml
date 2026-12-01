@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.lunaplayer.ui.widget.LunaSettingsPage xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/section_control"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:descendantFocusability="afterDescendants"
+    android:visibility="gone">
+
+    <!-- Кнопка Вверх -->
+    <TextView
+        style="@style/LunaDashboardSectionLabel"
+        android:text="@string/luna_group_remote" />
+
+    <LinearLayout
+        android:id="@+id/item_up_action"
+        style="@style/LunaDashboardChoiceCard">
+
+        <LinearLayout
+            style="@style/LunaDashboardChoiceLabel"
+            android:layout_height="wrap_content"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/LunaDashboardTitle"
+                android:text="@string/pref_up_action" />
+
+            <TextView
+                style="@style/LunaDashboardDescription"
+                android:text="@string/pref_up_action_desc" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/text_up_action_value"
+            style="@style/LunaDashboardChoiceValue"
+            tools:text="@string/pref_up_action_menu" />
+    </LinearLayout>
+
+    <!-- Кнопка OK -->
+    <LinearLayout
+        android:id="@+id/item_ok_action"
+        style="@style/LunaDashboardChoiceCard">
+        <LinearLayout
+            style="@style/LunaDashboardChoiceLabel"
+            android:layout_height="wrap_content"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+            <TextView
+                style="@style/LunaDashboardTitle"
+                android:text="@string/pref_ok_action" />
+            <TextView
+                style="@style/LunaDashboardDescription"
+                android:text="@string/pref_ok_action_desc" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/text_ok_action_value"
+            style="@style/LunaDashboardChoiceValue"
+            tools:text="Pause + Panel" />
+    </LinearLayout>
+
+    <!-- Confirm exit -->
+    <LinearLayout
+        android:id="@+id/item_confirm_exit"
+        style="@style/LunaDashboardToggleCard">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+            <TextView
+                style="@style/LunaDashboardTitle"
+                android:text="@string/pref_confirm_exit" />
+            <TextView
+                style="@style/LunaDashboardDescription"
+                android:text="@string/pref_confirm_exit_desc" />
+        </LinearLayout>
+        <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
+            android:id="@+id/switch_confirm_exit"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clickable="false"
+            android:focusable="false" />
+    </LinearLayout>
+
+    <!-- Horizontal Swipe -->
+    <TextView
+        style="@style/LunaDashboardSectionLabel"
+        android:text="@string/luna_group_touch" />
+
+    <LinearLayout
+        android:id="@+id/item_swipe_action"
+        style="@style/LunaDashboardChoiceCard">
+
+        <LinearLayout
+            style="@style/LunaDashboardChoiceLabel"
+            android:layout_height="wrap_content"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/LunaDashboardTitle"
+                android:text="@string/pref_swipe_horizontal" />
+
+            <TextView
+                style="@style/LunaDashboardDescription"
+                android:text="@string/pref_swipe_horizontal_desc"
+                tools:ignore="TooManyViews" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/text_swipe_action_value"
+            style="@style/LunaDashboardChoiceValue"
+            tools:text="@string/swipe_action_none" />
+    </LinearLayout>
+
+    <!-- Жесты громкости и яркости -->
+    <LinearLayout android:id="@+id/item_gesture_volume" style="@style/LunaDashboardToggleCard">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:duplicateParentState="true">
+            <TextView style="@style/LunaDashboardTitle" android:text="@string/pref_gesture_volume" />
+            <TextView style="@style/LunaDashboardDescription" android:text="@string/pref_gesture_volume_desc" />
+        </LinearLayout>
+        <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track" android:id="@+id/switch_gesture_volume" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clickable="false" android:focusable="false" />
+    </LinearLayout>
+
+    <!-- Кнопка выхода в инфопанели (сенсорные экраны) -->
+    <LinearLayout android:id="@+id/item_back_button" style="@style/LunaDashboardToggleCard">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:duplicateParentState="true">
+            <TextView style="@style/LunaDashboardTitle" android:text="@string/pref_back_button" />
+            <TextView style="@style/LunaDashboardDescription" android:text="@string/pref_back_button_desc" />
+        </LinearLayout>
+        <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track" android:id="@+id/switch_back_button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clickable="false" android:focusable="false" />
+    </LinearLayout>
+</com.lunaplayer.ui.widget.LunaSettingsPage>

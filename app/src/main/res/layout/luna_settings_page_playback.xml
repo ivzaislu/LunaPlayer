@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.lunaplayer.ui.widget.LunaSettingsPage xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/section_playback"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:descendantFocusability="afterDescendants">
+
+    <!-- Resume Mode -->
+    <TextView
+        style="@style/LunaDashboardSectionLabel"
+        android:text="@string/luna_group_playback" />
+
+    <LinearLayout
+        android:id="@+id/item_resume_mode"
+        style="@style/LunaDashboardChoiceCard">
+        <LinearLayout
+            style="@style/LunaDashboardChoiceLabel"
+            android:layout_height="wrap_content"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+            <TextView
+                style="@style/LunaDashboardTitle"
+                android:text="@string/pref_resume_mode" />
+            <TextView
+                style="@style/LunaDashboardDescription"
+                android:text="@string/pref_resume_mode_desc" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/text_resume_mode_value"
+            style="@style/LunaDashboardChoiceValue"
+            tools:text="Спрашивать" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/item_skip_intro_mode"
+        style="@style/LunaDashboardChoiceCard">
+        <LinearLayout
+            style="@style/LunaDashboardChoiceLabel"
+            android:layout_height="wrap_content"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+            <TextView
+                style="@style/LunaDashboardTitle"
+                android:text="@string/pref_skip_intro_mode" />
+            <TextView
+                style="@style/LunaDashboardDescription"
+                android:text="@string/pref_skip_mode_desc" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/text_skip_intro_mode"
+            style="@style/LunaDashboardChoiceValue" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/item_skip_credits_mode"
+        style="@style/LunaDashboardChoiceCard">
+        <LinearLayout
+            style="@style/LunaDashboardChoiceLabel"
+            android:layout_height="wrap_content"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+            <TextView
+                style="@style/LunaDashboardTitle"
+                android:text="@string/pref_skip_credits_mode" />
+            <TextView
+                style="@style/LunaDashboardDescription"
+                android:text="@string/pref_skip_mode_desc" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/text_skip_credits_mode"
+            style="@style/LunaDashboardChoiceValue" />
+    </LinearLayout>
+
+
+
+    <!-- External position (intent) -->
+    <LinearLayout
+        android:id="@+id/item_external_position"
+        style="@style/LunaDashboardChoiceCard">
+        <LinearLayout
+            style="@style/LunaDashboardChoiceLabel"
+            android:layout_height="wrap_content"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+            <TextView
+                style="@style/LunaDashboardTitle"
+                android:text="@string/pref_external_position" />
+            <TextView
+                style="@style/LunaDashboardDescription"
+                android:text="@string/pref_external_position_desc" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/text_external_position_value"
+            style="@style/LunaDashboardChoiceValue"
+            tools:text="Применять сразу" />
+    </LinearLayout>
+
+    <!-- Live Mode -->
+    <!-- Скорость по умолчанию -->
+    <LinearLayout android:id="@+id/item_default_speed" style="@style/LunaDashboardChoiceCard">
+        <LinearLayout style="@style/LunaDashboardChoiceLabel" android:layout_height="wrap_content" android:orientation="vertical" android:duplicateParentState="true">
+            <TextView style="@style/LunaDashboardTitle" android:text="@string/pref_default_speed" />
+            <TextView style="@style/LunaDashboardDescription" android:text="@string/pref_default_speed_desc" />
+        </LinearLayout>
+        <TextView android:id="@+id/text_default_speed_value" style="@style/LunaDashboardChoiceValue" tools:text="1.00x" />
+    </LinearLayout>
+
+    <TextView
+        style="@style/LunaDashboardSectionLabel"
+        android:text="@string/luna_group_modes" />
+
+    <LinearLayout android:id="@+id/item_live_mode" style="@style/LunaDashboardToggleCard">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:duplicateParentState="true">
+            <TextView style="@style/LunaDashboardTitle" android:text="@string/pref_live_mode" />
+            <TextView style="@style/LunaDashboardDescription" android:text="@string/pref_live_mode_desc" />
+        </LinearLayout>
+        <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track" android:id="@+id/switch_live_mode" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clickable="false" android:focusable="false" />
+    </LinearLayout>
+
+
+
+    <!-- Picture-in-picture -->
+    <LinearLayout
+        android:id="@+id/item_auto_pip"
+        style="@style/LunaDashboardToggleCard">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+            <TextView
+                style="@style/LunaDashboardTitle"
+                android:text="@string/picture_in_picture" />
+            <TextView
+                style="@style/LunaDashboardDescription"
+                android:text="@string/pref_auto_pip_desc" />
+        </LinearLayout>
+        <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
+            android:id="@+id/switch_auto_pip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:focusable="false"
+            android:clickable="false" />
+    </LinearLayout>
+</com.lunaplayer.ui.widget.LunaSettingsPage>

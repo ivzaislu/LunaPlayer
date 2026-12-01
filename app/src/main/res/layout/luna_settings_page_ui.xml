@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.lunaplayer.ui.widget.LunaSettingsPage xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/section_ui"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:descendantFocusability="afterDescendants"
+    android:visibility="gone">
+
+    <!-- Show Clock -->
+    <TextView
+        style="@style/LunaDashboardSectionLabel"
+        android:text="@string/luna_group_osd" />
+
+    <LinearLayout
+        android:id="@+id/item_show_clock"
+        style="@style/LunaDashboardChoiceCard">
+        <LinearLayout
+            style="@style/LunaDashboardChoiceLabel"
+            android:layout_height="wrap_content"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+            <TextView
+                style="@style/LunaDashboardTitle"
+                android:text="@string/pref_show_clock" />
+            <TextView
+                style="@style/LunaDashboardDescription"
+                android:text="@string/pref_show_clock_desc" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/text_show_clock_value"
+            style="@style/LunaDashboardChoiceValue"
+            tools:text="60%" />
+    </LinearLayout>
+
+    <!-- Отображение буфера -->
+    <LinearLayout android:id="@+id/item_buffer_display" style="@style/LunaDashboardChoiceCard">
+        <LinearLayout style="@style/LunaDashboardChoiceLabel" android:layout_height="wrap_content" android:orientation="vertical" android:duplicateParentState="true">
+            <TextView style="@style/LunaDashboardTitle" android:text="@string/pref_buffer_display" />
+            <TextView style="@style/LunaDashboardDescription" android:text="@string/pref_buffer_display_desc" />
+        </LinearLayout>
+        <TextView android:id="@+id/text_buffer_display_value" style="@style/LunaDashboardChoiceValue" tools:text="Выкл" />
+    </LinearLayout>
+
+    <!-- Info Panel on track change -->
+    <LinearLayout android:id="@+id/item_track_change_info" style="@style/LunaDashboardToggleCard">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:duplicateParentState="true">
+            <TextView style="@style/LunaDashboardTitle" android:text="@string/pref_track_change_info" />
+            <TextView style="@style/LunaDashboardDescription" android:text="@string/pref_track_change_info_desc" />
+        </LinearLayout>
+        <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track" android:id="@+id/switch_track_change_info" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clickable="false" android:focusable="false" />
+    </LinearLayout>
+
+    <!-- Видимые кнопки нижней панели -->
+    <LinearLayout android:id="@+id/item_control_buttons" style="@style/LunaDashboardChoiceCard">
+        <LinearLayout style="@style/LunaDashboardChoiceLabel" android:layout_height="wrap_content" android:orientation="vertical" android:duplicateParentState="true">
+            <TextView style="@style/LunaDashboardTitle" android:text="@string/pref_control_buttons" />
+            <TextView style="@style/LunaDashboardDescription" android:text="@string/pref_control_buttons_desc" />
+        </LinearLayout>
+        <TextView android:id="@+id/text_control_buttons_value" style="@style/LunaDashboardChoiceValue" tools:text="6/6" />
+    </LinearLayout>
+
+    <!-- Show Playlist Index -->
+    <LinearLayout
+        android:id="@+id/item_show_index"
+        style="@style/LunaDashboardToggleCard">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+            <TextView
+                style="@style/LunaDashboardTitle"
+                android:text="@string/pref_show_playlist_index" />
+            <TextView
+                style="@style/LunaDashboardDescription"
+                android:text="@string/pref_show_playlist_index_desc" />
+        </LinearLayout>
+        <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
+            android:id="@+id/switch_show_index"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clickable="false"
+            android:focusable="false" />
+    </LinearLayout>
+
+    <!-- Затемнение на паузе -->
+    <LinearLayout
+        android:id="@+id/item_pause_dim"
+        style="@style/LunaDashboardChoiceCard">
+        <LinearLayout
+            style="@style/LunaDashboardChoiceLabel"
+            android:layout_height="wrap_content"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+            <TextView
+                style="@style/LunaDashboardTitle"
+                android:text="@string/pref_pause_dim" />
+            <TextView
+                style="@style/LunaDashboardDescription"
+                android:text="@string/pref_pause_dim_desc" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/text_pause_dim_value"
+            style="@style/LunaDashboardChoiceValue"
+            tools:text="60%" />
+    </LinearLayout>
+
+    <!-- Remember Zoom -->
+    <LinearLayout
+        android:id="@+id/item_remember_zoom"
+        style="@style/LunaDashboardToggleCard">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+            <TextView
+                style="@style/LunaDashboardTitle"
+                android:text="@string/pref_remember_zoom" />
+            <TextView
+                style="@style/LunaDashboardDescription"
+                android:text="@string/pref_remember_zoom_desc" />
+        </LinearLayout>
+        <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
+            android:id="@+id/switch_remember_zoom"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clickable="false"
+            android:focusable="false" />
+    </LinearLayout>
+</com.lunaplayer.ui.widget.LunaSettingsPage>

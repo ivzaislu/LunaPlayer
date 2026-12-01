@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.lunaplayer.ui.widget.LunaSettingsPage xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/section_network"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:descendantFocusability="afterDescendants"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:id="@+id/item_buffer_size"
+        style="@style/LunaDashboardChoiceCard">
+        <LinearLayout
+            style="@style/LunaDashboardChoiceLabel"
+            android:layout_height="wrap_content"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+            <TextView
+                style="@style/LunaDashboardTitle"
+                android:text="@string/pref_buffer_size" />
+            <TextView
+                style="@style/LunaDashboardDescription"
+                android:text="@string/pref_buffer_size_desc" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/text_buffer_size_value"
+            style="@style/LunaDashboardChoiceValue"
+            tools:text="Авто" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/item_online_segment_search"
+        style="@style/LunaDashboardChoiceCard">
+        <LinearLayout
+            style="@style/LunaDashboardChoiceLabel"
+            android:layout_height="wrap_content"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+            <TextView
+                style="@style/LunaDashboardTitle"
+                android:text="@string/pref_online_segment_search" />
+            <TextView
+                style="@style/LunaDashboardDescription"
+                android:text="@string/pref_online_segment_search_desc" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/text_online_segment_search"
+            style="@style/LunaDashboardChoiceValue" />
+    </LinearLayout>
+</com.lunaplayer.ui.widget.LunaSettingsPage>
