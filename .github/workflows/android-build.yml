@@ -40,6 +40,16 @@ jobs:
           python3 -B scripts/audit_drawables.py | tee /tmp/luna-drawable-audit.md
           cat /tmp/luna-drawable-audit.md >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Values audit tests
+        run: python3 -B -m unittest discover -s scripts -p test_audit_values.py
+
+      - name: Audit styles colors and strings
+        continue-on-error: true
+        shell: bash
+        run: |
+          python3 -B scripts/audit_values.py | tee /tmp/luna-values-audit.md
+          cat /tmp/luna-values-audit.md >> "$GITHUB_STEP_SUMMARY"
+
       - name: Unit tests
         run: ./gradlew testDebugUnitTest --stacktrace
 
