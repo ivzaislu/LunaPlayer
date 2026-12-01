@@ -1,0 +1,7 @@
+media3=8c6678b657ede1e7883fc164ef73ed483c7796c3
+media3_version=1.11.1
+ffmpeg=c41ff724ede7da657762d61097e26fac296c53bf
+dav1d=42b2b24fb8819f1ed3643aa9cf2a62f03868e3aa
+cpu_features=d3b2440fcfc25fe8e6d0d4a85f06d68e98312f5b
+ndk=28.2.13676358
+codecs=vorbis opus flac alac pcm_mulaw pcm_alaw mp3 amrnb amrwb aac ac3 eac3 dca mlp truehd
