@@ -4,7 +4,7 @@
         <shape><solid android:color="#FFD0D2D4" /><corners android:radius="20dp" /></shape>
     </item>
     <item android:state_focused="true">
-        <shape><solid android:color="#FFE5E5E5" /><corners android:radius="20dp" /><stroke android:width="2dp" android:color="#FFFFFFFF" /></shape>
+        <shape><solid android:color="#FFE5E5E5" /><corners android:radius="20dp" /><stroke android:width="2dp" android:color="#FFF39A45" /></shape>
     </item>
     <item>
         <shape><solid android:color="#FF30343A" /><corners android:radius="20dp" /></shape>
