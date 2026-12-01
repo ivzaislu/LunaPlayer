@@ -2,6 +2,8 @@ package com.lunaplayer.ui.controller
 
 import android.view.LayoutInflater
 import android.view.ContextThemeWrapper
+import android.widget.TextView
+import androidx.media3.common.PlaybackException
 import com.lunaplayer.R
 import com.lunaplayer.data.SettingsRepository
 import org.junit.Assert.*
@@ -17,12 +19,36 @@ class PlayerUiControllerTest {
         val context = ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.AppTheme)
         val root = LayoutInflater.from(context).inflate(R.layout.player_fragment, null, false)
         val ui = PlayerUiController(root)
+        ui.setErrorDetailsLongClickListener { true }
         ui.hideError()
         ui.hideControls()
         ui.showControls()
         ui.releaseArtwork()
         for (id in listOf(R.id.error_screen, R.id.gesture_indicator_container, R.id.rewind_overlay, R.id.ffwd_overlay)) {
             assertNull(root.findViewById<android.view.View>(id))
+        }
+    }
+
+    @Test
+    fun `error copy action is registered without inflation and receives displayed details`() {
+        val context = ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.AppTheme)
+        val root = LayoutInflater.from(context).inflate(R.layout.player_fragment, null, false)
+        val ui = PlayerUiController(root)
+        try {
+            var copied: String? = null
+            ui.setErrorDetailsLongClickListener { details ->
+                copied = details.toString()
+                true
+            }
+            assertNull(root.findViewById<TextView>(R.id.error_details))
+            ui.showFatalError(PlaybackException("Source error", null, PlaybackException.ERROR_CODE_IO_UNSPECIFIED))
+            assertTrue(ui.isErrorVisible)
+            val details = root.findViewById<TextView>(R.id.error_details)
+            assertTrue(details.performLongClick())
+            assertFalse(details.text.isNullOrEmpty())
+            assertEquals(details.text.toString(), copied)
+        } finally {
+            ui.releaseArtwork()
         }
     }
 

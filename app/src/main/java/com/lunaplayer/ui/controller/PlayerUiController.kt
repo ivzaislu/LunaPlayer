@@ -192,6 +192,7 @@ class PlayerUiController(private val rootView: View) {
         videoPoster.dispose()
         videoPoster.setImageDrawable(null)
         gestures.release()
+        onErrorDetailsLongClick = null
         bindInitialLoadingInfo(null)
         dimOverlay.animate().withEndAction(null).cancel()
         hideHandler.removeCallbacks(hideInfoPanelRunnable)
@@ -234,7 +235,17 @@ class PlayerUiController(private val rootView: View) {
             ?: requireNotNull(rootView.findViewById<ViewStub>(R.id.error_screen_stub)).inflate()
     }
     private val errorText: TextView by lazy { errorScreen.findViewById(R.id.error_text) }
-    private val errorDetails: TextView by lazy { errorScreen.findViewById(R.id.error_details) }
+    private var onErrorDetailsLongClick: ((CharSequence) -> Boolean)? = null
+    private val errorDetails: TextView by lazy {
+        errorScreen.findViewById<TextView>(R.id.error_details).apply {
+            setOnLongClickListener { onErrorDetailsLongClick?.invoke(text) ?: false }
+        }
+    }
+
+    /** Register the copy action without inflating the error screen during normal startup. */
+    fun setErrorDetailsLongClickListener(listener: (CharSequence) -> Boolean) {
+        onErrorDetailsLongClick = listener
+    }
     private val errorHint: TextView by lazy { errorScreen.findViewById(R.id.error_hint) }
     val isErrorVisible: Boolean get() = rootView.findViewById<View>(R.id.error_screen)?.isVisible == true
 

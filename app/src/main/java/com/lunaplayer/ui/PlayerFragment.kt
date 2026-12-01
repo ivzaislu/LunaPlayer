@@ -550,9 +550,9 @@ class PlayerFragment : Fragment() {
             timerController.resetControlsTimer()
         }
         // Долгое нажатие на подробности ошибки копирует их (чтобы приложить к issue)
-        ui.errorDetails.setOnLongClickListener {
+        ui.setErrorDetailsLongClickListener { details ->
             val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-            clipboard?.setPrimaryClip(ClipData.newPlainText(getString(R.string.error), ui.errorDetails.text))
+            clipboard?.setPrimaryClip(ClipData.newPlainText(getString(R.string.error), details))
             Toast.makeText(requireContext(), R.string.error_copied, Toast.LENGTH_SHORT).show()
             true
         }
