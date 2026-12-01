@@ -302,6 +302,7 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val createdAt = SystemClock.elapsedRealtime()
+        val createdCpuAt = SystemClock.currentThreadTimeMillis()
         super.onCreate(savedInstanceState)
         Log.i(PIP_TAG, "onCreate ${describe()} restored=${savedInstanceState != null} intent=$intent")
 
@@ -419,7 +420,7 @@ class PlayerActivity : AppCompatActivity() {
         observeFirstFrameMetrics()
         window.decorView.doOnPreDraw {
             val now = SystemClock.elapsedRealtime()
-            Log.i("LunaStartup", "player firstPreDraw: totalMs=${now - createdAt} shellMs=${layoutReadyAt - createdAt} modelMs=${modelReadyAt - layoutReadyAt} contentMs=${fragmentReadyAt - modelReadyAt} setupMs=${setupReadyAt - fragmentReadyAt} preDrawMs=${now - setupReadyAt}")
+            Log.i("LunaStartup", "player firstPreDraw: totalMs=${now - createdAt} shellMs=${layoutReadyAt - createdAt} modelMs=${modelReadyAt - layoutReadyAt} contentMs=${fragmentReadyAt - modelReadyAt} setupMs=${setupReadyAt - fragmentReadyAt} preDrawMs=${now - setupReadyAt} mainCpuMs=${SystemClock.currentThreadTimeMillis() - createdCpuAt}")
             val startDone = initialStartDoneAt
             val resumeDone = initialResumeDoneAt
             val postResumeDone = initialPostResumeDoneAt
