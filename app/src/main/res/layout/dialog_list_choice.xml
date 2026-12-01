@@ -47,7 +47,7 @@
             android:focusable="true"
             android:clickable="true"
             android:padding="12dp"
-            android:src="@drawable/ic_close"
+            android:src="@drawable/ic_luna_close"
             app:tint="@color/luna_dashboard_primary" />
     </LinearLayout>
 

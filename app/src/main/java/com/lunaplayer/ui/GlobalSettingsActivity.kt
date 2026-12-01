@@ -51,14 +51,14 @@ class GlobalSettingsActivity : AppCompatActivity() {
     private data class SettingsCategory(val sectionId: Int, val titleRes: Int, val iconRes: Int, val descriptionRes: Int)
 
     private val categories = listOf(
-        SettingsCategory(R.id.section_playback, R.string.pref_general_header, R.drawable.ic_settings_play, R.string.luna_page_playback_description),
-        SettingsCategory(R.id.section_ui, R.string.settings_cat_ui, R.drawable.ic_settings_ui, R.string.luna_page_ui_description),
-        SettingsCategory(R.id.section_video, R.string.settings_cat_video, R.drawable.ic_settings_video, R.string.luna_page_video_description),
-        SettingsCategory(R.id.section_audio, R.string.settings_cat_audio, R.drawable.ic_settings_audio, R.string.luna_page_audio_description),
-        SettingsCategory(R.id.section_subtitles, R.string.settings_cat_subtitles, R.drawable.ic_settings_subtitles, R.string.luna_page_subtitles_description),
-        SettingsCategory(R.id.section_network, R.string.settings_cat_network, R.drawable.ic_luna_settings_network, R.string.luna_page_network_description),
-        SettingsCategory(R.id.section_control, R.string.settings_cat_control, R.drawable.ic_settings_remote, R.string.luna_page_control_description),
-        SettingsCategory(R.id.section_app, R.string.pref_sec_app, R.drawable.ic_settings_info, R.string.luna_page_app_description)
+        SettingsCategory(R.id.section_playback, R.string.pref_general_header, R.drawable.ic_luna_playback, R.string.luna_page_playback_description),
+        SettingsCategory(R.id.section_ui, R.string.settings_cat_ui, R.drawable.ic_luna_interface, R.string.luna_page_ui_description),
+        SettingsCategory(R.id.section_video, R.string.settings_cat_video, R.drawable.ic_luna_video, R.string.luna_page_video_description),
+        SettingsCategory(R.id.section_audio, R.string.settings_cat_audio, R.drawable.ic_luna_audio, R.string.luna_page_audio_description),
+        SettingsCategory(R.id.section_subtitles, R.string.settings_cat_subtitles, R.drawable.ic_luna_subtitles, R.string.luna_page_subtitles_description),
+        SettingsCategory(R.id.section_network, R.string.settings_cat_network, R.drawable.ic_luna_network, R.string.luna_page_network_description),
+        SettingsCategory(R.id.section_control, R.string.settings_cat_control, R.drawable.ic_luna_remote, R.string.luna_page_control_description),
+        SettingsCategory(R.id.section_app, R.string.pref_sec_app, R.drawable.ic_luna_application, R.string.luna_page_app_description)
     )
     private val categoryViews = mutableListOf<View>()
     private var selectedCategory = -1

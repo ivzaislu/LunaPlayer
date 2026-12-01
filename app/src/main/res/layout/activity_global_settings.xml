@@ -43,7 +43,7 @@
         android:focusable="true"
         android:contentDescription="@string/close_settings"
         android:padding="10dp"
-        android:src="@drawable/ic_close"
+        android:src="@drawable/ic_luna_close"
         app:tint="@color/luna_dashboard_primary"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@id/settings_header"
@@ -110,7 +110,7 @@
             android:importantForAccessibility="no"
             android:padding="8dp"
             app:tint="@color/luna_dashboard_accent"
-            tools:src="@drawable/ic_settings_video" />
+            tools:src="@drawable/ic_luna_video" />
 
         <LinearLayout
             android:layout_width="0dp"

@@ -38,7 +38,7 @@
                 android:layout_width="match_parent"
                 android:gravity="start|center_vertical"
                 android:text="@string/mix_preset_standard"
-                android:drawableEnd="@drawable/ic_arrow_right"
+                android:drawableEnd="@drawable/ic_luna_next"
                 android:drawableTint="@color/luna_dashboard_accent" />
 
             <TextView

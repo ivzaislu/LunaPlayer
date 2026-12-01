@@ -33,7 +33,7 @@
             android:focusable="false"
             android:padding="8dp"
             android:background="@drawable/bg_luna_dashboard_rail_item"
-            android:src="@drawable/ic_arrow_left"
+            android:src="@drawable/ic_luna_previous"
             app:tint="@color/luna_dashboard_accent" />
 
         <View
@@ -65,7 +65,7 @@
             android:focusable="false"
             android:padding="8dp"
             android:background="@drawable/bg_luna_dashboard_rail_item"
-            android:src="@drawable/ic_arrow_right"
+            android:src="@drawable/ic_luna_next"
             app:tint="@color/luna_dashboard_accent" />
     </LinearLayout>
 </LinearLayout>

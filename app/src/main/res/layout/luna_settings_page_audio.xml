@@ -144,7 +144,7 @@
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:contentDescription="@string/pref_downmix_config"
-            android:src="@drawable/ic_arrow_right"
+            android:src="@drawable/ic_luna_next"
             android:duplicateParentState="true"
             app:tint="@color/luna_dashboard_secondary" />
     </LinearLayout>

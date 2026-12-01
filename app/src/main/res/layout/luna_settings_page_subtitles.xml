@@ -66,6 +66,6 @@
             <TextView style="@style/LunaDashboardTitle" android:text="@string/pref_subtitle_style" />
             <TextView style="@style/LunaDashboardDescription" android:text="@string/pref_subtitle_style_desc" />
         </LinearLayout>
-        <ImageView android:layout_width="24dp" android:layout_height="24dp" android:importantForAccessibility="no" android:src="@drawable/ic_arrow_right" android:duplicateParentState="true" app:tint="@color/luna_dashboard_secondary" />
+        <ImageView android:layout_width="24dp" android:layout_height="24dp" android:importantForAccessibility="no" android:src="@drawable/ic_luna_next" android:duplicateParentState="true" app:tint="@color/luna_dashboard_secondary" />
     </LinearLayout>
 </com.lunaplayer.ui.widget.LunaSettingsPage>
