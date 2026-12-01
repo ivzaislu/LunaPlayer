@@ -29,10 +29,14 @@ import java.util.concurrent.TimeUnit
 class DlnaClient(context: Context) {
 
     private val appContext = context.applicationContext
-    private val http = OkHttpClient.Builder()
-        .connectTimeout(5, TimeUnit.SECONDS)
-        .readTimeout(15, TimeUnit.SECONDS)
-        .build()
+    // Create the HTTP client on first use, inside the IO dispatcher.
+    // Opening the file browser should not initialize TLS and OkHttp on the UI thread.
+    private val http by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
+            .build()
+    }
 
     /** Медиасерверы, ответившие за [timeoutMs] (SSDP M-SEARCH в каждую локальную сеть). */
     suspend fun discover(timeoutMs: Int = 3000): List<DlnaServer> = withContext(Dispatchers.IO) {
@@ -88,9 +92,9 @@ class DlnaClient(context: Context) {
     }
 
     /** Сервер по адресу описания устройства (для "Продолжить просмотр" без нового поиска). */
-    suspend fun describe(location: String, client: OkHttpClient = http): DlnaServer? = withContext(Dispatchers.IO) {
+    suspend fun describe(location: String, client: OkHttpClient? = null): DlnaServer? = withContext(Dispatchers.IO) {
         try {
-            client.newCall(Request.Builder().url(location).build()).execute().use { response ->
+            (client ?: http).newCall(Request.Builder().url(location).build()).execute().use { response ->
                 if (!response.isSuccessful) return@withContext null
                 DlnaLogic.parseDeviceDescription(response.body.string(), location)
             }
