@@ -117,9 +117,10 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
 
-    val supportsPictureInPicture: Boolean
-        get() = !isLunaTv() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+    val supportsPictureInPicture: Boolean by lazy {
+        !isLunaTv() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+    }
 
     private fun canEnterPictureInPicture(): Boolean {
         val player = viewModel.player ?: return false
@@ -326,15 +327,17 @@ class PlayerActivity : AppCompatActivity() {
                 supportFragmentManager.findFragmentById(R.id.container) as? PlayerFragment
         }
         val fragmentReadyAt = SystemClock.elapsedRealtime()
-        viewModel.playerRecreatedEvent.observe(this) { player ->
-            pipPlayer?.removeListener(pipListener)
-            pipPlayer = player
-            player.addListener(pipListener)
-            updatePictureInPictureParams()
-        }
-        pipPlayer = viewModel.player
-        pipPlayer?.addListener(pipListener)
         if (supportsPictureInPicture) {
+            viewModel.playerRecreatedEvent.observe(this) { player ->
+                if (pipPlayer !== player) {
+                    pipPlayer?.removeListener(pipListener)
+                    pipPlayer = player
+                    player.addListener(pipListener)
+                }
+                updatePictureInPictureParams()
+            }
+            pipPlayer = viewModel.player
+            pipPlayer?.addListener(pipListener)
             ContextCompat.registerReceiver(
                 this, pipControlReceiver, IntentFilter(ACTION_PIP_PLAY_PAUSE), ContextCompat.RECEIVER_NOT_EXPORTED
             )

@@ -87,6 +87,7 @@ class PlayerFragment : Fragment() {
 
     // Контроллеры
     private var _ui: PlayerUiController? = null
+    private var attachedSurfacePlayer: Player? = null
     private val ui get() = _ui!!
     private lateinit var inputHandler: PlayerInputHandler
     private lateinit var timerController: PlayerTimerController
@@ -281,7 +282,10 @@ class PlayerFragment : Fragment() {
     }
 
     private fun attachSurfaceToPlayer(player: Player) {
-        player.setVideoSurfaceView(ui.standardSurfaceView)
+        val controller = _ui ?: return
+        if (player !== viewModel.player || player === attachedSurfacePlayer) return
+        player.setVideoSurfaceView(controller.standardSurfaceView)
+        attachedSurfacePlayer = player
     }
 
     fun handleKeyEvent(event: KeyEvent): Boolean {
@@ -1398,6 +1402,7 @@ class PlayerFragment : Fragment() {
     }
 
     override fun onResume() {
+        val startedAt = SystemClock.elapsedRealtime()
         super.onResume()
         // Обновляем настройку свайпа при возврате на экран
         val settingsRepo = SettingsRepository.getInstance(requireContext().applicationContext)
@@ -1413,7 +1418,9 @@ class PlayerFragment : Fragment() {
         applyBufferDisplayMode(settingsRepo.getBufferDisplayMode())
 
         // Проверяем, нужно ли перезапустить плеер из-за смены настроек
+        val uiReadyAt = SystemClock.elapsedRealtime()
         viewModel.checkSettingsAndRestart()
+        android.util.Log.i("LunaStartup", "fragmentResume: uiMs=${uiReadyAt - startedAt} settingsMs=${SystemClock.elapsedRealtime() - uiReadyAt}")
     }
 
     override fun onStart() {
@@ -1489,6 +1496,7 @@ class PlayerFragment : Fragment() {
         skipPreviousFocusId = View.NO_ID
         // Сначала отвязываем поверхность от плеера
         viewModel.player?.setVideoSurface(null)
+        attachedSurfacePlayer = null
 
         // Останавливаем таймеры
         timerController.cleanup()

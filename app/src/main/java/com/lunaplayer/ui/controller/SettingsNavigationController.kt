@@ -14,6 +14,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.core.view.children
+import androidx.core.view.doOnPreDraw
 import androidx.core.view.isVisible
 import com.lunaplayer.R
 
@@ -38,6 +39,7 @@ internal class SettingsNavigationController(
     )
     private val categoryViews = mutableListOf<View>()
     private var selectedCategory = -1
+    private var selectedAt = 0L
     private val loadedPages = mutableMapOf<Int, ViewGroup>()
     private val preparedPages = mutableMapOf<Int, ViewGroup>()
     private var inflatingIndex: Int? = null
@@ -108,6 +110,7 @@ internal class SettingsNavigationController(
     private fun selectCategory(index: Int) {
         if (released || index == selectedCategory) return
         selectedCategory = index
+        selectedAt = SystemClock.elapsedRealtime()
         pendingRightIndex = null
         pendingInitialFocus = null
         val category = categories[index]
@@ -127,6 +130,7 @@ internal class SettingsNavigationController(
         val existing = loadedPages[index]
         if (existing != null) {
             existing.isVisible = true
+            logPageReady(index, existing, cached = true)
             restorePendingFocus(index)
             preloadNeighbor(index)
             return
@@ -140,6 +144,7 @@ internal class SettingsNavigationController(
             val attachedAt = SystemClock.elapsedRealtime()
             onPageCreated(categories[index].sectionId)
             prepared.isVisible = true
+            logPageReady(index, prepared, cached = false)
             Log.i("LunaSettings", "pageBound: section=${categories[index].sectionId} attachMs=${attachedAt - startedAt} bindMs=${SystemClock.elapsedRealtime() - attachedAt}")
             restorePendingFocus(index)
             preloadNeighbor(index)
@@ -178,6 +183,16 @@ internal class SettingsNavigationController(
         requestPage(neighbor)
     }
 
+    /** Shell firstPreDraw is not the same as a fully usable settings page. */
+    private fun logPageReady(index: Int, page: View, cached: Boolean) {
+        val requestedAt = selectedAt
+        page.doOnPreDraw {
+            if (!released && selectedCategory == index && selectedAt == requestedAt && page.isShown) {
+                Log.i("LunaSettings", "pageReady: section=${categories[index].sectionId} selectionMs=${SystemClock.elapsedRealtime() - requestedAt} cached=$cached")
+            }
+        }
+    }
+
     private fun restorePendingFocus(index: Int) {
         val initial = pendingInitialFocus
         if (initial != null) {
@@ -211,7 +226,12 @@ internal class SettingsNavigationController(
         if (index == selectedCategory) return
         val inContent = isInSettingsContent(activity.currentFocus)
         selectCategory(index)
-        if (!inContent || !focusFirstSetting()) categoryViews[index].requestFocus()
+        if (index !in loadedPages) {
+            categoryViews[index].requestFocus()
+            if (inContent) pendingRightIndex = index
+        } else if (!inContent || !focusFirstSetting()) {
+            categoryViews[index].requestFocus()
+        }
     }
 
     private fun isInSettingsContent(view: View?): Boolean {

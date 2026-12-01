@@ -3,6 +3,7 @@ package com.lunaplayer.ui.controller
 import android.os.Handler
 import android.os.Looper
 import android.view.View
+import android.view.ViewStub
 import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -36,17 +37,21 @@ internal class PlaybackGestureOverlay(
     private val rewindText: TextView = rootView.findViewById(R.id.rewind_text)
     private val ffwdText: TextView = rootView.findViewById(R.id.ffwd_text)
 
-    private val overlayPrev: View = rootView.findViewById(R.id.overlay_swipe_prev)
-    private val iconPrev: ImageView = rootView.findViewById(R.id.icon_swipe_prev)
-    private val textPrevTitle: TextView = rootView.findViewById(R.id.text_swipe_prev_title)
-    private val textPrevHint: TextView = rootView.findViewById(R.id.text_swipe_prev_hint)
-    private val cardPrev: View = rootView.findViewById(R.id.card_swipe_prev)
+    // Never inflate full-screen swipe layers during normal TV playback or cleanup.
+    private val swipeLayers = lazy {
+        rootView.findViewById<ViewStub>(R.id.swipe_overlays_stub)?.inflate() ?: rootView
+    }
+    private val overlayPrev: View by lazy { swipeLayers.value.findViewById(R.id.overlay_swipe_prev) }
+    private val iconPrev: ImageView by lazy { swipeLayers.value.findViewById(R.id.icon_swipe_prev) }
+    private val textPrevTitle: TextView by lazy { swipeLayers.value.findViewById(R.id.text_swipe_prev_title) }
+    private val textPrevHint: TextView by lazy { swipeLayers.value.findViewById(R.id.text_swipe_prev_hint) }
+    private val cardPrev: View by lazy { swipeLayers.value.findViewById(R.id.card_swipe_prev) }
 
-    private val overlayNext: View = rootView.findViewById(R.id.overlay_swipe_next)
-    private val iconNext: ImageView = rootView.findViewById(R.id.icon_swipe_next)
-    private val textNextTitle: TextView = rootView.findViewById(R.id.text_swipe_next_title)
-    private val textNextHint: TextView = rootView.findViewById(R.id.text_swipe_next_hint)
-    private val cardNext: View = rootView.findViewById(R.id.card_swipe_next)
+    private val overlayNext: View by lazy { swipeLayers.value.findViewById(R.id.overlay_swipe_next) }
+    private val iconNext: ImageView by lazy { swipeLayers.value.findViewById(R.id.icon_swipe_next) }
+    private val textNextTitle: TextView by lazy { swipeLayers.value.findViewById(R.id.text_swipe_next_title) }
+    private val textNextHint: TextView by lazy { swipeLayers.value.findViewById(R.id.text_swipe_next_hint) }
+    private val cardNext: View by lazy { swipeLayers.value.findViewById(R.id.card_swipe_next) }
     // Видео, уже показанное в карточке шторки (свайп обновляет шторку на каждом движении пальца)
     private val boundSwipeCards = mutableMapOf<View, String?>()
     private val hideHandler = Handler(Looper.getMainLooper())
@@ -204,6 +209,7 @@ internal class PlaybackGestureOverlay(
      * Анимация отмены (схлопывание обратно)
      */
     fun animatePlaylistSwipeCancel(screenWidth: Int) {
+        if (!swipeLayers.isInitialized()) return
         if (overlayPrev.isVisible) {
             overlayPrev.animate()
                 .translationX(-screenWidth.toFloat())
@@ -242,7 +248,9 @@ internal class PlaybackGestureOverlay(
     /** В PiP скрываем индикаторы и отменяем отложенные действия шторки. */
     fun hideImmediately() {
         hideHandler.removeCallbacks(hideGestureRunnable)
-        listOf(seekOverlay, gestureContainer, rewindOverlay, ffwdOverlay, overlayPrev, overlayNext).forEach {
+        val layers = listOf(seekOverlay, gestureContainer, rewindOverlay, ffwdOverlay) +
+            if (swipeLayers.isInitialized()) listOf(overlayPrev, overlayNext) else emptyList()
+        layers.forEach {
             it.animate().withEndAction(null).cancel()
             it.isVisible = false
         }
@@ -250,7 +258,7 @@ internal class PlaybackGestureOverlay(
 
     /** Освобождаем постеры и отложенные действия при уничтожении экрана. */
     fun release() {
-        for (card in listOf(cardPrev, cardNext)) {
+        for (card in if (swipeLayers.isInitialized()) listOf(cardPrev, cardNext) else emptyList()) {
             card.findViewById<ImageView>(R.id.swipe_poster_image).apply {
                 dispose()
                 setImageDrawable(null)

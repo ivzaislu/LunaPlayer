@@ -2,6 +2,7 @@ package com.lunaplayer.ui.controller
 
 import android.os.Looper
 import android.view.View
+import android.view.ViewStub
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.ProgressBar
@@ -107,4 +108,33 @@ class PlaybackGestureOverlayTest {
             overlay.release()
         }
     }
+    @Test
+    fun `swipe overlays are not inflated by regular controls or cleanup`() {
+        val root = root()
+        for (id in listOf(R.id.overlay_swipe_prev, R.id.overlay_swipe_next,
+            R.id.icon_swipe_prev, R.id.icon_swipe_next, R.id.text_swipe_prev_title,
+            R.id.text_swipe_prev_hint, R.id.text_swipe_next_title, R.id.text_swipe_next_hint,
+            R.id.card_swipe_prev, R.id.card_swipe_next)) {
+            root.removeView(root.findViewById<View>(id))
+        }
+        root.addView(ViewStub(context).apply {
+            id = R.id.swipe_overlays_stub
+            layoutResource = R.layout.player_swipe_overlays
+        })
+        val overlay = PlaybackGestureOverlay(root) { it.toString() }
+        try {
+            overlay.showVolumeIndicator(42)
+            overlay.hideImmediately()
+            overlay.animatePlaylistSwipeCancel(1000)
+            assertNotNull(root.findViewById<View>(R.id.swipe_overlays_stub))
+            assertNull(root.findViewById<View>(R.id.overlay_swipe_prev))
+            overlay.updatePlaylistSwipe(400f, 1000, "Previous", false)
+            assertNull(root.findViewById<View>(R.id.swipe_overlays_stub))
+            assertEquals(View.VISIBLE, root.findViewById<View>(R.id.overlay_swipe_prev).visibility)
+            assertEquals(View.GONE, root.findViewById<View>(R.id.overlay_swipe_next).visibility)
+        } finally {
+            overlay.release()
+        }
+    }
+
 }
