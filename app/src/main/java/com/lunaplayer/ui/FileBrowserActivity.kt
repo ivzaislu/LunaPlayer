@@ -336,19 +336,6 @@ class FileBrowserActivity : AppCompatActivity() {
         }
     }
 
-    private fun calculateHomeDiff(previous: List<Row>, next: List<Row>): DiffUtil.DiffResult =
-        DiffUtil.calculateDiff(object : DiffUtil.Callback() {
-            override fun getOldListSize() = previous.size
-            override fun getNewListSize() = next.size
-            override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
-                val old = previous[oldItemPosition]
-                val new = next[newItemPosition]
-                return old.type == new.type && if (old.type == RowType.HEADER) old.title == new.title else old.path == new.path
-            }
-            override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean =
-                previous[oldItemPosition] == next[newItemPosition]
-        })
-
     private fun updateColumns() {
         val widthPx = (list.width - list.paddingLeft - list.paddingRight).coerceAtLeast(0)
         val widthDp = (widthPx / resources.displayMetrics.density).toInt()
@@ -840,3 +827,16 @@ class FileBrowserActivity : AppCompatActivity() {
         }
     }
 }
+
+internal fun calculateHomeDiff(previous: List<Row>, next: List<Row>): DiffUtil.DiffResult =
+    DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+        override fun getOldListSize() = previous.size
+        override fun getNewListSize() = next.size
+        override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+            val old = previous[oldItemPosition]
+            val new = next[newItemPosition]
+            return old.type == new.type && if (old.type == RowType.HEADER) old.title == new.title else old.path == new.path
+        }
+        override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean =
+            previous[oldItemPosition] == next[newItemPosition]
+    })
