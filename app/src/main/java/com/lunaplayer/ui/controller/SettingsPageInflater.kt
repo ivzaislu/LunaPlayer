@@ -10,6 +10,7 @@ import android.widget.LinearLayout
 import androidx.asynclayoutinflater.appcompat.AsyncAppCompatFactory
 import androidx.asynclayoutinflater.view.AsyncLayoutInflater
 import java.util.concurrent.Executor
+import com.lunaplayer.R
 
 /**
  * Starts the first page in parallel with the Activity shell, without retaining views
@@ -22,6 +23,8 @@ internal class SettingsPageInflater(context: Context) {
     private var firstLayout: Int? = null
     private var firstView: ViewGroup? = null
     private var firstCallback: ((ViewGroup) -> Unit)? = null
+    private val shell = PreparedSettingsValue<ViewGroup>()
+    private var shellRequested = false
 
     val hasPreparedFirst: Boolean get() = firstView != null
 
@@ -45,6 +48,17 @@ internal class SettingsPageInflater(context: Context) {
             }
         }
     }
+
+    /** Optional second warmup after the first page. Never block the actual open. */
+    fun prepareShell(onPrepared: () -> Unit = {}) {
+        if (released || shellRequested || !shell.isAccepting) return
+        shellRequested = true
+        inflateTimed(R.layout.activity_global_settings, null) { root ->
+            if (shell.offer(root)) onPrepared()
+        }
+    }
+
+    fun takePreparedShell(): ViewGroup? = shell.take()
 
     fun inflate(layout: Int, parent: ViewGroup, done: (ViewGroup) -> Unit) {
         if (released) return
@@ -89,5 +103,24 @@ internal class SettingsPageInflater(context: Context) {
         firstCallback = null
         firstView = null
         firstLayout = null
+        shell.take()
+    }
+}
+
+/** Main-thread-only, single-use cache. A late result must never replace a visible shell. */
+internal class PreparedSettingsValue<T : Any> {
+    var isAccepting: Boolean = true
+        private set
+    private var value: T? = null
+
+    fun offer(prepared: T): Boolean {
+        if (!isAccepting || value != null) return false
+        value = prepared
+        return true
+    }
+
+    fun take(): T? {
+        isAccepting = false
+        return value.also { value = null }
     }
 }
