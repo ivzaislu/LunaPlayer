@@ -180,12 +180,16 @@ internal class OnlineSegmentFinder(
             }
         }
 
-        private val client = OkHttpClient.Builder()
-            .callTimeout(5, TimeUnit.SECONDS)
-            .connectTimeout(3, TimeUnit.SECONDS)
-            .followRedirects(false)
-            .followSslRedirects(false)
-            .build()
+        // find() calls fetch on Dispatchers.IO. Do not initialize a separate
+        // network stack just because the playback ViewModel references this class.
+        private val client by lazy {
+            OkHttpClient.Builder()
+                .callTimeout(5, TimeUnit.SECONDS)
+                .connectTimeout(3, TimeUnit.SECONDS)
+                .followRedirects(false)
+                .followSslRedirects(false)
+                .build()
+        }
 
         private suspend fun fetch(url: HttpUrl): String? {
             val req = Request.Builder().url(url)

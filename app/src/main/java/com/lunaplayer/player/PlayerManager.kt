@@ -185,49 +185,55 @@ class PlayerManager(
         override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
     })
 
-    private val sslContext = SSLContext.getInstance("TLS")
     private fun socketFactory(): SSLSocketFactory {
+        val sslContext = SSLContext.getInstance("TLS")
         sslContext.init(null, trustAllCerts, SecureRandom())
         return sslContext.socketFactory
     }
 
-    private val okHttpClient = OkHttpClient.Builder()
-        .connectTimeout(60, TimeUnit.SECONDS)
-        .readTimeout(120, TimeUnit.SECONDS)
-        .writeTimeout(60, TimeUnit.SECONDS)
-        .followRedirects(true)
-        .followSslRedirects(true)
-        .retryOnConnectionFailure(true)
-        // Разрешаем самоподписанные сертификаты (для пользовательских серверов с видео)
-        .sslSocketFactory(socketFactory(), trustAllCerts[0] as X509TrustManager)
-        .hostnameVerifier { _, _ -> true }
-        // Запишим правильный MimeType от сервера, чтобы перезапустить видео при ошибке контейнера
-        // Используем Application Interceptor, чтобы поймать оригинальный URL
-        .addInterceptor { chain ->
-            val request = chain.request()
-            val originalUrl = request.url.toString()
-
-            // Выполняем запрос (включая все редиректы)
-            val response = chain.proceed(request)
-
-            // Получаем заголовки и финальный URL (после редиректов)
-            val contentType = response.header("Content-Type")
-            val finalUrl = response.request.url.toString()
-
-            val exoMimeType = StreamTypeLogic.fromResponse(contentType, finalUrl.toUri().path)
-
-            // Сохраняем найденный тип
-            if (exoMimeType != null) {
-                resolvedMediaTypes[originalUrl] = exoMimeType
-            }
-
-            response
+    // Creating MediaSources does not need TLS or a connection pool. Initialize the
+    // same client once, when a loader/probe actually asks for an HTTP call.
+    private val httpCalls = DeferredHttpCallFactory {
+        startupTrace("network.httpClient") {
+            OkHttpClient.Builder()
+                .connectTimeout(60, TimeUnit.SECONDS)
+                .readTimeout(120, TimeUnit.SECONDS)
+                .writeTimeout(60, TimeUnit.SECONDS)
+                .followRedirects(true)
+                .followSslRedirects(true)
+                .retryOnConnectionFailure(true)
+                // Разрешаем самоподписанные сертификаты (для пользовательских серверов с видео)
+                .sslSocketFactory(socketFactory(), trustAllCerts[0] as X509TrustManager)
+                .hostnameVerifier { _, _ -> true }
+                // Запишим правильный MimeType от сервера, чтобы перезапустить видео при ошибке контейнера
+                // Используем Application Interceptor, чтобы поймать оригинальный URL
+                .addInterceptor { chain ->
+                    val request = chain.request()
+                    val originalUrl = request.url.toString()
+        
+                    // Выполняем запрос (включая все редиректы)
+                    val response = chain.proceed(request)
+        
+                    // Получаем заголовки и финальный URL (после редиректов)
+                    val contentType = response.header("Content-Type")
+                    val finalUrl = response.request.url.toString()
+        
+                    val exoMimeType = StreamTypeLogic.fromResponse(contentType, finalUrl.toUri().path)
+        
+                    // Сохраняем найденный тип
+                    if (exoMimeType != null) {
+                        resolvedMediaTypes[originalUrl] = exoMimeType
+                    }
+        
+                    response
+                }
+                .build()
         }
-        .build()
+    }
 
     // Фабрика для HTTP (сеть). User-Agent не задаем: OkHttpDataSource добавляет его вторым заголовком
     // поверх User-Agent источника, и часть серверов отвечает 403. Он приходит в заголовках видео (requestHeaders)
-    private val baseHttpFactory = OkHttpDataSource.Factory(okHttpClient)
+    private val baseHttpFactory = OkHttpDataSource.Factory(httpCalls)
 
     // Универсальная фабрика, которая умеет работать с content://, file:// и http://
     // Мы передаем baseHttpFactory как источник для сетевых запросов.
@@ -571,8 +577,19 @@ class PlayerManager(
         val loadControl = NetworkBufferLoadControl.create(networkBufferMB)
         bufferAllocator = loadControl.bufferAllocator
 
-        // Build Player
+        val audioAttributes = AudioAttributes.Builder()
+            .setUsage(C.USAGE_MEDIA)
+            .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+            .build()
+
+        // Apply initial parameters in the builder rather than sending several
+        // changes to the newly started playback thread before prepare().
         val player = startupTrace("engine.build") { ExoPlayer.Builder(appContext, renderersFactory)
+            .setAudioAttributes(audioAttributes, true)
+            .setSkipSilenceEnabled(settingsRepo.isSkipSilenceEnabled())
+            .setHandleAudioBecomingNoisy(true)
+            .setSeekBackIncrementMs(15000)
+            .setSeekForwardIncrementMs(15000)
             .setTrackSelector(trackSelector)
             .setLoadControl(loadControl)
             .setMediaSourceFactory(
@@ -581,25 +598,6 @@ class PlayerManager(
                     .setLoadErrorHandlingPolicy(loadErrorHandlingPolicy)
             )
             .build() }
-
-        // Audio Attributes
-        val audioAttributes = AudioAttributes.Builder()
-            .setUsage(C.USAGE_MEDIA)
-            .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
-            .build()
-        player.setAudioAttributes(audioAttributes, true)
-
-        // Skip Silence
-        if (settingsRepo.isSkipSilenceEnabled()) {
-            player.skipSilenceEnabled = true
-        }
-
-        // Handle Noisy
-        player.setHandleAudioBecomingNoisy(true)
-
-        // Seek Parameters
-        player.setSeekBackIncrementMs(15000)
-        player.setSeekForwardIncrementMs(15000)
 
         // --- LoudnessEnhancer ---
         player.addListener(object : Player.Listener {
@@ -965,7 +963,7 @@ class PlayerManager(
             requestBuilder.header("User-Agent", USER_AGENT)
         }
 
-        okHttpClient.newCall(requestBuilder.build()).execute().use { response ->
+        httpCalls.newCall(requestBuilder.build()).execute().use { response ->
             if (!response.isSuccessful) return null
             // Видео/аудио по ссылке .m3u - не плейлист, плеер откроет его сам (audio/x-mpegurl - плейлист)
             if (M3uParser.isMediaContentType(response.header("Content-Type"))) return null

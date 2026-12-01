@@ -479,7 +479,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private var preferredExternalQuality: String? = null
-    private val onlineSegmentFinder = OnlineSegmentFinder()
+    private val onlineSegmentFinder by lazy { OnlineSegmentFinder() }
     private var onlineSegmentKey: Pair<String, OnlineSegmentFinder.Key>? = null
     private var onlineSegmentJob: kotlinx.coroutines.Job? = null
     private var onlineSegments = emptyList<OnlineSegmentFinder.Match>()
@@ -1597,7 +1597,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         variantRestore = null
         setHistorySource(null)
         // Внешний плейлист не разворачиваем как M3U: его индексы принадлежат LAMPA.
-        val preferred = preferredVoiceLanguages()
+        val preferred by lazy { preferredVoiceLanguages() }
         val resolved = startupTrace("intent.resolveVoices") {
             val memory by lazy { repository.titleDubMemory.voiceSnapshot() }
             playlist.items.map { item ->
@@ -1610,7 +1610,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 choice
             }
         }
-        loadPlaylist(resolved, playlist.startIndex)
+        startupTrace("intent.loadPlaylist") { loadPlaylist(resolved, playlist.startIndex) }
         scheduleJustPlusReport()
     }
 

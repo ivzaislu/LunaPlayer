@@ -466,7 +466,7 @@ class PlayerActivity : AppCompatActivity() {
         if (intent == null) return
 
         val session = try {
-            IntentUtils.parseJustPlusPlaylist(intent)
+            startupTrace("intent.parseJustPlus") { IntentUtils.parseJustPlusPlaylist(intent) }
         } catch (e: Exception) {
             Log.w(PIP_TAG, "Invalid Just+ playlist", e)
             val result = JustPlusReportSession.refused(e.message ?: "Invalid playlist")
@@ -489,7 +489,7 @@ class PlayerActivity : AppCompatActivity() {
 
         shouldReturnResult = intent.getBooleanExtra("return_result", false)
         isCompleted = false
-        val (playlist, startIndex) = IntentUtils.parseIntent(this, intent)
+        val (playlist, startIndex) = startupTrace("intent.parseMedia") { IntentUtils.parseIntent(this, intent) }
 
         // История "Продолжить просмотр" ведется только для видео со стартового экрана
         viewModel.setHistorySource(IntentUtils.parseHistorySource(intent))
