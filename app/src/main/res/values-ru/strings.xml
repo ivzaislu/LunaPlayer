@@ -29,7 +29,6 @@
     <string name="pref_default_speed_desc">С этой скоростью начинается воспроизведение, прямой эфир всегда идет на 1.00x. В плеере: долгое нажатие на пункт меню скорости</string>
     <string name="playback_zoom">Масштабирование</string>
     <string name="aspect_ratio_auto">Как в видео</string>
-    <string name="playback_zoom_scale">Увеличение %d%%</string>
     <string name="picture_in_picture">Картинка в картинке</string>
     <string name="playback_zoom_percent">Масштаб: %d%%</string>
 
