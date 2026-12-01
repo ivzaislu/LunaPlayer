@@ -74,4 +74,17 @@ class PlaylistNavigationLogicTest {
         assertEquals("b", PlaylistNavigationLogic.playingItem(items, "b", 1)?.uuid)
         assertNull(PlaylistNavigationLogic.playingItem(items, "missing", 0))
     }
+
+    @Test
+    fun `already indexed items are reused and wrong indices are repaired`() {
+        val first = item("a")
+        val second = item("b").copy(absoluteIndex = 1)
+        val third = item("c").copy(absoluteIndex = 9)
+        val indexed = PlaylistNavigationLogic.indexItems(listOf(first, second, third))
+        assertSame(first, indexed[0])
+        assertSame(second, indexed[1])
+        assertEquals(2, indexed[2].absoluteIndex)
+        assertEquals(third.uuid, indexed[2].uuid)
+        assertNotSame(third, indexed[2])
+    }
 }
