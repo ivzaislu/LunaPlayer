@@ -23,7 +23,9 @@ internal class SettingsPageInflater(context: Context) {
     private var firstView: ViewGroup? = null
     private var firstCallback: ((ViewGroup) -> Unit)? = null
 
-    fun prepareFirst(layout: Int) {
+    val hasPreparedFirst: Boolean get() = firstView != null
+
+    fun prepareFirst(layout: Int, onPrepared: () -> Unit = {}) {
         check(firstLayout == null && !released)
         firstLayout = layout
         // Every dashboard page root declares match_parent / wrap_content.
@@ -35,6 +37,7 @@ internal class SettingsPageInflater(context: Context) {
             val callback = firstCallback
             if (callback == null) {
                 firstView = page
+                onPrepared()
             } else {
                 firstCallback = null
                 firstLayout = null

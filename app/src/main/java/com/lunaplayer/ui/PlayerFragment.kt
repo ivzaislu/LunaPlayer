@@ -33,6 +33,7 @@ import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.C
 import androidx.media3.common.Player
@@ -53,6 +54,9 @@ import com.lunaplayer.ui.controller.PlayerInputHandler
 import com.lunaplayer.ui.controller.PlayerTimerController
 import com.lunaplayer.ui.controller.PlayerTouchHandler
 import com.lunaplayer.ui.controller.PlayerUiController
+import com.lunaplayer.ui.controller.SettingsNavigationController
+import com.lunaplayer.ui.controller.SettingsPageInflater
+import com.lunaplayer.ui.controller.SettingsWarmupPolicy
 import com.lunaplayer.utils.IntentUtils
 import com.lunaplayer.utils.isLunaTv
 import com.lunaplayer.utils.afr.AfrFormatItem
@@ -72,6 +76,9 @@ class PlayerFragment : Fragment() {
 
     private var dimJob: Job? = null
     private var embeddedSettings: EmbeddedSettingsSession? = null
+    private var settingsWarmupJob: Job? = null
+    private var preparedSettingsPage: SettingsPageInflater? = null
+    private var lastSettingsWarmupInputAt = 0L
     private var settingsWasPlaying = false
     internal val isSettingsOpen: Boolean get() = embeddedSettings?.isShowing == true
 
@@ -251,6 +258,7 @@ class PlayerFragment : Fragment() {
         view.findViewById<View>(R.id.root_container).setOnTouchListener { _, event ->
             if (ui.isInitialLoading) return@setOnTouchListener true
             if (event.action == MotionEvent.ACTION_DOWN) {
+                lastSettingsWarmupInputAt = SystemClock.elapsedRealtime()
                 resetDimTimer() // Осветляем при касании
             }
             if (event.action == MotionEvent.ACTION_UP) {
@@ -302,6 +310,7 @@ class PlayerFragment : Fragment() {
 
         // Осветляем экран, если пользователь нажал любую кнопку на пульте
         if (event.action == KeyEvent.ACTION_DOWN) {
+            lastSettingsWarmupInputAt = SystemClock.elapsedRealtime()
             resetDimTimer()
         }
 
@@ -682,11 +691,86 @@ class PlayerFragment : Fragment() {
         }
     }
 
+    /** A single detached page, never a hidden Activity or an active settings model. */
+    private fun scheduleSettingsWarmup() {
+        if (settingsWarmupJob?.isActive == true || preparedSettingsPage != null || embeddedSettings != null) return
+        val host = activity as? AppCompatActivity ?: return
+        if (!host.isLunaTv() || SettingsRepository.getInstance(host.applicationContext).isFrameRateMatchingEnabled()) return
+        if (!viewLifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
+        settingsWarmupJob = viewLifecycleOwner.lifecycleScope.launch {
+            // Keep speculative view creation out of startup, including initial adaptive selection.
+            delay(SettingsWarmupPolicy.START_DELAY_MS)
+            repeat(5) {
+                val player = viewModel.player
+                val itemId = player?.currentMediaItem?.mediaId
+                val counters = player?.videoDecoderCounters
+                if (player != null && itemId != null && counters != null && canWarmSettings()) {
+                    counters.ensureUpdated()
+                    val rendered = counters.renderedOutputBufferCount
+                    val dropped = counters.droppedBufferCount
+                    val position = player.currentPosition
+                    val started = SystemClock.elapsedRealtime()
+                    val speed = player.playbackParameters.speed
+                    delay(SettingsWarmupPolicy.SAMPLE_MS)
+                    if (player === viewModel.player && itemId == player.currentMediaItem?.mediaId &&
+                        player.playbackParameters.speed == speed && canWarmSettings()) {
+                        counters.ensureUpdated()
+                        val now = SystemClock.elapsedRealtime()
+                        if (SettingsWarmupPolicy.stable(
+                                elapsedMs = now - started,
+                                rendered = counters.renderedOutputBufferCount - rendered,
+                                dropped = counters.droppedBufferCount - dropped,
+                                positionDeltaMs = player.currentPosition - position,
+                                speed = speed
+                            )) {
+                            val inflater = SettingsPageInflater(host)
+                            preparedSettingsPage = inflater
+                            inflater.prepareFirst(SettingsNavigationController.initialPageLayout(null, 0)) {
+                                android.util.Log.i("LunaSettings", "warmup.ready: elapsedMs=${SystemClock.elapsedRealtime() - now}")
+                            }
+                            android.util.Log.i("LunaSettings", "warmup.request: bufferMs=${player.totalBufferedDuration}")
+                            return@launch
+                        }
+                    }
+                } else {
+                    delay(SettingsWarmupPolicy.SAMPLE_MS)
+                }
+            }
+        }
+    }
+
+    private fun canWarmSettings(): Boolean {
+        val controller = _ui ?: return false
+        val host = activity ?: return false
+        val player = viewModel.player ?: return false
+        return !host.isFinishing && !inPictureInPicture && embeddedSettings == null &&
+            preparedSettingsPage == null && viewLifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
+            view?.hasWindowFocus() == true && !controller.isInitialLoading && !controller.isErrorVisible &&
+            !controller.controlsView.isVisible && !sideMenu.isShowing && !speedDialog.isShowing &&
+            !controller.isPlaylistDialogShowing && resumeDialog?.isShowing != true &&
+            groupDialog?.isShowing != true && !viewModel.isUserInteracting &&
+            SystemClock.elapsedRealtime() - lastSettingsWarmupInputAt >= SettingsWarmupPolicy.INPUT_QUIET_MS &&
+            player.isPlaying && player.playbackState == Player.STATE_READY && !player.isLoading &&
+            player.totalBufferedDuration >= SettingsWarmupPolicy.MIN_BUFFER_MS &&
+            !viewModel.isDirectAudioOutput &&
+            !SettingsRepository.getInstance(host.applicationContext).isFrameRateMatchingEnabled()
+    }
+
+    private fun cancelSettingsWarmup(discard: Boolean) {
+        settingsWarmupJob?.cancel()
+        settingsWarmupJob = null
+        if (discard) {
+            preparedSettingsPage?.release()
+            preparedSettingsPage = null
+        }
+    }
+
     /** Переход без смены запрошенного режима экрана AFR и без старых колбэков меню. */
     private fun openGlobalSettings(focusItemId: Int = 0) {
         val host = activity ?: return
         if (_ui == null || inPictureInPicture || host.isFinishing || isSettingsOpen || ui.isInitialLoading) return
         val startedAt = SystemClock.elapsedRealtime()
+        cancelSettingsWarmup(discard = false)
         val repo = SettingsRepository.getInstance(host.applicationContext)
         val playerRoot = view as? ViewGroup
         val container = playerRoot?.parent as? FrameLayout
@@ -707,6 +791,7 @@ class PlayerFragment : Fragment() {
             return
         }
         // A standalone screen has independent models and may change locale or reset preferences.
+        cancelSettingsWarmup(discard = true)
         embeddedSettings?.release()
         embeddedSettings = null
         val intent = Intent(host, GlobalSettingsActivity::class.java).apply {
@@ -750,10 +835,14 @@ class PlayerFragment : Fragment() {
         embeddedSettings = session
         dimJob?.cancel()
         ui.animateDimming(0f)
-        session.show(openedAt, focusItemId)
+        val prepared = preparedSettingsPage
+        preparedSettingsPage = null
+        if (focusItemId != 0) prepared?.release()
+        session.show(openedAt, focusItemId, if (focusItemId == 0) prepared else null)
     }
 
     internal fun closeEmbeddedSettings(resume: Boolean = true, apply: Boolean = true, retain: Boolean = true) {
+        cancelSettingsWarmup(discard = true)
         val session = embeddedSettings ?: return
         val wasShowing = session.isShowing
         if (retain && resume && apply && session.canRetain) {
@@ -976,6 +1065,8 @@ class PlayerFragment : Fragment() {
 
     private fun observeViewModel() {
         viewModel.isPlaying.observe(viewLifecycleOwner) { isPlaying ->
+            if (isPlaying) scheduleSettingsWarmup()
+            else cancelSettingsWarmup(discard = false)
             if (isPlaying) {
                 // Если мы играем, значит фатальной ошибки нет.
                 // Но ошибка видео может быть (тогда videoDisabledError не null).
@@ -1507,6 +1598,7 @@ class PlayerFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         if (!isSettingsOpen) applyCurrentSettings()
+        if (viewModel.player?.isPlaying == true) scheduleSettingsWarmup()
     }
 
     private fun applyCurrentSettings() {
@@ -1547,6 +1639,7 @@ class PlayerFragment : Fragment() {
     }
 
     override fun onPause() {
+        cancelSettingsWarmup(discard = true)
         super.onPause()
         startupTrace("fragment.pauseSave") { viewModel.saveCurrentSettings() }
     }
@@ -1576,6 +1669,7 @@ class PlayerFragment : Fragment() {
         inPictureInPicture = enabled
         if (_ui == null) return
         if (enabled) {
+            cancelSettingsWarmup(discard = true)
             dimJob?.cancel()
             timerController.stopControlsTimer()
             closeAuxiliaryDialogs()

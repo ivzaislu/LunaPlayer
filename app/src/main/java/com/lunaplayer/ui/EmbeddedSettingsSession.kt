@@ -53,13 +53,14 @@ internal class EmbeddedSettingsSession(
         else if (!released && isShowing) registry.currentState = parentOwner.lifecycle.currentState
     }
 
-    fun show(openedAt: Long, focusItemId: Int) {
+    fun show(openedAt: Long, focusItemId: Int, preparedInflater: SettingsPageInflater? = null) {
         check(!released && !isShowing)
         isShowing = true
         val generation = ++presentationGeneration
         blockPlayerFocus()
         val cached = dashboard
         if (cached != null) {
+            preparedInflater?.release()
             screen?.refreshValues()
             cached.visibility = View.VISIBLE
             cached.bringToFront()
@@ -70,8 +71,10 @@ internal class EmbeddedSettingsSession(
             return
         }
         registry.currentState = Lifecycle.State.CREATED
-        val inflater = SettingsPageInflater(host)
-        inflater.prepareFirst(SettingsNavigationController.initialPageLayout(null, focusItemId))
+        val inflater = preparedInflater ?: SettingsPageInflater(host).also {
+            it.prepareFirst(SettingsNavigationController.initialPageLayout(null, focusItemId))
+        }
+        Log.i("LunaSettings", "embeddedWarmup: requested=${preparedInflater != null} ready=${preparedInflater?.hasPreparedFirst == true}")
         val root = host.layoutInflater.inflate(R.layout.activity_global_settings, container, false)
         dashboard = root
         root.isClickable = true
