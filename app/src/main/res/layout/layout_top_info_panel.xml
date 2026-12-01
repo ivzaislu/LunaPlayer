@@ -4,7 +4,11 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:padding="4dp">
+    android:background="@drawable/bg_luna_osd_panel"
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp">
 
     <!-- Кнопка выхода для сенсорных экранов (включается в настройках). Без фокуса, чтобы не мешать пульту -->
     <ImageButton
@@ -12,34 +16,32 @@
         android:layout_width="48dp"
         android:layout_height="48dp"
         android:layout_marginEnd="8dp"
-        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:background="@drawable/bg_luna_osd_button"
         android:contentDescription="@string/action_exit"
         android:focusable="false"
         android:padding="12dp"
         android:src="@drawable/ic_arrow_back"
+        app:tint="@color/selector_menu_item_text"
         android:visibility="gone"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent"
         tools:visibility="visible" />
 
     <!-- Постер -->
     <androidx.cardview.widget.CardView
         android:id="@+id/poster_card"
-        android:layout_width="wrap_content"
-        android:layout_height="54dp"
+        android:layout_width="64dp"
+        android:layout_height="60dp"
         app:cardCornerRadius="8dp"
         app:cardElevation="0dp"
         app:cardBackgroundColor="@color/bg_placeholder_card"
         app:layout_constraintStart_toEndOf="@id/button_back"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent">
+        app:layout_constraintTop_toTopOf="parent">
 
         <ImageView
             android:id="@+id/video_poster"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:adjustViewBounds="true"
             android:contentDescription="@string/pic"
             android:scaleType="fitCenter"
             android:src="@drawable/tv_banner"
@@ -88,19 +90,20 @@
         android:orientation="vertical"
         android:gravity="end"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent">
+        app:layout_constraintTop_toTopOf="parent">
 
         <TextView
             android:id="@+id/text_clock"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:fontFeatureSettings="tnum"
             android:textColor="@color/tv_white"
             android:shadowColor="#E6000000"
             android:shadowDx="0"
             android:shadowDy="1"
             android:shadowRadius="3"
-            android:textSize="18sp"
+            android:textSize="20sp"
             android:textStyle="bold"
             tools:text="19:36" />
 
@@ -108,6 +111,10 @@
             android:id="@+id/text_ends_at"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:maxWidth="104dp"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:gravity="end"
             android:textColor="@color/tv_white"
             android:shadowColor="#E6000000"
             android:shadowDx="0"
@@ -124,27 +131,25 @@
         android:id="@+id/video_title_group"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:layout_marginEnd="16dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
+        android:layout_marginStart="10dp"
+        android:layout_marginEnd="10dp"
+        android:gravity="start"
+        android:orientation="vertical"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toEndOf="@id/poster_card"
         app:layout_constraintEnd_toStartOf="@id/time_container">
 
         <ImageView
             android:id="@+id/video_logo"
-            android:layout_width="104dp"
-            android:layout_height="36dp"
-            android:layout_marginEnd="10dp"
-            android:scaleType="fitCenter"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:scaleType="fitStart"
             android:visibility="gone" />
 
         <TextView
             android:id="@+id/video_title"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="2"
             android:textColor="@color/tv_white"
@@ -157,79 +162,91 @@
             tools:text="Название фильма / серии" />
     </LinearLayout>
 
-    <!-- Нижний ряд инфо-панели (Бейджи) -->
-    <!-- Тоже ограничен справа блоком времени -->
-    <LinearLayout
+    <!-- Общая граница заголовка: учитываем постер, логотип, название и часы. -->
+    <androidx.constraintlayout.widget.Barrier
+        android:id="@+id/info_header_bottom"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:barrierDirection="bottom"
+        app:barrierAllowsGoneWidgets="false"
+        app:constraint_referenced_ids="button_back,poster_card,video_title_group,time_container" />
+
+    <!-- Характеристики занимают всю ширину панели и переносятся при нехватке места. -->
+    <androidx.constraintlayout.helper.widget.Flow
         android:id="@+id/info_badges_container"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
         android:orientation="horizontal"
-        android:gravity="center_vertical"
-        app:layout_constraintTop_toBottomOf="@id/video_title_group"
+        app:layout_constraintTop_toBottomOf="@id/info_header_bottom"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="@id/video_title_group"
-        app:layout_constraintEnd_toStartOf="@+id/time_container"
-        android:layout_marginEnd="16dp">
+        app:constraint_referenced_ids="badge_resolution,badge_audio,badge_subtitle"
+        app:flow_wrapMode="chain"
+        app:flow_horizontalStyle="packed"
+        app:flow_horizontalBias="0"
+        app:flow_horizontalGap="6dp"
+        app:flow_verticalGap="4dp" />
 
-        <TextView
-            android:id="@+id/badge_resolution"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_player_badge"
-            android:paddingHorizontal="6dp"
-            android:paddingVertical="2dp"
-            android:textColor="@color/tv_white"
-            android:shadowColor="#E6000000"
-            android:shadowDx="0"
-            android:shadowDy="1"
-            android:shadowRadius="3"
-            android:textSize="12sp"
-            android:layout_marginEnd="10dp"
-            android:maxLines="1"
-            android:ellipsize="end"
-            android:visibility="gone"
-            tools:visibility="visible"
-            tools:text="1080p · AVC · 24fps" />
+    <TextView
+        android:id="@+id/badge_resolution"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_player_badge"
+        android:paddingHorizontal="8dp"
+        android:paddingVertical="3dp"
+        android:textColor="@color/tv_white"
+        android:shadowColor="#E6000000"
+        android:shadowDx="0"
+        android:shadowDy="1"
+        android:shadowRadius="3"
+        android:textSize="12sp"
+        android:maxWidth="240dp"
+        android:maxLines="2"
+        android:ellipsize="end"
+        android:visibility="gone"
+        tools:visibility="visible"
+        tools:text="1080p · AVC · 24fps" />
 
-        <TextView
-            android:id="@+id/badge_audio"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_player_badge"
-            android:paddingHorizontal="6dp"
-            android:paddingVertical="2dp"
-            android:textColor="@color/tv_white"
-            android:shadowColor="#E6000000"
-            android:shadowDx="0"
-            android:shadowDy="1"
-            android:shadowRadius="3"
-            android:textSize="12sp"
-            android:layout_marginEnd="10dp"
-            android:maxLines="1"
-            android:ellipsize="end"
-            android:visibility="gone"
-            tools:visibility="visible"
-            tools:text="AAC 2.0 → PCM" />
+    <TextView
+        android:id="@+id/badge_audio"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_player_badge"
+        android:paddingHorizontal="8dp"
+        android:paddingVertical="3dp"
+        android:textColor="@color/tv_white"
+        android:shadowColor="#E6000000"
+        android:shadowDx="0"
+        android:shadowDy="1"
+        android:shadowRadius="3"
+        android:textSize="12sp"
+        android:maxWidth="240dp"
+        android:maxLines="2"
+        android:ellipsize="end"
+        android:visibility="gone"
+        tools:visibility="visible"
+        tools:text="AAC 2.0 → PCM" />
 
-        <TextView
-            android:id="@+id/badge_subtitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_player_badge"
-            android:paddingHorizontal="6dp"
-            android:paddingVertical="2dp"
-            android:textColor="@color/tv_white"
-            android:shadowColor="#E6000000"
-            android:shadowDx="0"
-            android:shadowDy="1"
-            android:shadowRadius="3"
-            android:textSize="12sp"
-            android:maxLines="1"
-            android:ellipsize="end"
-            android:visibility="gone"
-            tools:visibility="visible"
-            tools:text="Sub: RU" />
-
-    </LinearLayout>
+    <TextView
+        android:id="@+id/badge_subtitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_player_badge"
+        android:paddingHorizontal="8dp"
+        android:paddingVertical="3dp"
+        android:textColor="@color/tv_white"
+        android:shadowColor="#E6000000"
+        android:shadowDx="0"
+        android:shadowDy="1"
+        android:shadowRadius="3"
+        android:textSize="12sp"
+        android:maxWidth="240dp"
+        android:maxLines="2"
+        android:ellipsize="end"
+        android:visibility="gone"
+        tools:visibility="visible"
+        tools:text="Sub: RU" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
