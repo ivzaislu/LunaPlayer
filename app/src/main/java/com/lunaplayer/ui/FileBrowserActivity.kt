@@ -43,10 +43,13 @@ import com.lunaplayer.logic.DlnaServer
 import com.lunaplayer.logic.FileBrowserLogic
 import com.lunaplayer.logic.FileEntry
 import com.lunaplayer.logic.HomeLogic
+import com.lunaplayer.logic.HomeRowsLogic
 import com.lunaplayer.logic.SmbAddress
 import com.lunaplayer.logic.SmbLogic
 import com.lunaplayer.model.HistoryEntry
 import com.lunaplayer.model.HistorySource
+import com.lunaplayer.model.LibraryRow as Row
+import com.lunaplayer.model.LibraryRowType as RowType
 import com.lunaplayer.model.SavedPlaylist
 import com.lunaplayer.model.SmbServer
 import com.lunaplayer.player.DlnaClient
@@ -64,20 +67,6 @@ import java.util.UUID
  * а субтитры рядом с видео находятся автоматически. Видео из папки открываются плейлистом.
  */
 class FileBrowserActivity : AppCompatActivity() {
-
-    private enum class RowType {
-        HEADER, HISTORY, HISTORY_TOGGLE, SAVED_PLAYLIST, ADD_PLAYLIST, ACCESS, STORAGE,
-        DLNA_SERVER, DLNA_SEARCH, SMB_SERVER, ADD_SMB, PARENT, DIR, VIDEO, PLAYLIST, DLNA_FOLDER, DLNA_VIDEO,
-        SMB_DIR, SMB_VIDEO
-    }
-
-    private data class Row(
-        val type: RowType,
-        val title: String,
-        val details: String,
-        val path: String,
-        val data: Any? = null
-    )
 
     /** Где мы: главный экран, локальная папка или папка медиасервера. */
     private sealed class Location {
@@ -323,54 +312,18 @@ class FileBrowserActivity : AppCompatActivity() {
         if (gridManager.spanCount != columns) gridManager.spanCount = columns
     }
 
-    /** Главный экран: продолжить просмотр, плейлисты по ссылке, устройства, сеть. */
-    private fun rootRows(): List<Row> {
-        val result = mutableListOf<Row>()
-
-        val history = repository.getWatchHistory()
-        if (history.isNotEmpty()) {
-            result.add(Row(RowType.HEADER, getString(R.string.home_continue), "", ""))
-            val visible = if (historyExpanded) history else history.take(HomeLogic.HISTORY_PREVIEW)
-            visible.forEach { entry ->
-                val progress = HomeLogic.progressLabel(entry.positionMs, entry.durationMs)
-                val details = listOf(entry.sourceName, progress).filter { it.isNotEmpty() }.joinToString(" · ")
-                result.add(Row(RowType.HISTORY, entry.title, details, entry.key, entry))
-            }
-            if (history.size > HomeLogic.HISTORY_PREVIEW) {
-                val title = if (historyExpanded) getString(R.string.home_history_collapse)
-                else getString(R.string.home_history_all, history.size)
-                result.add(Row(RowType.HISTORY_TOGGLE, title, "", "history_toggle"))
-            }
-        }
-
-        result.add(Row(RowType.HEADER, getString(R.string.home_playlists), "", ""))
-        repository.getSavedPlaylists().forEach { playlist ->
-            result.add(Row(RowType.SAVED_PLAYLIST, playlist.name, playlist.url, "playlist:${playlist.id}", playlist))
-        }
-        result.add(Row(RowType.ADD_PLAYLIST, getString(R.string.home_playlist_add), getString(R.string.home_playlist_add_desc), "playlist_add"))
-
-        result.add(Row(RowType.HEADER, getString(R.string.home_devices), "", ""))
-        if (!hasAllFilesAccess()) {
-            result.add(Row(RowType.ACCESS, getString(R.string.files_all_access_title), getString(R.string.files_all_access_desc), "access"))
-        }
-        roots.forEach { result.add(Row(RowType.STORAGE, it.title, it.path, it.path)) }
-
-        result.add(Row(RowType.HEADER, getString(R.string.home_network), "", ""))
-        repository.getSmbServers().forEach { server ->
-            result.add(Row(RowType.SMB_SERVER, server.name, server.address, "smb_server:${server.id}", server))
-        }
-        result.add(Row(RowType.ADD_SMB, getString(R.string.home_smb_add), getString(R.string.home_smb_add_desc), "smb_add"))
-        dlnaServers.forEach { server ->
-            result.add(Row(RowType.DLNA_SERVER, server.name, getString(R.string.home_dlna_server), "dlna_server:${server.controlUrl}", server))
-        }
-        val searchTitle = when {
-            dlnaSearching -> getString(R.string.home_dlna_searching)
-            dlnaServers.isEmpty() -> getString(R.string.home_dlna_not_found)
-            else -> getString(R.string.home_dlna_search_again)
-        }
-        result.add(Row(RowType.DLNA_SEARCH, searchTitle, getString(R.string.home_dlna_search_desc), "dlna_search"))
-        return result
-    }
+    /** Главный экран: передаём готовые данные, не связывая построение строк с Activity. */
+    private fun rootRows(): List<Row> = HomeRowsLogic.build(
+        context = this,
+        history = repository.getWatchHistory(),
+        historyExpanded = historyExpanded,
+        playlists = repository.getSavedPlaylists(),
+        hasAllFilesAccess = hasAllFilesAccess(),
+        roots = roots,
+        smbServers = repository.getSmbServers(),
+        dlnaServers = dlnaServers,
+        dlnaSearching = dlnaSearching
+    )
 
     private fun searchDlna() {
         if (dlnaSearching) return
