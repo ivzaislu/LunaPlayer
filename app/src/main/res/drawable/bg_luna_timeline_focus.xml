@@ -3,7 +3,7 @@
     <!-- Контур виден при навигации пультом; размеры дорожки и сегментов не меняются. -->
     <item android:state_focused="true">
         <shape>
-            <solid android:color="#303C302A" />
+            <solid android:color="@android:color/transparent" />
             <stroke android:width="2dp" android:color="#FFFFB86A" />
             <corners android:radius="8dp" />
         </shape>
