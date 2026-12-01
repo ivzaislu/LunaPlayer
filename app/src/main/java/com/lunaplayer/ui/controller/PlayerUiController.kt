@@ -246,6 +246,8 @@ class PlayerUiController(private val rootView: View) {
         val videoBitrateBps: Long?
     )
     private var lastBufferLabelKey: BufferLabelKey? = null
+    private data class LoadingLabelKey(val initial: Boolean, val percent: Int?)
+    private var lastLoadingLabelKey: LoadingLabelKey? = null
 
     private val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
     private val timeFormatSeconds = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
@@ -673,20 +675,26 @@ class PlayerUiController(private val rootView: View) {
         bindInitialLoadingInfo(if (initial) artwork else null)
         initialLoadingContainer.isVisible = initial
         bufferingContainer.isVisible = visible && !initial
-        if (!visible) return
+        if (!visible) {
+            lastLoadingLabelKey = null
+            return
+        }
 
+        if (initial) positionInitialLoader()
+        val fill = percent?.coerceIn(0, 100)
+        val key = LoadingLabelKey(initial, fill)
+        // Buffer stats arrive several times per second. Do not rewrite identical labels.
+        if (lastLoadingLabelKey == key) return
+        lastLoadingLabelKey = key
         val progress = if (initial) initialLoadingProgress else bufferingIndicator
         val label = if (initial) initialLoadingStatus else bufferingPercentage
-        val context = rootView.context
-        val fill = percent?.coerceIn(0, 100)
         progress.isIndeterminate = fill == null
         if (fill != null) {
             progress.progress = fill
-            label.text = context.getString(R.string.buffer_percentage, fill)
+            label.text = rootView.context.getString(R.string.buffer_percentage, fill)
         } else {
             label.setText(if (initial) R.string.luna_loading_preparing else R.string.luna_loading_buffering)
         }
-        if (initial) positionInitialLoader()
     }
 
     /**
