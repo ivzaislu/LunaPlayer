@@ -14,7 +14,7 @@ fun getGitOutput(vararg command: String): String {
 }
 
 val gitVersionCode: Int by lazy {
-    // Используем HEAD, так как origin/main может быть не обновлен локально
+    // Используем HEAD, так как удалённая ветка master может быть не обновлена локально
     val output = getGitOutput("git", "rev-list", "--count", "HEAD")
     output.toIntOrNull() ?: 1
 }

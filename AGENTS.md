@@ -25,7 +25,7 @@ compileSdk 36). Происхождение и условия лицензиро�
 - Нужен JDK 17 и Android SDK (compileSdk 36). Версия приложения берется из git:
   `versionCode = git rev-list --count HEAD`, `versionName = git describe --tags --dirty`.
   Поэтому нужна полная история (`fetch-depth: 0`), а в shallow-клоне версия будет неправильной.
-- CI: `.github/workflows/android-build.yml` на push в `dev/chatgpt` и `main`, PR в `main` запускает юнит-тесты.
+- CI: `.github/workflows/android-build.yml` на push в `master` и PR в `master` запускает аудиты и юнит-тесты; push в `master` также собирает и проверяет debug APK.
   Debug APK собирается только при ручном запуске workflow; отчеты тестов сохраняются при ошибках.
 - Релиз: `.github/workflows/release.yml` запускается на тег `vX.Y.Z` (`git tag v1.2.5 && git push origin v1.2.5`).
   Он собирает `assembleRelease`, подписывает APK ключом из приватного репозитория (секреты `KEYSTORE_*`,
@@ -137,8 +137,8 @@ app/src/main/java/com/lunaplayer/
 
 ## Git и PR
 
-- Работайте в своей ветке, PR делайте в `main`. Force-push в общие ветки запрещен: чтобы подтянуть `main`,
-  делайте merge.
+- Рабочая ветка проекта — `master` в `ivzaislu/LunaPlayer`. PR направляйте в `master`.
+  Историческую ветку `main` не изменяйте. Force-push запрещён.
 - Сообщения коммитов пишутся по Conventional Commits на английском: `type(scope): summary`, где type —
   `feat`/`fix`/`refactor`/`docs`, а scope — `player`/`ui`/`buffer`/`live`/`intent`/`render`/...
   Если коммит закрывает issue, номер ставится в конце: `feat(ui): forced aspect ratio (#17)`.

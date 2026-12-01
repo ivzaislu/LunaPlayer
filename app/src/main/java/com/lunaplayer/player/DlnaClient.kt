@@ -39,7 +39,7 @@ class DlnaClient(context: Context) {
         val locations = linkedSetOf<String>()
         // Без блокировки многие Wi-Fi адаптеры отбрасывают multicast-ответы ради экономии энергии
         val wifi = appContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-        val lock = wifi?.createMulticastLock("dddplayer-dlna")?.apply { setReferenceCounted(false) }
+        val lock = wifi?.createMulticastLock("luna-dlna")?.apply { setReferenceCounted(false) }
         try {
             lock?.acquire()
             MulticastSocket().use { socket ->

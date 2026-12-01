@@ -11,7 +11,7 @@ bash scripts/build-decoders.sh /tmp/luna-decoders 1.11.1
 ./gradlew -PlunaMedia3Version=1.11.1 -PlunaDecoderDir=/tmp/luna-decoders assembleDebug testDebugUnitTest
 ```
 
-The `Native decoders` workflow builds all four Android ABIs, verifies NEON and the audio-only FFmpeg symbols, checks the AARs, compiles the app and runs unit tests. On the one-time migration from Media3 1.9.0, a separate job on `dev/chatgpt` replaces the two inherited AARs and the Media3 version together after testing the ordinary build with no Gradle overrides. It refuses to overwrite a branch that has advanced. No release or tag is published.
+The `Native decoders` workflow builds all four Android ABIs, verifies NEON and the audio-only FFmpeg symbols, checks the AARs, compiles the app and runs unit tests. On the one-time migration from Media3 1.9.0, a separate job on `master` replaces the two legacy decoder AARs and the Media3 version together after testing the ordinary build with no Gradle overrides. It refuses to overwrite a branch that has advanced. No release or tag is published.
 
 After migration, the usual Android Studio build or `./gradlew assembleDebug` uses the committed AARs and checks their SHA-256 digests and `sources.txt`. AARs from an older Media3 or from a build containing FFmpeg video codecs are rejected. Keep the two AARs, checksums, source manifest and license notices together when updating native dependencies. AARs from `1.9.0` must not be mixed with `1.11.1`.
 

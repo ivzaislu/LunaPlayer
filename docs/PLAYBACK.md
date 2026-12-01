@@ -136,7 +136,7 @@ ParsingDataSource → PrefetchingDataSource → DefaultDataSource (file/content/
 
 ## Обновления
 
-`UpdateManager` поддерживает сравнение версий, загрузку APK и установку (`REQUEST_INSTALL_PACKAGES`, `FileProvider`). Канал Luna Player ещё не настроен (`repoUrl = null`); автоматическое получение APK исходного проекта отключено.
+`UpdateManager` поддерживает сравнение версий, загрузку APK и установку (`REQUEST_INSTALL_PACKAGES`, `FileProvider`). Канал Luna Player ещё не настроен (`repoUrl = null`); автоматическое получение APK отключено.
 
 ### Сетевой буфер и предзагрузка
 

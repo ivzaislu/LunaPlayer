@@ -4,12 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       promote:
-        description: Replace inherited AARs on dev/chatgpt after successful tests (one-time)
+        description: Replace legacy decoder AARs on master after successful tests (one-time)
         type: boolean
         default: false
   push:
     branches:
-      - dev/chatgpt
+      - master
     paths:
       - scripts/build-decoders.sh
       - scripts/promote-decoders.py
@@ -74,7 +74,7 @@ jobs:
   # сборки из закрепленных исходников и тестов. Никаких изменений main/тегов.
   promote:
     needs: build
-    if: github.ref == 'refs/heads/dev/chatgpt' && (github.event_name == 'push' || inputs.promote == true)
+    if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || inputs.promote == true)
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -114,16 +114,16 @@ jobs:
       - name: Verify ordinary build with checked-in AARs and no overrides
         if: steps.guard.outputs.promote == 'true'
         run: bash ./gradlew --no-daemon assembleDebug testDebugUnitTest
-      - name: Publish verified replacement to dev/chatgpt only
+      - name: Publish verified replacement to master only
         if: steps.guard.outputs.promote == 'true'
         run: |
           expected="$GITHUB_SHA"
-          actual="$(git ls-remote origin refs/heads/dev/chatgpt | cut -f1)"
+          actual="$(git ls-remote origin refs/heads/master | cut -f1)"
           if [ "$actual" != "$expected" ]; then
-            echo "::error::dev/chatgpt advanced; refusing to overwrite newer work"
+            echo "::error::master advanced; refusing to overwrite newer work"
             exit 1
           fi
-          git push origin HEAD:refs/heads/dev/chatgpt
+          git push origin HEAD:refs/heads/master
       - name: Upload ordinary Luna debug APK
         if: steps.guard.outputs.promote == 'true' && success()
         uses: actions/upload-artifact@v4

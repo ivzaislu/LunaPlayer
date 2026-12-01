@@ -6,8 +6,8 @@
     <a href="LICENSE">
       <img src="https://img.shields.io/badge/License-GPLv3-blue.svg?style=flat-square" alt="License GPL v3"/>
     </a>
-    <a href="https://github.com/ivzaislu/dddplayer/actions/workflows/android-build.yml">
-      <img src="https://github.com/ivzaislu/dddplayer/actions/workflows/android-build.yml/badge.svg" alt="Android Build"/>
+    <a href="https://github.com/ivzaislu/LunaPlayer/actions/workflows/android-build.yml">
+      <img src="https://github.com/ivzaislu/LunaPlayer/actions/workflows/android-build.yml/badge.svg?branch=master" alt="Android Build"/>
     </a>
     <a href="README.md">
       <img src="https://img.shields.io/badge/Lang-English-red.svg?style=flat-square" alt="Read in English"/>
@@ -167,7 +167,7 @@ intent.putParcelableArrayListExtra("video_list.subtitles", subsList)
 *   Юнит-тесты: `./gradlew testDebugUnitTest` (JUnit + Robolectric).
 *   Debug-сборка: `./gradlew assembleDebug`, APK появится в `app/build/outputs/apk/debug/`.
 *   Версия берется из git (`versionCode` — число коммитов, `versionName` — `git describe --tags`), поэтому клонируйте репозиторий с полной историей.
-*   GitHub Actions запускает юнит-тесты при push в `dev/chatgpt`; debug APK собирается только при ручном запуске workflow.
+*   GitHub Actions запускает аудиты и юнит-тесты при push и PR в `master`. Проверенный debug APK собирается при push в `master` и ручном запуске workflow.
 *   Релизный workflow сохраняется; собственные подписанные релизы Luna Player ещё не настроены.
 *   AAR декодеров FFmpeg и AV1 и AAR конвертации Dolby Vision (`lib-dovi-release.aar`, модуль `dovi`, сборка `./gradlew -Pdovi=true :dovi:assembleRelease`) в `app/libs` уже собраны; как пересобрать — в [app/libs/README.md](app/libs/README.md).
 *   Документация для разработчиков: [AGENTS.md](AGENTS.md) и [docs/](docs/README.md).
@@ -176,12 +176,12 @@ intent.putParcelableArrayListExtra("video_list.subtitles", subsList)
 
 Мы приветствуем участие сообщества в развитии проекта! Не стесняйтесь вносить изменения, исправлять ошибки или предлагать новые функции.
 
-*   **Сообщения об ошибках**: Нашли баг? Пожалуйста, создайте [Issue](https://github.com/ivzaislu/dddplayer/issues) на GitHub.
-*   **Pull Requests**: Хотите улучшить код? Форкните репозиторий, внесите изменения и отправьте Pull Request. Мы рады любым улучшениям!
+*   **Сообщения об ошибках**: Нашли баг? Пожалуйста, создайте [Issue](https://github.com/ivzaislu/LunaPlayer/issues) на GitHub.
+*   **Pull Requests**: Исправления и улучшения приветствуются. Направляйте Pull Request в `master`.
 *   **Идеи**: Есть предложения? Давайте обсудим их в разделе Issues.
 
 ### Лицензия
 
 Этот проект распространяется под лицензией **GNU General Public License v3.0 (GPLv3)**.
 
-Подробности смотрите в файле [LICENSE](LICENSE). Luna Player — изменённая версия [DDD Video Player](https://github.com/usmanec/dddplayer) автора usmanec. Указание происхождения и лицензии сторонних компонентов сохраняются. Программа предоставляется без гарантий на условиях GPL.
+См. [LICENSE](LICENSE) и [сведения об изменениях и авторстве](NOTICES.md). Luna Player — модифицированная программа на условиях GPLv3. Уведомления об авторстве и лицензии сторонних компонентов сохраняются. Программа предоставляется без гарантий на условиях GPL.

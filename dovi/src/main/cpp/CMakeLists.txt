@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22.1)
-project(dddplayer_native)
+project(luna_native)
 
 # Статическая libdovi из quietvoid/dovi_tool, собирается dovi/build_libdovi.sh (задача :dovi:buildLibdovi)
 add_library(dovi_static STATIC IMPORTED)

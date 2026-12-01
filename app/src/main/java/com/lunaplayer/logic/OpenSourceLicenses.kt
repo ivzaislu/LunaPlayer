@@ -10,9 +10,9 @@ object OpenSourceLicenses {
     data class Component(val name: String, val license: String, val url: String, val parts: String? = null)
 
     val components = listOf(
-        // Название текущего приложения; исходный проект сохраняется как юридическое указание происхождения.
-        Component("Luna Player", "GPL-3.0", "https://github.com/ivzaislu/dddplayer/blob/dev/chatgpt/LICENSE",
-            "Modified from DDD Video Player (usmanec): https://github.com/usmanec/dddplayer. No warranty. Source: https://github.com/ivzaislu/dddplayer"),
+        // Сведения об авторстве и лицензии сохраняются в юридическом разделе.
+        Component("Luna Player", "GPL-3.0", "https://github.com/ivzaislu/LunaPlayer/blob/master/LICENSE",
+            "Modified from DDD Video Player (usmanec): https://github.com/usmanec/dddplayer. Modified work; notice updated 2026-12-01. No warranty. Source: https://github.com/ivzaislu/LunaPlayer. Notices: https://github.com/ivzaislu/LunaPlayer/blob/master/NOTICES.md"),
         Component(
             "AndroidX Media3", "Apache-2.0", "https://github.com/androidx/media",
             "ExoPlayer, HLS, DASH, SmoothStreaming, RTSP, OkHttp DataSource, UI, Session, decoder_ffmpeg, decoder_av1"
