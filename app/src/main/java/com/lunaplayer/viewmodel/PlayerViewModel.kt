@@ -812,6 +812,30 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     private var playlistRequestedAt: Long? = null
     private val playerListener = object : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) {
+            if (events.containsAny(
+                    Player.EVENT_PLAYBACK_STATE_CHANGED,
+                    Player.EVENT_PLAY_WHEN_READY_CHANGED,
+                    Player.EVENT_IS_PLAYING_CHANGED,
+                    Player.EVENT_PLAYBACK_SUPPRESSION_REASON_CHANGED
+                )) {
+                val state = when (player.playbackState) {
+                    Player.STATE_IDLE -> "IDLE"
+                    Player.STATE_BUFFERING -> "BUFFERING"
+                    Player.STATE_READY -> "READY"
+                    Player.STATE_ENDED -> "ENDED"
+                    else -> player.playbackState.toString()
+                }
+                Log.i("LunaPlayback", "state=$state playWhenReady=${player.playWhenReady} " +
+                    "isPlaying=${player.isPlaying} suppression=${player.playbackSuppressionReason} " +
+                    "positionMs=${player.currentPosition} bufferMs=${player.totalBufferedDuration}")
+            }
+        }
+
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            Log.i("LunaPlayback", "playWhenReady=$playWhenReady reason=$reason")
+        }
+
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             playerManager.resetVideoFrameSample()
             retryBudget.onPlaying(isPlaying, android.os.SystemClock.elapsedRealtime())
@@ -883,7 +907,10 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
         override fun onRenderedFirstFrame() {
             playlistRequestedAt?.let { requestedAt ->
-                android.util.Log.i("LunaStartup", "video.firstFrame: playlistMs=${android.os.SystemClock.elapsedRealtime() - requestedAt}")
+                val p = player
+                Log.i("LunaStartup", "video.firstFrame: playlistMs=${android.os.SystemClock.elapsedRealtime() - requestedAt} " +
+                    "positionMs=${p?.currentPosition} bufferMs=${p?.totalBufferedDuration} " +
+                    "state=${p?.playbackState} playWhenReady=${p?.playWhenReady} isPlaying=${p?.isPlaying}")
                 playlistRequestedAt = null
             }
             preparedArtworkId = player?.currentMediaItem?.mediaId
@@ -908,6 +935,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             reason: Int
         ) {
             playerManager.resetVideoFrameSample()
+            Log.i("LunaPlayback", "discontinuity reason=$reason oldPositionMs=${oldPosition.positionMs} " +
+                "newPositionMs=${newPosition.positionMs}")
             val oldId = oldPosition.mediaItem?.mediaId
             val newId = newPosition.mediaItem?.mediaId
             if (oldId != newId || reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {

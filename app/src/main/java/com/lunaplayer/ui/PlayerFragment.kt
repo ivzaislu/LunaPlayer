@@ -1105,15 +1105,22 @@ class PlayerFragment : Fragment() {
                 afrHelper.setListener(object : DisplaySyncHelper.AutoFrameRateListener {
                     override fun onModeStart(newMode: DisplayHolder.Mode?) {
                         val pauseMs = settingsRepo.getAfrPauseMs()
+                        android.util.Log.i("LunaPlayback", "afr.modeStart mode=${newMode?.modeId} pauseMs=$pauseMs " +
+                            "playWhenReady=${viewModel.player?.playWhenReady}")
                         if (pauseMs > 0) {
                             viewModel.player?.playWhenReady = false
                             Handler(Looper.getMainLooper()).postDelayed({
+                                android.util.Log.i("LunaPlayback", "afr.resume afterMs=$pauseMs")
                                 viewModel.player?.playWhenReady = true
                             }, pauseMs.toLong())
                         }
                     }
-                    override fun onModeError(newMode: DisplayHolder.Mode?) {}
-                    override fun onModeCancel() {}
+                    override fun onModeError(newMode: DisplayHolder.Mode?) {
+                        android.util.Log.i("LunaPlayback", "afr.modeError mode=${newMode?.modeId}")
+                    }
+                    override fun onModeCancel() {
+                        android.util.Log.i("LunaPlayback", "afr.modeCancel")
+                    }
                 })
 
                 // Обертка для совместимости с AFR
@@ -1124,6 +1131,7 @@ class PlayerFragment : Fragment() {
                 }
 
                 // 3. Применяем системный AFR
+                android.util.Log.i("LunaPlayback", "afr.request fps=${format.frameRate} size=${format.width}x${format.height}")
                 afrHelper.apply(requireActivity(), afrFormat)
 
                 // 4. Отправляем команду демону tvQuickActions

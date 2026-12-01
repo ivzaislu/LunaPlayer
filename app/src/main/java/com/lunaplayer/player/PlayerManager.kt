@@ -130,6 +130,7 @@ class PlayerManager(
     private val videoFrameMonitor = VideoFrameMonitor()
     private var videoDecoderName: String? = null
     private var nextVideoSampleMs = 0L
+    private var lastVideoSamplePositionMs: Long? = null
     var onAudioOutputFormatChanged: ((String) -> Unit)? = null
     // Туннельный режим реально включился (декодеры и аудиовыход его поддержали)
     var onTunnelingChanged: ((Boolean) -> Unit)? = null
@@ -1079,6 +1080,7 @@ class PlayerManager(
     fun resetVideoFrameSample() {
         videoFrameMonitor.reset()
         nextVideoSampleMs = 0L
+        lastVideoSamplePositionMs = null
     }
 
     /** Выводим измеренные FPS по счетчикам кадров, не по частоте строк gralloc. */
@@ -1093,16 +1095,21 @@ class PlayerManager(
         val counters = p.videoDecoderCounters ?: return
         counters.ensureUpdated()
         val format = p.videoFormat ?: return
+        val position = p.currentPosition
+        val positionDelta = lastVideoSamplePositionMs?.let { position - it }
+        lastVideoSamplePositionMs = position
         val report = videoFrameMonitor.sample(now, counters.renderedOutputBufferCount,
             counters.droppedBufferCount, format.frameRate, p.playbackParameters.speed) ?: return
-        val ahead = (p.bufferedPosition - p.currentPosition).coerceAtLeast(0L)
+        val ahead = (p.bufferedPosition - position).coerceAtLeast(0L)
         val thermalStatus = if (Build.VERSION.SDK_INT >= 29) runCatching {
             (appContext.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager)?.currentThermalStatus
         }.getOrNull() else null
         Log.i("LunaCodec", "video sample: decoder=${videoDecoderName ?: "unknown"}, " +
             "format=${format.sampleMimeType}, size=${format.width}x${format.height}, " +
             "rendered=${report.rendered}, dropped=${report.dropped}, elapsedMs=${report.elapsedMs}, " +
-            "renderedFps=${report.renderedFps}, expectedFps=${report.expectedFps}, bufferMs=$ahead, thermal=${thermalStatus ?: "unknown"}")
+            "renderedFps=${report.renderedFps}, expectedFps=${report.expectedFps}, bufferMs=$ahead, " +
+            "positionMs=$position, positionDeltaMs=$positionDelta, speed=${p.playbackParameters.speed}, " +
+            "thermal=${thermalStatus ?: "unknown"}")
     }
 
     fun getMeasuredBandwidthBps(): Long? =
