@@ -46,6 +46,7 @@ import com.lunaplayer.data.SettingsRepository
 import com.lunaplayer.model.JustPlusReportSession
 import com.lunaplayer.model.JustPlusPlaylist
 import com.lunaplayer.utils.StartupPreparation
+import com.lunaplayer.utils.PlayerStartupPolicy
 import com.lunaplayer.ui.controller.StartupOsdInflater
 import com.lunaplayer.utils.IntentUtils
 import com.lunaplayer.utils.isLunaTv
@@ -60,6 +61,7 @@ class PlayerActivity : AppCompatActivity() {
     companion object {
         // Лог жизненного цикла PiP (adb logcat -s PlayerPip): задачи, служебные запуски, кто закрывает плеер
         private const val PIP_TAG = "PlayerPip"
+        private val startupPolicy = PlayerStartupPolicy()
 
         // Пометка интента, которым разворачиваем окно PiP (не новое видео)
         private const val EXTRA_RESTORE_PIP = "com.justplus.player.luna.extra.RESTORE_PIP"
@@ -322,15 +324,19 @@ class PlayerActivity : AppCompatActivity() {
             return
         }
 
-        // Parse the external playlist while the independent UI and player model are created.
-        // Permission-gated and restored launches keep the existing synchronous path.
+        // Only the first actual player in a process overlaps speculative startup work.
+        // Repeat launches have a warm model and too little lead time for the workers.
+        val startupMode = startupPolicy.begin(restored = savedInstanceState != null)
+        Log.i("LunaStartup", "player.startupMode: mode=$startupMode parallel=${startupMode.parallelPreparation}")
         val launchIntent = intent
         val scheme = launchIntent.data?.scheme
-        val preparedPlaylist = if (savedInstanceState == null &&
+        val preparedPlaylist = if (startupMode.parallelPreparation &&
             (scheme == null || scheme == "http" || scheme == "https") &&
             runCatching { launchIntent.hasExtra("playlist") }.getOrDefault(false)) {
             StartupPreparation(StartupPreparation.worker) {
-                startupTrace("intent.parseJustPlusWorker") { IntentUtils.parseJustPlusPlaylist(launchIntent) }
+                val traceName = if (Looper.myLooper() == Looper.getMainLooper())
+                    "intent.parseJustPlusMainFallback" else "intent.parseJustPlusWorker"
+                startupTrace(traceName) { IntentUtils.parseJustPlusPlaylist(launchIntent) }
             }
         } else null
 
@@ -358,9 +364,8 @@ class PlayerActivity : AppCompatActivity() {
         // Скрываем системные панели
         hideSystemUI()
         val layoutReadyAt = SystemClock.elapsedRealtime()
-        // The OSD is still hidden during initial buffering. Prepare its detached layout
-        // while the main thread builds the engine and resolves the incoming playlist.
-        if (savedInstanceState == null && isLunaTv()) {
+        // Cold TV launch only. Repeat launches inflate once, on demand, in the fragment.
+        if (startupMode.parallelPreparation && isLunaTv()) {
             startupOsdInflater = StartupOsdInflater(this)
         }
         val model = viewModel
