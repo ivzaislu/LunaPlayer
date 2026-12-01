@@ -100,7 +100,8 @@ class FileBrowserActivity : AppCompatActivity() {
     private var location: Location = Location.Home
     private var rows: List<Row> = emptyList()
     private var loadJob: Job? = null
-    private var initialRoots: Deferred<List<StorageRoot>>? = null
+    private var initialHome: Deferred<Pair<List<StorageRoot>, List<Row>>>? = null
+    private var activityCreatedAt = 0L
     // Ждем возврата из экрана "Доступ ко всем файлам", чтобы обновить список
     private var waitingForAllFilesAccess = false
     // История развернута целиком (иначе первые HISTORY_PREVIEW записей)
@@ -123,6 +124,7 @@ class FileBrowserActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val createdAt = SystemClock.elapsedRealtime()
+        activityCreatedAt = createdAt
         super.onCreate(savedInstanceState)
         // Иконка приложения при видео в окне PiP: возвращаем видео на весь экран, стартовый экран не показываем
         if (savedInstanceState == null && intent?.action == Intent.ACTION_MAIN && PlayerActivity.restorePictureInPicture()) {
@@ -130,11 +132,17 @@ class FileBrowserActivity : AppCompatActivity() {
             return
         }
         val canRead = hasReadPermission()
-        // Storage enumeration is independent of inflating the home screen. Do not start it
-        // before permission is granted; the consumer suspends rather than blocking UI.
+        // Prepare the complete initial searching-state snapshot, not only storage roots,
+        // concurrently with the screen inflation. No Views are touched by this worker.
         if (canRead) {
-            initialRoots = lifecycleScope.async(Dispatchers.IO) {
-                startupTrace("home.initialRoots") { StorageRoots.list(this@FileBrowserActivity) }
+            val allFilesAccess = hasAllFilesAccess()
+            initialHome = lifecycleScope.async(Dispatchers.IO) {
+                val repo = SettingsRepository.getInstance(applicationContext)
+                val discovered = startupTrace("home.initialRoots") { StorageRoots.list(this@FileBrowserActivity) }
+                val preparedRows = startupTrace("home.initialRows") {
+                    rootRows(discovered, repo, false, emptyList(), true, allFilesAccess)
+                }
+                discovered to preparedRows
             }
         }
         startupTrace("home.inflate") { setContentView(R.layout.activity_file_browser) }
@@ -313,10 +321,22 @@ class FileBrowserActivity : AppCompatActivity() {
                 Location.Home -> {
                     // StorageManager and /storage enumeration can block on slow/removable media.
                     // Publish both roots and their corresponding rows together on the UI thread.
-                    val prepared = initialRoots.also { initialRoots = null }
-                    val (newRoots, homeRows) = withContext(Dispatchers.IO) {
-                        val discoveredRoots = prepared?.await() ?: StorageRoots.list(this@FileBrowserActivity)
-                        discoveredRoots to rootRows(discoveredRoots)
+                    val prepared = initialHome.also { initialHome = null }
+                    val expanded = historyExpanded
+                    val servers = dlnaServers
+                    val searching = dlnaSearching
+                    val allFilesAccess = hasAllFilesAccess()
+                    val (newRoots, homeRows) = if (prepared != null && !expanded && servers.isEmpty() && searching) {
+                        val waitingAt = SystemClock.elapsedRealtime()
+                        prepared.await().also {
+                            Log.i("LunaStartup", "home.initialRowsAwait: ms=${SystemClock.elapsedRealtime() - waitingAt}")
+                        }
+                    } else {
+                        prepared?.cancel()
+                        withContext(Dispatchers.IO) {
+                            val discoveredRoots = StorageRoots.list(this@FileBrowserActivity)
+                            discoveredRoots to rootRows(discoveredRoots, repository, expanded, servers, searching, allFilesAccess)
+                        }
                     }
                     roots = newRoots
                     homeRows
@@ -351,7 +371,8 @@ class FileBrowserActivity : AppCompatActivity() {
             if (nextHome) {
                 list.doOnPreDraw {
                     if (rows === nextRows && location == target) {
-                        Log.i("LunaStartup", "home.rowsReady: totalMs=${SystemClock.elapsedRealtime() - requestedAt} count=${nextRows.size} reusedGrid=${diff != null}")
+                        val now = SystemClock.elapsedRealtime()
+                        Log.i("LunaStartup", "home.rowsReady: totalMs=${now - requestedAt} sinceCreateMs=${now - activityCreatedAt} count=${nextRows.size} reusedGrid=${diff != null}")
                     }
                 }
             }
@@ -366,16 +387,19 @@ class FileBrowserActivity : AppCompatActivity() {
     }
 
     /** Главный экран: передаём готовые данные, не связывая построение строк с Activity. */
-    private fun rootRows(storageRoots: List<StorageRoot>): List<Row> = HomeRowsLogic.build(
+    private fun rootRows(
+        storageRoots: List<StorageRoot>, repo: SettingsRepository, expanded: Boolean,
+        servers: List<DlnaServer>, searching: Boolean, allFilesAccess: Boolean
+    ): List<Row> = HomeRowsLogic.build(
         context = this,
-        history = repository.getWatchHistory(),
-        historyExpanded = historyExpanded,
-        playlists = repository.getSavedPlaylists(),
-        hasAllFilesAccess = hasAllFilesAccess(),
+        history = repo.getWatchHistory(),
+        historyExpanded = expanded,
+        playlists = repo.getSavedPlaylists(),
+        hasAllFilesAccess = allFilesAccess,
         roots = storageRoots,
-        smbServers = repository.getSmbServers(),
-        dlnaServers = dlnaServers,
-        dlnaSearching = dlnaSearching
+        smbServers = repo.getSmbServers(),
+        dlnaServers = servers,
+        dlnaSearching = searching
     )
 
     private fun searchDlna() {
