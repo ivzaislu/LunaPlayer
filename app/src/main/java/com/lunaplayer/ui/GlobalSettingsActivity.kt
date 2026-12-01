@@ -16,8 +16,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.addCallback
 import androidx.activity.viewModels
-import androidx.asynclayoutinflater.appcompat.AsyncAppCompatFactory
-import androidx.asynclayoutinflater.view.AsyncLayoutInflater
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.widget.SwitchCompat
@@ -38,6 +36,7 @@ import com.lunaplayer.player.DoviBridge
 import com.lunaplayer.ui.adapter.SideMenuAdapter
 import com.lunaplayer.ui.controller.AudioMixDialogController
 import com.lunaplayer.ui.controller.SettingsNavigationController
+import com.lunaplayer.ui.controller.SettingsPageInflater
 import com.lunaplayer.utils.LocaleUtils
 import com.lunaplayer.utils.IntentUtils
 import com.lunaplayer.utils.startupTrace
@@ -47,6 +46,7 @@ import com.lunaplayer.viewmodel.UpdateViewModel
 class GlobalSettingsActivity : AppCompatActivity() {
 
     private lateinit var navigation: SettingsNavigationController
+    private var pageInflater: SettingsPageInflater? = null
 
     private val updateViewModel: UpdateViewModel by viewModels()
     private val settingsViewModel: GlobalSettingsViewModel by viewModels()
@@ -180,18 +180,19 @@ class GlobalSettingsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val createdAt = SystemClock.elapsedRealtime()
         startupTrace("settings.superCreate") { super.onCreate(savedInstanceState) }
+        val focusItemId = if (savedInstanceState == null) intent.getIntExtra("FOCUS_ITEM_ID", 0) else 0
+        val inflater = SettingsPageInflater(this)
+        pageInflater = inflater
+        // Start the chosen page before creating the shell; both use this Activity's theme.
+        inflater.prepareFirst(SettingsNavigationController.initialPageLayout(savedInstanceState, focusItemId))
         startupTrace("settings.displayMode") { preservePlayerDisplayMode() }
         startupTrace("settings.shellInflate") { setContentView(R.layout.activity_global_settings) }
         val inflatedAt = SystemClock.elapsedRealtime()
 
         bindShell()
-        val focusItemId = if (savedInstanceState == null) intent.getIntExtra("FOCUS_ITEM_ID", 0) else 0
-        val inflater = AsyncLayoutInflater(this, AsyncAppCompatFactory())
         navigation = SettingsNavigationController(
             activity = this,
-            inflatePage = { layout, parent, done ->
-                inflater.inflate(layout, parent) { view, _, _ -> done(view as android.view.ViewGroup) }
-            },
+            inflatePage = inflater::inflate,
             onPageCreated = ::bindPage
         )
         navigation.setup(savedInstanceState, focusItemId)
@@ -1163,6 +1164,8 @@ class GlobalSettingsActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         if (::navigation.isInitialized) navigation.release()
+        pageInflater?.release()
+        pageInflater = null
         audioMixDialog.dismiss()
         super.onDestroy()
         updateDialog?.dismiss()

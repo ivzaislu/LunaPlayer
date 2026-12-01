@@ -29,16 +29,6 @@ internal class SettingsNavigationController(
     // Категория настроек: секция в разметке, название и иконка в списке слева
     private data class SettingsCategory(val sectionId: Int, val layoutRes: Int, val titleRes: Int, val iconRes: Int, val descriptionRes: Int, val focusIds: Set<Int>)
 
-    private val categories = listOf(
-        SettingsCategory(R.id.section_playback, R.layout.luna_settings_page_playback, R.string.pref_general_header, R.drawable.ic_luna_playback, R.string.luna_page_playback_description, setOf(R.id.item_resume_mode, R.id.item_skip_intro_mode, R.id.item_skip_credits_mode, R.id.item_external_position, R.id.item_default_speed, R.id.item_live_mode, R.id.item_auto_pip)),
-        SettingsCategory(R.id.section_ui, R.layout.luna_settings_page_ui, R.string.settings_cat_ui, R.drawable.ic_luna_interface, R.string.luna_page_ui_description, setOf(R.id.item_show_clock, R.id.item_buffer_display, R.id.item_track_change_info, R.id.item_control_buttons, R.id.item_show_index, R.id.item_pause_dim, R.id.item_remember_zoom)),
-        SettingsCategory(R.id.section_video, R.layout.luna_settings_page_video, R.string.settings_cat_video, R.drawable.ic_luna_video, R.string.luna_page_video_description, setOf(R.id.item_decoder, R.id.item_av1_throughput, R.id.item_dv, R.id.item_hdr10plus, R.id.item_tunneling, R.id.item_afr, R.id.item_afr_resolution, R.id.item_afr_fps_correction, R.id.item_afr_double_refresh, R.id.item_afr_skip_24, R.id.item_afr_pause, R.id.item_afr_skip_shorts)),
-        SettingsCategory(R.id.section_audio, R.layout.luna_settings_page_audio, R.string.settings_cat_audio, R.drawable.ic_luna_audio, R.string.luna_page_audio_description, setOf(R.id.item_audio_lang, R.id.item_remember_audio, R.id.item_audio_priority, R.id.item_audio_decoder, R.id.item_downmix, R.id.item_downmix_config, R.id.item_hd_audio_iec, R.id.item_boost, R.id.item_skip_silence)),
-        SettingsCategory(R.id.section_subtitles, R.layout.luna_settings_page_subtitles, R.string.settings_cat_subtitles, R.drawable.ic_luna_subtitles, R.string.luna_page_subtitles_description, setOf(R.id.item_sub_lang, R.id.item_subtitle_auto, R.id.item_subtitle_style)),
-        SettingsCategory(R.id.section_network, R.layout.luna_settings_page_network, R.string.settings_cat_network, R.drawable.ic_luna_network, R.string.luna_page_network_description, setOf(R.id.item_buffer_size, R.id.item_online_segment_search)),
-        SettingsCategory(R.id.section_control, R.layout.luna_settings_page_control, R.string.settings_cat_control, R.drawable.ic_luna_remote, R.string.luna_page_control_description, setOf(R.id.item_up_action, R.id.item_ok_action, R.id.item_confirm_exit, R.id.item_swipe_action, R.id.item_gesture_volume, R.id.item_back_button)),
-        SettingsCategory(R.id.section_app, R.layout.luna_settings_page_app, R.string.pref_sec_app, R.drawable.ic_luna_application, R.string.luna_page_app_description, setOf(R.id.item_app_language, R.id.item_update, R.id.item_diagnostics, R.id.item_licenses, R.id.item_reset_settings, R.id.item_exit))
-    )
     private val categoryViews = mutableListOf<View>()
     private var selectedCategory = -1
     private var selectedAt = 0L
@@ -64,15 +54,7 @@ internal class SettingsNavigationController(
     }
 
     fun setup(savedInstanceState: Bundle?, focusItemId: Int = 0) {
-        val savedSection = savedInstanceState?.getInt(STATE_SECTION, View.NO_ID) ?: View.NO_ID
-        val restoredCategory = categories.indexOfFirst { it.sectionId == savedSection }
-        val focusedCategory = categories.indexOfFirst { focusItemId in it.focusIds }
-        setupCategories(when {
-            restoredCategory >= 0 -> restoredCategory
-            savedInstanceState != null -> savedInstanceState.getInt(STATE_CATEGORY)
-            focusedCategory >= 0 -> focusedCategory
-            else -> 0
-        })
+        setupCategories(initialCategory(savedInstanceState, focusItemId))
     }
 
     fun startTrackingFocus() {
@@ -368,8 +350,35 @@ internal class SettingsNavigationController(
         focusBeforeClose = null
     }
 
-    private companion object {
-        const val STATE_CATEGORY = "settings_category"
-        const val STATE_SECTION = "settings_section"
+    companion object {
+        private const val STATE_CATEGORY = "settings_category"
+        private const val STATE_SECTION = "settings_section"
+
+        private val categories = listOf(
+            SettingsCategory(R.id.section_playback, R.layout.luna_settings_page_playback, R.string.pref_general_header, R.drawable.ic_luna_playback, R.string.luna_page_playback_description, setOf(R.id.item_resume_mode, R.id.item_skip_intro_mode, R.id.item_skip_credits_mode, R.id.item_external_position, R.id.item_default_speed, R.id.item_live_mode, R.id.item_auto_pip)),
+            SettingsCategory(R.id.section_ui, R.layout.luna_settings_page_ui, R.string.settings_cat_ui, R.drawable.ic_luna_interface, R.string.luna_page_ui_description, setOf(R.id.item_show_clock, R.id.item_buffer_display, R.id.item_track_change_info, R.id.item_control_buttons, R.id.item_show_index, R.id.item_pause_dim, R.id.item_remember_zoom)),
+            SettingsCategory(R.id.section_video, R.layout.luna_settings_page_video, R.string.settings_cat_video, R.drawable.ic_luna_video, R.string.luna_page_video_description, setOf(R.id.item_decoder, R.id.item_av1_throughput, R.id.item_dv, R.id.item_hdr10plus, R.id.item_tunneling, R.id.item_afr, R.id.item_afr_resolution, R.id.item_afr_fps_correction, R.id.item_afr_double_refresh, R.id.item_afr_skip_24, R.id.item_afr_pause, R.id.item_afr_skip_shorts)),
+            SettingsCategory(R.id.section_audio, R.layout.luna_settings_page_audio, R.string.settings_cat_audio, R.drawable.ic_luna_audio, R.string.luna_page_audio_description, setOf(R.id.item_audio_lang, R.id.item_remember_audio, R.id.item_audio_priority, R.id.item_audio_decoder, R.id.item_downmix, R.id.item_downmix_config, R.id.item_hd_audio_iec, R.id.item_boost, R.id.item_skip_silence)),
+            SettingsCategory(R.id.section_subtitles, R.layout.luna_settings_page_subtitles, R.string.settings_cat_subtitles, R.drawable.ic_luna_subtitles, R.string.luna_page_subtitles_description, setOf(R.id.item_sub_lang, R.id.item_subtitle_auto, R.id.item_subtitle_style)),
+            SettingsCategory(R.id.section_network, R.layout.luna_settings_page_network, R.string.settings_cat_network, R.drawable.ic_luna_network, R.string.luna_page_network_description, setOf(R.id.item_buffer_size, R.id.item_online_segment_search)),
+            SettingsCategory(R.id.section_control, R.layout.luna_settings_page_control, R.string.settings_cat_control, R.drawable.ic_luna_remote, R.string.luna_page_control_description, setOf(R.id.item_up_action, R.id.item_ok_action, R.id.item_confirm_exit, R.id.item_swipe_action, R.id.item_gesture_volume, R.id.item_back_button)),
+            SettingsCategory(R.id.section_app, R.layout.luna_settings_page_app, R.string.pref_sec_app, R.drawable.ic_luna_application, R.string.luna_page_app_description, setOf(R.id.item_app_language, R.id.item_update, R.id.item_diagnostics, R.id.item_licenses, R.id.item_reset_settings, R.id.item_exit))
+        )
+
+        private fun initialCategory(saved: Bundle?, focusItemId: Int): Int {
+            val savedSection = saved?.getInt(STATE_SECTION, View.NO_ID) ?: View.NO_ID
+            val restored = categories.indexOfFirst { it.sectionId == savedSection }
+            val focused = categories.indexOfFirst { focusItemId in it.focusIds }
+            return when {
+                restored >= 0 -> restored
+                saved != null -> saved.getInt(STATE_CATEGORY).coerceIn(categories.indices)
+                focused >= 0 -> focused
+                else -> 0
+            }
+        }
+
+        /** Shared selection policy: the early inflation and navigation must request the same page. */
+        internal fun initialPageLayout(saved: Bundle?, focusItemId: Int): Int =
+            categories[initialCategory(saved, focusItemId)].layoutRes
     }
 }

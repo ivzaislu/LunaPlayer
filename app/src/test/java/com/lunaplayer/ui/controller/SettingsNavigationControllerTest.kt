@@ -30,6 +30,23 @@ class SettingsNavigationControllerTest {
     }
 
     @Test
+    fun `early page uses same destination priority as navigation`() {
+        assertEquals(R.layout.luna_settings_page_playback,
+            SettingsNavigationController.initialPageLayout(null, 0))
+        assertEquals(R.layout.luna_settings_page_app,
+            SettingsNavigationController.initialPageLayout(null, R.id.item_update))
+        val saved = Bundle().apply {
+            putInt("settings_section", R.id.section_network)
+            putInt("settings_category", 0)
+        }
+        assertEquals(R.layout.luna_settings_page_network,
+            SettingsNavigationController.initialPageLayout(saved, R.id.item_update))
+        val legacy = Bundle().apply { putInt("settings_category", 999) }
+        assertEquals(R.layout.luna_settings_page_app,
+            SettingsNavigationController.initialPageLayout(legacy, 0))
+    }
+
+    @Test
     fun `all categories are present and click switches only the visible page`() {
         withScreen(null) { activity, navigation ->
             val rail = activity.findViewById<LinearLayout>(R.id.settings_categories)
