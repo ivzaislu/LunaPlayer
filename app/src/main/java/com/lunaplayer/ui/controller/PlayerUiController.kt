@@ -274,8 +274,8 @@ class PlayerUiController(private val rootView: View) {
     private data class LoadingLabelKey(val initial: Boolean, val percent: Int?, val speedLabel: String? = null)
     private var lastLoadingLabelKey: LoadingLabelKey? = null
 
-    private val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
-    private val timeFormatSeconds = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+    private val timeFormat by lazy(LazyThreadSafetyMode.NONE) { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+    private val timeFormatSeconds by lazy(LazyThreadSafetyMode.NONE) { SimpleDateFormat("HH:mm:ss", Locale.getDefault()) }
 
     // Прозрачность одиночных часов из настроек (CLOCK_OFF = часы выключены)
     private var clockTransparency: Int = SettingsRepository.CLOCK_OFF
