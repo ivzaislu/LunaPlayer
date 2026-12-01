@@ -11,6 +11,7 @@ import okhttp3.OkHttpClient
 import com.lunaplayer.data.SettingsRepository
 import com.lunaplayer.ui.PipReturnCallbacks
 import com.lunaplayer.utils.CrashHandler
+import com.lunaplayer.utils.startupTrace
 import java.util.concurrent.TimeUnit
 
 class App : Application(), ImageLoaderFactory {
@@ -22,10 +23,12 @@ class App : Application(), ImageLoaderFactory {
 
     override fun onCreate() {
         instance = this
-        CrashHandler.init(this)
-        applyAppLanguage()
-        super.onCreate()
-        registerActivityLifecycleCallbacks(PipReturnCallbacks())
+        startupTrace("app.onCreate") {
+            startupTrace("app.crashHandler") { CrashHandler.init(this) }
+            startupTrace("app.language") { applyAppLanguage() }
+            super.onCreate()
+            registerActivityLifecycleCallbacks(PipReturnCallbacks())
+        }
     }
 
     private fun applyAppLanguage() {
