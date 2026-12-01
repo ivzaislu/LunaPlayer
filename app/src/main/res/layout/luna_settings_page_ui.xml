@@ -22,7 +22,7 @@
         <android.widget.TextView android:duplicateParentState="true"
             style="@style/LunaDashboardDescription"
             android:text="@string/pref_show_clock_desc" />
-        <TextView
+        <android.widget.TextView
             android:id="@+id/text_show_clock_value"
             style="@style/LunaDashboardChoiceValue"
             tools:text="60%" />
@@ -32,7 +32,7 @@
     <LinearLayout android:id="@+id/item_buffer_display" style="@style/LunaDashboardChoiceCard">
         <android.widget.TextView android:duplicateParentState="true" style="@style/LunaDashboardTitle" android:text="@string/pref_buffer_display" />
         <android.widget.TextView android:duplicateParentState="true" style="@style/LunaDashboardDescription" android:text="@string/pref_buffer_display_desc" />
-        <TextView android:id="@+id/text_buffer_display_value" style="@style/LunaDashboardChoiceValue" tools:text="Выкл" />
+        <android.widget.TextView android:id="@+id/text_buffer_display_value" style="@style/LunaDashboardChoiceValue" tools:text="Выкл" />
     </LinearLayout>
 
     <!-- Info Panel on track change -->
@@ -48,7 +48,7 @@
     <LinearLayout android:id="@+id/item_control_buttons" style="@style/LunaDashboardChoiceCard">
         <android.widget.TextView android:duplicateParentState="true" style="@style/LunaDashboardTitle" android:text="@string/pref_control_buttons" />
         <android.widget.TextView android:duplicateParentState="true" style="@style/LunaDashboardDescription" android:text="@string/pref_control_buttons_desc" />
-        <TextView android:id="@+id/text_control_buttons_value" style="@style/LunaDashboardChoiceValue" tools:text="6/6" />
+        <android.widget.TextView android:id="@+id/text_control_buttons_value" style="@style/LunaDashboardChoiceValue" tools:text="6/6" />
     </LinearLayout>
 
     <!-- Show Playlist Index -->
@@ -86,7 +86,7 @@
         <android.widget.TextView android:duplicateParentState="true"
             style="@style/LunaDashboardDescription"
             android:text="@string/pref_pause_dim_desc" />
-        <TextView
+        <android.widget.TextView
             android:id="@+id/text_pause_dim_value"
             style="@style/LunaDashboardChoiceValue"
             tools:text="60%" />

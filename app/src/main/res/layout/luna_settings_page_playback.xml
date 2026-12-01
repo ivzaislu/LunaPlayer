@@ -21,7 +21,7 @@
         <android.widget.TextView android:duplicateParentState="true"
             style="@style/LunaDashboardDescription"
             android:text="@string/pref_resume_mode_desc" />
-        <TextView
+        <android.widget.TextView
             android:id="@+id/text_resume_mode_value"
             style="@style/LunaDashboardChoiceValue"
             tools:text="Спрашивать" />
@@ -36,7 +36,7 @@
         <android.widget.TextView android:duplicateParentState="true"
             style="@style/LunaDashboardDescription"
             android:text="@string/pref_skip_mode_desc" />
-        <TextView
+        <android.widget.TextView
             android:id="@+id/text_skip_intro_mode"
             style="@style/LunaDashboardChoiceValue" />
     </LinearLayout>
@@ -50,7 +50,7 @@
         <android.widget.TextView android:duplicateParentState="true"
             style="@style/LunaDashboardDescription"
             android:text="@string/pref_skip_mode_desc" />
-        <TextView
+        <android.widget.TextView
             android:id="@+id/text_skip_credits_mode"
             style="@style/LunaDashboardChoiceValue" />
     </LinearLayout>
@@ -67,7 +67,7 @@
         <android.widget.TextView android:duplicateParentState="true"
             style="@style/LunaDashboardDescription"
             android:text="@string/pref_external_position_desc" />
-        <TextView
+        <android.widget.TextView
             android:id="@+id/text_external_position_value"
             style="@style/LunaDashboardChoiceValue"
             tools:text="Применять сразу" />
@@ -78,7 +78,7 @@
     <LinearLayout android:id="@+id/item_default_speed" style="@style/LunaDashboardChoiceCard">
         <android.widget.TextView android:duplicateParentState="true" style="@style/LunaDashboardTitle" android:text="@string/pref_default_speed" />
         <android.widget.TextView android:duplicateParentState="true" style="@style/LunaDashboardDescription" android:text="@string/pref_default_speed_desc" />
-        <TextView android:id="@+id/text_default_speed_value" style="@style/LunaDashboardChoiceValue" tools:text="1.00x" />
+        <android.widget.TextView android:id="@+id/text_default_speed_value" style="@style/LunaDashboardChoiceValue" tools:text="1.00x" />
     </LinearLayout>
 
     <android.widget.TextView

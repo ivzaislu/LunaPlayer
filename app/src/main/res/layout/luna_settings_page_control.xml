@@ -25,7 +25,7 @@
             style="@style/LunaDashboardDescription"
             android:text="@string/pref_up_action_desc" />
 
-        <TextView
+        <android.widget.TextView
             android:id="@+id/text_up_action_value"
             style="@style/LunaDashboardChoiceValue"
             tools:text="@string/pref_up_action_menu" />
@@ -41,7 +41,7 @@
         <android.widget.TextView android:duplicateParentState="true"
             style="@style/LunaDashboardDescription"
             android:text="@string/pref_ok_action_desc" />
-        <TextView
+        <android.widget.TextView
             android:id="@+id/text_ok_action_value"
             style="@style/LunaDashboardChoiceValue"
             tools:text="Pause + Panel" />
@@ -90,7 +90,7 @@
             android:text="@string/pref_swipe_horizontal_desc"
             tools:ignore="TooManyViews" />
 
-        <TextView
+        <android.widget.TextView
             android:id="@+id/text_swipe_action_value"
             style="@style/LunaDashboardChoiceValue"
             tools:text="@string/swipe_action_none" />

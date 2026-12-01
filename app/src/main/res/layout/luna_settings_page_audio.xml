@@ -25,7 +25,7 @@
             style="@style/LunaDashboardDescription"
             android:text="@string/pref_language_audio_desc" />
 
-        <TextView
+        <android.widget.TextView
             android:id="@+id/text_audio_lang_value"
             style="@style/LunaDashboardChoiceValue"
             tools:text="Русский" />
@@ -35,14 +35,14 @@
     <LinearLayout android:id="@+id/item_remember_audio" style="@style/LunaDashboardChoiceCard">
         <android.widget.TextView android:duplicateParentState="true" style="@style/LunaDashboardTitle" android:text="@string/pref_remember_audio" />
         <android.widget.TextView android:duplicateParentState="true" style="@style/LunaDashboardDescription" android:text="@string/pref_remember_audio_desc" />
-        <TextView android:id="@+id/text_remember_audio_value" style="@style/LunaDashboardChoiceValue" tools:text="Off" />
+        <android.widget.TextView android:id="@+id/text_remember_audio_value" style="@style/LunaDashboardChoiceValue" tools:text="Off" />
     </LinearLayout>
 
     <!-- Приоритет аудиодорожек (экспериментально) -->
     <LinearLayout android:id="@+id/item_audio_priority" style="@style/LunaDashboardChoiceCard" android:visibility="gone">
         <android.widget.TextView android:duplicateParentState="true" style="@style/LunaDashboardTitle" android:text="@string/pref_audio_priority" />
         <android.widget.TextView android:duplicateParentState="true" style="@style/LunaDashboardDescription" android:text="@string/pref_audio_priority_desc" />
-        <TextView android:id="@+id/text_audio_priority_value" style="@style/LunaDashboardChoiceValue" tools:text="5" />
+        <android.widget.TextView android:id="@+id/text_audio_priority_value" style="@style/LunaDashboardChoiceValue" tools:text="5" />
     </LinearLayout>
 
     <!-- Декодер аудио (встроенный FFmpeg) -->
@@ -67,7 +67,7 @@
             style="@style/LunaDashboardDescription"
             android:text="@string/pref_audio_decoder_sw_desc" />
 
-        <TextView
+        <android.widget.TextView
             android:id="@+id/text_audio_decoder_value"
             style="@style/LunaDashboardChoiceValue"
             tools:text="SW" />
@@ -173,7 +173,7 @@
             style="@style/LunaDashboardDescription"
             android:text="@string/pref_audio_boost_desc" />
 
-        <TextView
+        <android.widget.TextView
             android:id="@+id/text_boost_value"
             style="@style/LunaDashboardChoiceValue"
             tools:text="Выкл" />

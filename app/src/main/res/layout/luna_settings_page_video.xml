@@ -26,7 +26,7 @@
             style="@style/LunaDashboardDescription"
             tools:text="HW+SW" />
 
-        <TextView
+        <android.widget.TextView
             android:id="@+id/text_decoder_value"
             style="@style/LunaDashboardChoiceValue"
             tools:text="HW+SW" />
@@ -53,7 +53,7 @@
             style="@style/LunaDashboardDescription"
             android:text="@string/pref_dv_mode_desc" />
 
-        <TextView
+        <android.widget.TextView
             android:id="@+id/text_dv_value"
             style="@style/LunaDashboardChoiceValue"
             tools:text="Auto" />
@@ -229,7 +229,7 @@
         tools:visibility="visible">
         <android.widget.TextView android:duplicateParentState="true" style="@style/LunaDashboardTitle" android:text="@string/pref_afr_pause" />
         <android.widget.TextView android:duplicateParentState="true" style="@style/LunaDashboardDescription" android:text="@string/pref_afr_pause_desc" />
-        <TextView
+        <android.widget.TextView
             android:id="@+id/text_afr_pause_value"
             style="@style/LunaDashboardChoiceValue"
             tools:text="2.0 сек" />

@@ -21,7 +21,7 @@
             style="@style/LunaDashboardDescription"
             android:text="@string/pref_sub_lang_default_desc" />
 
-        <TextView
+        <android.widget.TextView
             android:id="@+id/text_sub_lang_value"
             style="@style/LunaDashboardChoiceValue"
             tools:text="Английский" />
@@ -40,7 +40,7 @@
             style="@style/LunaDashboardDescription"
             android:text="@string/pref_subtitle_auto_desc" />
 
-        <TextView
+        <android.widget.TextView
             android:id="@+id/text_subtitle_auto_value"
             style="@style/LunaDashboardChoiceValue"
             tools:text="Полные" />

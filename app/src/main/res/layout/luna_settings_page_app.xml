@@ -21,7 +21,7 @@
             style="@style/LunaDashboardDescription"
             android:text="@string/pref_app_language_desc" />
 
-        <TextView
+        <android.widget.TextView
             android:id="@+id/text_app_language_value"
             style="@style/LunaDashboardChoiceValue"
             tools:text="System" />

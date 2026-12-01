@@ -18,7 +18,7 @@
         app:layout_constraintTop_toTopOf="@id/settings_header"
         app:layout_constraintBottom_toBottomOf="@id/settings_header" />
 
-    <TextView
+    <android.widget.TextView
         android:id="@+id/settings_header"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -118,7 +118,7 @@
             android:layout_weight="1"
             android:orientation="vertical">
 
-            <TextView
+            <android.widget.TextView
                 android:id="@+id/settings_category_heading"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -127,7 +127,7 @@
                 android:textStyle="bold"
                 tools:text="Видео" />
 
-            <TextView
+            <android.widget.TextView
                 android:id="@+id/settings_category_description"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

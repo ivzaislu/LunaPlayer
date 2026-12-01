@@ -17,7 +17,7 @@
         <android.widget.TextView android:duplicateParentState="true"
             style="@style/LunaDashboardDescription"
             android:text="@string/pref_buffer_size_desc" />
-        <TextView
+        <android.widget.TextView
             android:id="@+id/text_buffer_size_value"
             style="@style/LunaDashboardChoiceValue"
             tools:text="Авто" />
@@ -32,7 +32,7 @@
         <android.widget.TextView android:duplicateParentState="true"
             style="@style/LunaDashboardDescription"
             android:text="@string/pref_online_segment_search_desc" />
-        <TextView
+        <android.widget.TextView
             android:id="@+id/text_online_segment_search"
             style="@style/LunaDashboardChoiceValue" />
     </LinearLayout>
