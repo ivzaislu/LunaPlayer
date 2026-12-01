@@ -10,6 +10,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.SystemClock
+import android.util.Log
 import android.provider.Settings
 import android.view.KeyEvent
 import android.view.LayoutInflater
@@ -29,7 +31,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.core.view.doOnNextLayout
+import androidx.core.view.doOnPreDraw
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.Dispatchers
@@ -115,6 +119,7 @@ class FileBrowserActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val createdAt = SystemClock.elapsedRealtime()
         super.onCreate(savedInstanceState)
         // Иконка приложения при видео в окне PiP: возвращаем видео на весь экран, стартовый экран не показываем
         if (savedInstanceState == null && intent?.action == Intent.ACTION_MAIN && PlayerActivity.restorePictureInPicture()) {
@@ -122,6 +127,9 @@ class FileBrowserActivity : AppCompatActivity() {
             return
         }
         startupTrace("home.inflate") { setContentView(R.layout.activity_file_browser) }
+        window.decorView.doOnPreDraw {
+            Log.i("LunaStartup", "home.firstPreDraw: totalMs=${SystemClock.elapsedRealtime() - createdAt}")
+        }
         repository = startupTrace("home.repository") { SettingsRepository.getInstance(this) }
         dlnaClient = startupTrace("home.dlnaClient") { DlnaClient(this) }
         SmbConnections.init(this)
@@ -133,9 +141,10 @@ class FileBrowserActivity : AppCompatActivity() {
         list = findViewById(R.id.files_list)
         gridManager = GridLayoutManager(this, 1).apply {
             spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
-                override fun getSpanSize(position: Int): Int =
-                    if (rows.getOrNull(position)?.type in setOf(RowType.HEADER, RowType.HISTORY_TOGGLE, RowType.ACCESS))
-                        spanCount else 1
+                override fun getSpanSize(position: Int): Int = when (rows.getOrNull(position)?.type) {
+                    RowType.HEADER, RowType.HISTORY_TOGGLE, RowType.ACCESS -> spanCount
+                    else -> 1
+                }
             }
         }
         list.layoutManager = gridManager
@@ -303,11 +312,22 @@ class FileBrowserActivity : AppCompatActivity() {
             }
             // Пользователь мог уйти в другую папку, пока читали эту
             if (location != target) return@launch
+            val nextRows = newRows ?: emptyList()
+            val nextHome = target == Location.Home
+            val previousRows = rows
+            // Home refreshes (DLNA discovery, history, saved sources) normally change only a few rows.
+            // Do not rebind the whole visible grid. Cross-mode navigation still replaces view types.
+            val diff = if (displayedHome && nextHome && previousRows.isNotEmpty()) {
+                withContext(Dispatchers.Default) { calculateHomeDiff(previousRows, nextRows) }
+            } else null
+            if (location != target) return@launch
             progress.isVisible = false
-            rows = newRows ?: emptyList()
-            displayedHome = target == Location.Home
-            updateColumns()
-            adapter.notifyDataSetChanged()
+            startupTrace("home.applyRows") {
+                rows = nextRows
+                displayedHome = nextHome
+                updateColumns()
+                if (diff != null) diff.dispatchUpdatesTo(adapter) else adapter.notifyDataSetChanged()
+            }
             val hasContent = rows.any { it.type != RowType.PARENT }
             emptyView.isVisible = !hasContent
             emptyView.setText(if (newRows == null) R.string.files_no_access else R.string.files_empty)
@@ -315,6 +335,19 @@ class FileBrowserActivity : AppCompatActivity() {
                 ?: rows.indexOfFirst { it.type != RowType.PARENT && it.type != RowType.HEADER }.takeIf { it >= 0 } ?: 0)
         }
     }
+
+    private fun calculateHomeDiff(previous: List<Row>, next: List<Row>): DiffUtil.DiffResult =
+        DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+            override fun getOldListSize() = previous.size
+            override fun getNewListSize() = next.size
+            override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+                val old = previous[oldItemPosition]
+                val new = next[newItemPosition]
+                return old.type == new.type && if (old.type == RowType.HEADER) old.title == new.title else old.path == new.path
+            }
+            override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean =
+                previous[oldItemPosition] == next[newItemPosition]
+        })
 
     private fun updateColumns() {
         val widthPx = (list.width - list.paddingLeft - list.paddingRight).coerceAtLeast(0)
