@@ -4,6 +4,7 @@ import android.Manifest
 import com.lunaplayer.utils.startupTrace
 import android.app.Dialog
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -160,7 +161,7 @@ class FileBrowserActivity : AppCompatActivity() {
         emptyView = findViewById(R.id.files_empty)
         progress = findViewById(R.id.files_progress)
         list = findViewById(R.id.files_list)
-        gridManager = GridLayoutManager(this, 1).apply {
+        gridManager = HomeGridLayoutManager(this) { displayedHome }.apply {
             spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
                 override fun getSpanSize(position: Int): Int = when (rows.getOrNull(position)?.type) {
                     RowType.HEADER, RowType.HISTORY_TOGGLE, RowType.ACCESS -> spanCount
@@ -168,14 +169,9 @@ class FileBrowserActivity : AppCompatActivity() {
                 }
             }
         }
-        // Both dimensions are constrained by the screen, never by row content.
-        list.setHasFixedSize(true)
         list.layoutManager = gridManager
         list.adapter = adapter
         list.itemAnimator = null
-        list.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
-            if (right - left != oldRight - oldLeft) updateColumns()
-        }
 
         settingsButton = findViewById(R.id.btn_files_settings)
         settingsButton.setOnClickListener {
@@ -364,7 +360,6 @@ class FileBrowserActivity : AppCompatActivity() {
             startupTrace("home.applyRows") {
                 rows = nextRows
                 displayedHome = nextHome
-                updateColumns()
                 if (diff != null) diff.dispatchUpdatesTo(adapter) else adapter.notifyDataSetChanged()
             }
             val hasContent = rows.any { it.type != RowType.PARENT }
@@ -381,13 +376,6 @@ class FileBrowserActivity : AppCompatActivity() {
                 }
             }
         }
-    }
-
-    private fun updateColumns() {
-        val widthPx = (list.width - list.paddingLeft - list.paddingRight).coerceAtLeast(0)
-        val widthDp = (widthPx / resources.displayMetrics.density).toInt()
-        val columns = HomeLogic.homeColumns(widthDp, displayedHome, resources.configuration.fontScale)
-        if (gridManager.spanCount != columns) gridManager.spanCount = columns
     }
 
     /** Главный экран: передаём готовые данные, не связывая построение строк с Activity. */
@@ -890,3 +878,26 @@ internal fun calculateHomeDiff(previous: List<Row>, next: List<Row>): DiffUtil.D
         override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean =
             previous[oldItemPosition] == next[newItemPosition]
     })
+
+/** Resolve the grid before laying out any cards, using RecyclerView's current layout
+ *  width (which is also available during auto-measure), not its previously laid out width.
+ *  Fast initial data and subsequent size changes follow the same path. */
+internal class HomeGridLayoutManager(
+    context: Context,
+    private val isHome: () -> Boolean
+) : GridLayoutManager(context, 1) {
+    private val resources = context.resources
+
+    override fun onLayoutChildren(recycler: RecyclerView.Recycler, state: RecyclerView.State) {
+        val contentWidth = width - paddingLeft - paddingRight
+        if (!state.isPreLayout && contentWidth > 0) {
+            val widthDp = (contentWidth / resources.displayMetrics.density).toInt()
+            val columns = HomeLogic.homeColumns(widthDp, isHome(), resources.configuration.fontScale)
+            if (spanCount != columns) {
+                spanCount = columns
+                Log.i("LunaStartup", "home.gridColumns: widthDp=${widthDp} columns=${columns} home=${isHome()}")
+            }
+        }
+        super.onLayoutChildren(recycler, state)
+    }
+}
