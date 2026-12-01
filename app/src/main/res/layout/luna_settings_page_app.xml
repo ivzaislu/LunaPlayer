@@ -13,20 +13,13 @@
         android:id="@+id/item_app_language"
         style="@style/LunaDashboardChoiceCard">
 
-        <LinearLayout
-            style="@style/LunaDashboardChoiceLabel"
-            android:layout_height="wrap_content"
-            android:duplicateParentState="true"
-            android:orientation="vertical">
+        <android.widget.TextView android:duplicateParentState="true"
+            style="@style/LunaDashboardTitle"
+            android:text="@string/pref_app_language" />
 
-            <TextView
-                style="@style/LunaDashboardTitle"
-                android:text="@string/pref_app_language" />
-
-            <TextView
-                style="@style/LunaDashboardDescription"
-                android:text="@string/pref_app_language_desc" />
-        </LinearLayout>
+        <android.widget.TextView android:duplicateParentState="true"
+            style="@style/LunaDashboardDescription"
+            android:text="@string/pref_app_language_desc" />
 
         <TextView
             android:id="@+id/text_app_language_value"
@@ -46,12 +39,12 @@
             android:duplicateParentState="true"
             android:orientation="vertical">
 
-            <TextView
+            <android.widget.TextView
                 android:id="@+id/text_update"
                 style="@style/LunaDashboardTitle"
                 android:text="@string/pref_update_check" />
 
-            <TextView
+            <android.widget.TextView
                 android:id="@+id/text_update_desc"
                 style="@style/LunaDashboardDescription"
                 tools:text="v1.0.6"
@@ -71,8 +64,8 @@
     <!-- Диагностика устройства -->
     <LinearLayout android:id="@+id/item_diagnostics" style="@style/LunaDashboardActionCard">
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:duplicateParentState="true">
-            <TextView style="@style/LunaDashboardTitle" android:text="@string/pref_diagnostics" />
-            <TextView style="@style/LunaDashboardDescription" android:text="@string/pref_diagnostics_desc" />
+            <android.widget.TextView style="@style/LunaDashboardTitle" android:text="@string/pref_diagnostics" />
+            <android.widget.TextView style="@style/LunaDashboardDescription" android:text="@string/pref_diagnostics_desc" />
         </LinearLayout>
         <ImageView android:layout_width="24dp" android:layout_height="24dp" android:importantForAccessibility="no" android:src="@drawable/ic_luna_next" android:duplicateParentState="true" app:tint="@color/luna_dashboard_secondary" />
     </LinearLayout>
@@ -80,21 +73,21 @@
     <!-- Лицензии открытых компонентов -->
     <LinearLayout android:id="@+id/item_licenses" style="@style/LunaDashboardActionCard">
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:duplicateParentState="true">
-            <TextView style="@style/LunaDashboardTitle" android:text="@string/pref_licenses" />
-            <TextView style="@style/LunaDashboardDescription" android:text="@string/pref_licenses_desc" />
+            <android.widget.TextView style="@style/LunaDashboardTitle" android:text="@string/pref_licenses" />
+            <android.widget.TextView style="@style/LunaDashboardDescription" android:text="@string/pref_licenses_desc" />
         </LinearLayout>
         <ImageView android:layout_width="24dp" android:layout_height="24dp" android:importantForAccessibility="no" android:src="@drawable/ic_luna_next" android:duplicateParentState="true" app:tint="@color/luna_dashboard_secondary" />
     </LinearLayout>
 
     <!-- Сброс всех настроек -->
-    <TextView
+    <android.widget.TextView
         style="@style/LunaDashboardSectionLabel"
         android:text="@string/luna_group_maintenance" />
 
     <LinearLayout android:id="@+id/item_reset_settings" style="@style/LunaDashboardDangerCard">
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:duplicateParentState="true">
-            <TextView style="@style/LunaDashboardTitle" android:text="@string/pref_reset_settings" />
-            <TextView style="@style/LunaDashboardDescription" android:text="@string/pref_reset_settings_desc" />
+            <android.widget.TextView style="@style/LunaDashboardTitle" android:text="@string/pref_reset_settings" />
+            <android.widget.TextView style="@style/LunaDashboardDescription" android:text="@string/pref_reset_settings_desc" />
         </LinearLayout>
     </LinearLayout>
 
@@ -110,11 +103,11 @@
             android:duplicateParentState="true"
             android:orientation="vertical">
 
-            <TextView
+            <android.widget.TextView
                 style="@style/LunaDashboardTitle"
                 android:text="@string/exit" />
 
-            <TextView
+            <android.widget.TextView
                 style="@style/LunaDashboardDescription"
                 android:text="@string/close_settings" />
         </LinearLayout>

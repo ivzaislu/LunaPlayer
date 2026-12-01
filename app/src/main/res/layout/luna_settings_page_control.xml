@@ -9,7 +9,7 @@
     android:visibility="gone">
 
     <!-- Кнопка Вверх -->
-    <TextView
+    <android.widget.TextView
         style="@style/LunaDashboardSectionLabel"
         android:text="@string/luna_group_remote" />
 
@@ -17,20 +17,13 @@
         android:id="@+id/item_up_action"
         style="@style/LunaDashboardChoiceCard">
 
-        <LinearLayout
-            style="@style/LunaDashboardChoiceLabel"
-            android:layout_height="wrap_content"
-            android:duplicateParentState="true"
-            android:orientation="vertical">
+        <android.widget.TextView android:duplicateParentState="true"
+            style="@style/LunaDashboardTitle"
+            android:text="@string/pref_up_action" />
 
-            <TextView
-                style="@style/LunaDashboardTitle"
-                android:text="@string/pref_up_action" />
-
-            <TextView
-                style="@style/LunaDashboardDescription"
-                android:text="@string/pref_up_action_desc" />
-        </LinearLayout>
+        <android.widget.TextView android:duplicateParentState="true"
+            style="@style/LunaDashboardDescription"
+            android:text="@string/pref_up_action_desc" />
 
         <TextView
             android:id="@+id/text_up_action_value"
@@ -42,18 +35,12 @@
     <LinearLayout
         android:id="@+id/item_ok_action"
         style="@style/LunaDashboardChoiceCard">
-        <LinearLayout
-            style="@style/LunaDashboardChoiceLabel"
-            android:layout_height="wrap_content"
-            android:duplicateParentState="true"
-            android:orientation="vertical">
-            <TextView
-                style="@style/LunaDashboardTitle"
-                android:text="@string/pref_ok_action" />
-            <TextView
-                style="@style/LunaDashboardDescription"
-                android:text="@string/pref_ok_action_desc" />
-        </LinearLayout>
+        <android.widget.TextView android:duplicateParentState="true"
+            style="@style/LunaDashboardTitle"
+            android:text="@string/pref_ok_action" />
+        <android.widget.TextView android:duplicateParentState="true"
+            style="@style/LunaDashboardDescription"
+            android:text="@string/pref_ok_action_desc" />
         <TextView
             android:id="@+id/text_ok_action_value"
             style="@style/LunaDashboardChoiceValue"
@@ -70,10 +57,10 @@
             android:layout_weight="1"
             android:duplicateParentState="true"
             android:orientation="vertical">
-            <TextView
+            <android.widget.TextView
                 style="@style/LunaDashboardTitle"
                 android:text="@string/pref_confirm_exit" />
-            <TextView
+            <android.widget.TextView
                 style="@style/LunaDashboardDescription"
                 android:text="@string/pref_confirm_exit_desc" />
         </LinearLayout>
@@ -86,7 +73,7 @@
     </LinearLayout>
 
     <!-- Horizontal Swipe -->
-    <TextView
+    <android.widget.TextView
         style="@style/LunaDashboardSectionLabel"
         android:text="@string/luna_group_touch" />
 
@@ -94,21 +81,14 @@
         android:id="@+id/item_swipe_action"
         style="@style/LunaDashboardChoiceCard">
 
-        <LinearLayout
-            style="@style/LunaDashboardChoiceLabel"
-            android:layout_height="wrap_content"
-            android:duplicateParentState="true"
-            android:orientation="vertical">
+        <android.widget.TextView android:duplicateParentState="true"
+            style="@style/LunaDashboardTitle"
+            android:text="@string/pref_swipe_horizontal" />
 
-            <TextView
-                style="@style/LunaDashboardTitle"
-                android:text="@string/pref_swipe_horizontal" />
-
-            <TextView
-                style="@style/LunaDashboardDescription"
-                android:text="@string/pref_swipe_horizontal_desc"
-                tools:ignore="TooManyViews" />
-        </LinearLayout>
+        <android.widget.TextView android:duplicateParentState="true"
+            style="@style/LunaDashboardDescription"
+            android:text="@string/pref_swipe_horizontal_desc"
+            tools:ignore="TooManyViews" />
 
         <TextView
             android:id="@+id/text_swipe_action_value"
@@ -119,8 +99,8 @@
     <!-- Жесты громкости и яркости -->
     <LinearLayout android:id="@+id/item_gesture_volume" style="@style/LunaDashboardToggleCard">
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:duplicateParentState="true">
-            <TextView style="@style/LunaDashboardTitle" android:text="@string/pref_gesture_volume" />
-            <TextView style="@style/LunaDashboardDescription" android:text="@string/pref_gesture_volume_desc" />
+            <android.widget.TextView style="@style/LunaDashboardTitle" android:text="@string/pref_gesture_volume" />
+            <android.widget.TextView style="@style/LunaDashboardDescription" android:text="@string/pref_gesture_volume_desc" />
         </LinearLayout>
         <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track" android:id="@+id/switch_gesture_volume" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clickable="false" android:focusable="false" />
     </LinearLayout>
@@ -128,8 +108,8 @@
     <!-- Кнопка выхода в инфопанели (сенсорные экраны) -->
     <LinearLayout android:id="@+id/item_back_button" style="@style/LunaDashboardToggleCard">
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:duplicateParentState="true">
-            <TextView style="@style/LunaDashboardTitle" android:text="@string/pref_back_button" />
-            <TextView style="@style/LunaDashboardDescription" android:text="@string/pref_back_button_desc" />
+            <android.widget.TextView style="@style/LunaDashboardTitle" android:text="@string/pref_back_button" />
+            <android.widget.TextView style="@style/LunaDashboardDescription" android:text="@string/pref_back_button_desc" />
         </LinearLayout>
         <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track" android:id="@+id/switch_back_button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clickable="false" android:focusable="false" />
     </LinearLayout>

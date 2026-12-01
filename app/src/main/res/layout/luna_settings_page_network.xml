@@ -11,18 +11,12 @@
     <LinearLayout
         android:id="@+id/item_buffer_size"
         style="@style/LunaDashboardChoiceCard">
-        <LinearLayout
-            style="@style/LunaDashboardChoiceLabel"
-            android:layout_height="wrap_content"
-            android:duplicateParentState="true"
-            android:orientation="vertical">
-            <TextView
-                style="@style/LunaDashboardTitle"
-                android:text="@string/pref_buffer_size" />
-            <TextView
-                style="@style/LunaDashboardDescription"
-                android:text="@string/pref_buffer_size_desc" />
-        </LinearLayout>
+        <android.widget.TextView android:duplicateParentState="true"
+            style="@style/LunaDashboardTitle"
+            android:text="@string/pref_buffer_size" />
+        <android.widget.TextView android:duplicateParentState="true"
+            style="@style/LunaDashboardDescription"
+            android:text="@string/pref_buffer_size_desc" />
         <TextView
             android:id="@+id/text_buffer_size_value"
             style="@style/LunaDashboardChoiceValue"
@@ -32,18 +26,12 @@
     <LinearLayout
         android:id="@+id/item_online_segment_search"
         style="@style/LunaDashboardChoiceCard">
-        <LinearLayout
-            style="@style/LunaDashboardChoiceLabel"
-            android:layout_height="wrap_content"
-            android:duplicateParentState="true"
-            android:orientation="vertical">
-            <TextView
-                style="@style/LunaDashboardTitle"
-                android:text="@string/pref_online_segment_search" />
-            <TextView
-                style="@style/LunaDashboardDescription"
-                android:text="@string/pref_online_segment_search_desc" />
-        </LinearLayout>
+        <android.widget.TextView android:duplicateParentState="true"
+            style="@style/LunaDashboardTitle"
+            android:text="@string/pref_online_segment_search" />
+        <android.widget.TextView android:duplicateParentState="true"
+            style="@style/LunaDashboardDescription"
+            android:text="@string/pref_online_segment_search_desc" />
         <TextView
             android:id="@+id/text_online_segment_search"
             style="@style/LunaDashboardChoiceValue" />

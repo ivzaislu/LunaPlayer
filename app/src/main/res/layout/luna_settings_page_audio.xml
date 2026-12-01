@@ -9,7 +9,7 @@
     android:visibility="gone">
 
     <!-- Аудио язык -->
-    <TextView
+    <android.widget.TextView
         style="@style/LunaDashboardSectionLabel"
         android:text="@string/luna_group_tracks" />
 
@@ -17,20 +17,13 @@
         android:id="@+id/item_audio_lang"
         style="@style/LunaDashboardChoiceCard">
 
-        <LinearLayout
-            style="@style/LunaDashboardChoiceLabel"
-            android:layout_height="wrap_content"
-            android:duplicateParentState="true"
-            android:orientation="vertical">
+        <android.widget.TextView android:duplicateParentState="true"
+            style="@style/LunaDashboardTitle"
+            android:text="@string/pref_language_audio" />
 
-            <TextView
-                style="@style/LunaDashboardTitle"
-                android:text="@string/pref_language_audio" />
-
-            <TextView
-                style="@style/LunaDashboardDescription"
-                android:text="@string/pref_language_audio_desc" />
-        </LinearLayout>
+        <android.widget.TextView android:duplicateParentState="true"
+            style="@style/LunaDashboardDescription"
+            android:text="@string/pref_language_audio_desc" />
 
         <TextView
             android:id="@+id/text_audio_lang_value"
@@ -40,24 +33,20 @@
 
     <!-- Запоминание аудиодорожки -->
     <LinearLayout android:id="@+id/item_remember_audio" style="@style/LunaDashboardChoiceCard">
-        <LinearLayout style="@style/LunaDashboardChoiceLabel" android:layout_height="wrap_content" android:orientation="vertical" android:duplicateParentState="true">
-            <TextView style="@style/LunaDashboardTitle" android:text="@string/pref_remember_audio" />
-            <TextView style="@style/LunaDashboardDescription" android:text="@string/pref_remember_audio_desc" />
-        </LinearLayout>
+        <android.widget.TextView android:duplicateParentState="true" style="@style/LunaDashboardTitle" android:text="@string/pref_remember_audio" />
+        <android.widget.TextView android:duplicateParentState="true" style="@style/LunaDashboardDescription" android:text="@string/pref_remember_audio_desc" />
         <TextView android:id="@+id/text_remember_audio_value" style="@style/LunaDashboardChoiceValue" tools:text="Off" />
     </LinearLayout>
 
     <!-- Приоритет аудиодорожек (экспериментально) -->
     <LinearLayout android:id="@+id/item_audio_priority" style="@style/LunaDashboardChoiceCard" android:visibility="gone">
-        <LinearLayout style="@style/LunaDashboardChoiceLabel" android:layout_height="wrap_content" android:orientation="vertical" android:duplicateParentState="true">
-            <TextView style="@style/LunaDashboardTitle" android:text="@string/pref_audio_priority" />
-            <TextView style="@style/LunaDashboardDescription" android:text="@string/pref_audio_priority_desc" />
-        </LinearLayout>
+        <android.widget.TextView android:duplicateParentState="true" style="@style/LunaDashboardTitle" android:text="@string/pref_audio_priority" />
+        <android.widget.TextView android:duplicateParentState="true" style="@style/LunaDashboardDescription" android:text="@string/pref_audio_priority_desc" />
         <TextView android:id="@+id/text_audio_priority_value" style="@style/LunaDashboardChoiceValue" tools:text="5" />
     </LinearLayout>
 
     <!-- Декодер аудио (встроенный FFmpeg) -->
-    <TextView
+    <android.widget.TextView
         style="@style/LunaDashboardSectionLabel"
         android:text="@string/luna_group_processing" />
 
@@ -65,25 +54,18 @@
         android:id="@+id/item_audio_decoder"
         style="@style/LunaDashboardChoiceCard">
 
-        <LinearLayout
-            style="@style/LunaDashboardChoiceLabel"
-            android:layout_height="wrap_content"
-            android:duplicateParentState="true"
-            android:orientation="vertical">
+        <android.widget.TextView android:duplicateParentState="true"
+            style="@style/LunaDashboardTitle"
+            android:text="@string/pref_audio_decoder" />
 
-            <TextView
-                style="@style/LunaDashboardTitle"
-                android:text="@string/pref_audio_decoder" />
+        <android.widget.TextView android:duplicateParentState="true"
+            android:id="@+id/text_audio_decoder_desc"
+            style="@style/LunaDashboardDescription"
+            tools:text="HW+SW" />
 
-            <TextView
-                android:id="@+id/text_audio_decoder_desc"
-                style="@style/LunaDashboardDescription"
-                tools:text="HW+SW" />
-
-            <TextView
-                style="@style/LunaDashboardDescription"
-                android:text="@string/pref_audio_decoder_sw_desc" />
-        </LinearLayout>
+        <android.widget.TextView android:duplicateParentState="true"
+            style="@style/LunaDashboardDescription"
+            android:text="@string/pref_audio_decoder_sw_desc" />
 
         <TextView
             android:id="@+id/text_audio_decoder_value"
@@ -101,10 +83,10 @@
             android:layout_weight="1"
             android:duplicateParentState="true"
             android:orientation="vertical">
-            <TextView
+            <android.widget.TextView
                 style="@style/LunaDashboardTitle"
                 android:text="@string/pref_downmix" />
-            <TextView
+            <android.widget.TextView
                 style="@style/LunaDashboardDescription"
                 android:text="@string/pref_downmix_desc" />
         </LinearLayout>
@@ -131,11 +113,11 @@
             android:duplicateParentState="true"
             android:orientation="vertical">
 
-            <TextView
+            <android.widget.TextView
                 style="@style/LunaDashboardTitle"
                 android:text="@string/pref_downmix_config" />
 
-            <TextView
+            <android.widget.TextView
                 style="@style/LunaDashboardDescription"
                 android:text="@string/pref_downmix_config_desc" />
         </LinearLayout>
@@ -161,11 +143,11 @@
             android:duplicateParentState="true"
             android:orientation="vertical">
 
-            <TextView
+            <android.widget.TextView
                 style="@style/LunaDashboardTitle"
                 android:text="@string/pref_hd_audio_iec" />
 
-            <TextView
+            <android.widget.TextView
                 style="@style/LunaDashboardDescription"
                 android:text="@string/pref_hd_audio_iec_summary" />
         </LinearLayout>
@@ -183,20 +165,13 @@
         android:id="@+id/item_boost"
         style="@style/LunaDashboardChoiceCard">
 
-        <LinearLayout
-            style="@style/LunaDashboardChoiceLabel"
-            android:layout_height="wrap_content"
-            android:duplicateParentState="true"
-            android:orientation="vertical">
+        <android.widget.TextView android:duplicateParentState="true"
+            style="@style/LunaDashboardTitle"
+            android:text="@string/pref_audio_boost" />
 
-            <TextView
-                style="@style/LunaDashboardTitle"
-                android:text="@string/pref_audio_boost" />
-
-            <TextView
-                style="@style/LunaDashboardDescription"
-                android:text="@string/pref_audio_boost_desc" />
-        </LinearLayout>
+        <android.widget.TextView android:duplicateParentState="true"
+            style="@style/LunaDashboardDescription"
+            android:text="@string/pref_audio_boost_desc" />
 
         <TextView
             android:id="@+id/text_boost_value"
@@ -216,11 +191,11 @@
             android:duplicateParentState="true"
             android:orientation="vertical">
 
-            <TextView
+            <android.widget.TextView
                 style="@style/LunaDashboardTitle"
                 android:text="@string/pref_skip_silence" />
 
-            <TextView
+            <android.widget.TextView
                 android:id="@+id/text_skip_silence_desc"
                 style="@style/LunaDashboardDescription"
                 tools:text="@string/pref_skip_silence_off" />

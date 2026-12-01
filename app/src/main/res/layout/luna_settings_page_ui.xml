@@ -9,25 +9,19 @@
     android:visibility="gone">
 
     <!-- Show Clock -->
-    <TextView
+    <android.widget.TextView
         style="@style/LunaDashboardSectionLabel"
         android:text="@string/luna_group_osd" />
 
     <LinearLayout
         android:id="@+id/item_show_clock"
         style="@style/LunaDashboardChoiceCard">
-        <LinearLayout
-            style="@style/LunaDashboardChoiceLabel"
-            android:layout_height="wrap_content"
-            android:duplicateParentState="true"
-            android:orientation="vertical">
-            <TextView
-                style="@style/LunaDashboardTitle"
-                android:text="@string/pref_show_clock" />
-            <TextView
-                style="@style/LunaDashboardDescription"
-                android:text="@string/pref_show_clock_desc" />
-        </LinearLayout>
+        <android.widget.TextView android:duplicateParentState="true"
+            style="@style/LunaDashboardTitle"
+            android:text="@string/pref_show_clock" />
+        <android.widget.TextView android:duplicateParentState="true"
+            style="@style/LunaDashboardDescription"
+            android:text="@string/pref_show_clock_desc" />
         <TextView
             android:id="@+id/text_show_clock_value"
             style="@style/LunaDashboardChoiceValue"
@@ -36,28 +30,24 @@
 
     <!-- Отображение буфера -->
     <LinearLayout android:id="@+id/item_buffer_display" style="@style/LunaDashboardChoiceCard">
-        <LinearLayout style="@style/LunaDashboardChoiceLabel" android:layout_height="wrap_content" android:orientation="vertical" android:duplicateParentState="true">
-            <TextView style="@style/LunaDashboardTitle" android:text="@string/pref_buffer_display" />
-            <TextView style="@style/LunaDashboardDescription" android:text="@string/pref_buffer_display_desc" />
-        </LinearLayout>
+        <android.widget.TextView android:duplicateParentState="true" style="@style/LunaDashboardTitle" android:text="@string/pref_buffer_display" />
+        <android.widget.TextView android:duplicateParentState="true" style="@style/LunaDashboardDescription" android:text="@string/pref_buffer_display_desc" />
         <TextView android:id="@+id/text_buffer_display_value" style="@style/LunaDashboardChoiceValue" tools:text="Выкл" />
     </LinearLayout>
 
     <!-- Info Panel on track change -->
     <LinearLayout android:id="@+id/item_track_change_info" style="@style/LunaDashboardToggleCard">
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:duplicateParentState="true">
-            <TextView style="@style/LunaDashboardTitle" android:text="@string/pref_track_change_info" />
-            <TextView style="@style/LunaDashboardDescription" android:text="@string/pref_track_change_info_desc" />
+            <android.widget.TextView style="@style/LunaDashboardTitle" android:text="@string/pref_track_change_info" />
+            <android.widget.TextView style="@style/LunaDashboardDescription" android:text="@string/pref_track_change_info_desc" />
         </LinearLayout>
         <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track" android:id="@+id/switch_track_change_info" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clickable="false" android:focusable="false" />
     </LinearLayout>
 
     <!-- Видимые кнопки нижней панели -->
     <LinearLayout android:id="@+id/item_control_buttons" style="@style/LunaDashboardChoiceCard">
-        <LinearLayout style="@style/LunaDashboardChoiceLabel" android:layout_height="wrap_content" android:orientation="vertical" android:duplicateParentState="true">
-            <TextView style="@style/LunaDashboardTitle" android:text="@string/pref_control_buttons" />
-            <TextView style="@style/LunaDashboardDescription" android:text="@string/pref_control_buttons_desc" />
-        </LinearLayout>
+        <android.widget.TextView android:duplicateParentState="true" style="@style/LunaDashboardTitle" android:text="@string/pref_control_buttons" />
+        <android.widget.TextView android:duplicateParentState="true" style="@style/LunaDashboardDescription" android:text="@string/pref_control_buttons_desc" />
         <TextView android:id="@+id/text_control_buttons_value" style="@style/LunaDashboardChoiceValue" tools:text="6/6" />
     </LinearLayout>
 
@@ -71,10 +61,10 @@
             android:layout_weight="1"
             android:duplicateParentState="true"
             android:orientation="vertical">
-            <TextView
+            <android.widget.TextView
                 style="@style/LunaDashboardTitle"
                 android:text="@string/pref_show_playlist_index" />
-            <TextView
+            <android.widget.TextView
                 style="@style/LunaDashboardDescription"
                 android:text="@string/pref_show_playlist_index_desc" />
         </LinearLayout>
@@ -90,18 +80,12 @@
     <LinearLayout
         android:id="@+id/item_pause_dim"
         style="@style/LunaDashboardChoiceCard">
-        <LinearLayout
-            style="@style/LunaDashboardChoiceLabel"
-            android:layout_height="wrap_content"
-            android:duplicateParentState="true"
-            android:orientation="vertical">
-            <TextView
-                style="@style/LunaDashboardTitle"
-                android:text="@string/pref_pause_dim" />
-            <TextView
-                style="@style/LunaDashboardDescription"
-                android:text="@string/pref_pause_dim_desc" />
-        </LinearLayout>
+        <android.widget.TextView android:duplicateParentState="true"
+            style="@style/LunaDashboardTitle"
+            android:text="@string/pref_pause_dim" />
+        <android.widget.TextView android:duplicateParentState="true"
+            style="@style/LunaDashboardDescription"
+            android:text="@string/pref_pause_dim_desc" />
         <TextView
             android:id="@+id/text_pause_dim_value"
             style="@style/LunaDashboardChoiceValue"
@@ -118,10 +102,10 @@
             android:layout_weight="1"
             android:duplicateParentState="true"
             android:orientation="vertical">
-            <TextView
+            <android.widget.TextView
                 style="@style/LunaDashboardTitle"
                 android:text="@string/pref_remember_zoom" />
-            <TextView
+            <android.widget.TextView
                 style="@style/LunaDashboardDescription"
                 android:text="@string/pref_remember_zoom_desc" />
         </LinearLayout>
