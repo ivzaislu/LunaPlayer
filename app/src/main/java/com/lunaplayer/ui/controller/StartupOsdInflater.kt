@@ -55,6 +55,7 @@ internal class StartupOsdInflater(context: Context) {
             val placeholder = root.findViewById<View>(R.id.player_osd_placeholder) ?: return
             val parent = placeholder.parent as ViewGroup
             val startedAt = SystemClock.elapsedRealtime()
+            val cpuStartedAt = SystemClock.currentThreadTimeMillis()
             val panels = prepared ?: inflater.inflate(R.layout.player_osd_panels, parent, false) as ViewGroup
             check(panels.childCount == 2)
             var index = parent.indexOfChild(placeholder)
@@ -65,7 +66,8 @@ internal class StartupOsdInflater(context: Context) {
                 panels.removeViewAt(0)
                 parent.addView(child, index++, params)
             }
-            Log.i("LunaStartup", "osd.install: reused=${prepared != null} ms=${SystemClock.elapsedRealtime() - startedAt}")
+            Log.i("LunaStartup", "osd.install: reused=${prepared != null} ms=${SystemClock.elapsedRealtime() - startedAt} " +
+                "cpuMs=${SystemClock.currentThreadTimeMillis() - cpuStartedAt}")
         }
     }
 }
