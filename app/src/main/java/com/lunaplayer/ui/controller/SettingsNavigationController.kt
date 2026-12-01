@@ -24,6 +24,8 @@ import com.lunaplayer.utils.startupTrace
 internal class SettingsNavigationController(
     private val activity: ComponentActivity,
     private val inflatePage: ((Int, ViewGroup, (ViewGroup) -> Unit) -> Unit)? = null,
+    private val root: View = activity.window.decorView,
+    private val openedAt: Long = activity.intent?.getLongExtra(IntentUtils.EXTRA_SETTINGS_OPENED_AT, 0L) ?: 0L,
     private val onPageCreated: (Int) -> Unit = {}
 ) {
     // Категория настроек: секция в разметке, название и иконка в списке слева
@@ -41,12 +43,12 @@ internal class SettingsNavigationController(
     // Последний пункт с фокусом в каждой категории: при возврате в категорию фокус встает на него
     private val lastFocusedInCategory = mutableMapOf<Int, View>()
 
-    private val scrollView: ScrollView = activity.findViewById(R.id.settings_scrollview)
-    private val contentContainer: LinearLayout = activity.findViewById(R.id.settings_content)
-    private val btnClose: ImageButton = activity.findViewById(R.id.btn_close)
-    private val categoryHeading: TextView = activity.findViewById(R.id.settings_category_heading)
-    private val categoryDescription: TextView = activity.findViewById(R.id.settings_category_description)
-    private val categoryIcon: ImageView = activity.findViewById(R.id.settings_category_icon)
+    private val scrollView: ScrollView = root.findViewById(R.id.settings_scrollview)
+    private val contentContainer: LinearLayout = root.findViewById(R.id.settings_content)
+    private val btnClose: ImageButton = root.findViewById(R.id.btn_close)
+    private val categoryHeading: TextView = root.findViewById(R.id.settings_category_heading)
+    private val categoryDescription: TextView = root.findViewById(R.id.settings_category_description)
+    private val categoryIcon: ImageView = root.findViewById(R.id.settings_category_icon)
     private var released = false
     private var focusObserver: ViewTreeObserver? = null
     private val focusListener = ViewTreeObserver.OnGlobalFocusChangeListener { _, newFocus ->
@@ -59,7 +61,7 @@ internal class SettingsNavigationController(
 
     fun startTrackingFocus() {
         if (released || focusObserver != null) return
-        focusObserver = activity.window.decorView.viewTreeObserver.also {
+        focusObserver = root.viewTreeObserver.also {
             it.addOnGlobalFocusChangeListener(focusListener)
         }
     }
@@ -71,13 +73,13 @@ internal class SettingsNavigationController(
 
     /** true, если возвращаемся к списку категорий; иначе Activity закрывает настройки. */
     fun handleBack(): Boolean {
-        if (!isInSettingsContent(activity.currentFocus)) return false
+        if (!isInSettingsContent(root.findFocus())) return false
         categoryViews[selectedCategory].requestFocus()
         return true
     }
 
     private fun setupCategories(initialCategory: Int) {
-        val container = activity.findViewById<LinearLayout>(R.id.settings_categories)
+        val container = root.findViewById<LinearLayout>(R.id.settings_categories)
         val initialIndex = initialCategory.coerceIn(categories.indices)
         val requestedAt = SystemClock.elapsedRealtime()
         // The first page can inflate concurrently with the rail. Never do this in the synchronous test path.
@@ -186,7 +188,6 @@ internal class SettingsNavigationController(
                 Log.i("LunaSettings", "pageReady: section=${categories[index].sectionId} selectionMs=${now - requestedAt} cached=$cached")
                 if (!firstPagePresented) {
                     firstPagePresented = true
-                    val openedAt = activity.intent?.getLongExtra(IntentUtils.EXTRA_SETTINGS_OPENED_AT, 0L) ?: 0L
                     val launchMs = if (openedAt in 1L..now) now - openedAt else -1L
                     Log.i("LunaSettings", "firstPageReady: launchMs=$launchMs")
                 }
@@ -205,7 +206,7 @@ internal class SettingsNavigationController(
             focusInitialItem(initial.first, initial.second)
         } else if (pendingRightIndex == index) {
             pendingRightIndex = null
-            if (activity.currentFocus === categoryViews[index]) focusFirstSetting()
+            if (root.findFocus() === categoryViews[index]) focusFirstSetting()
         }
     }
 
@@ -229,7 +230,7 @@ internal class SettingsNavigationController(
     private fun switchCategory(direction: Int) {
         val index = (selectedCategory + direction).coerceIn(categories.indices)
         if (index == selectedCategory) return
-        val inContent = isInSettingsContent(activity.currentFocus)
+        val inContent = isInSettingsContent(root.findFocus())
         selectCategory(index)
         if (index !in loadedPages) {
             categoryViews[index].requestFocus()
@@ -263,7 +264,7 @@ internal class SettingsNavigationController(
 
     fun handleKey(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
-            val focused = activity.currentFocus
+            val focused = root.findFocus()
             when (event.keyCode) {
                 // Вверх с верхнего пункта - на кнопку закрытия
                 KeyEvent.KEYCODE_DPAD_UP -> if (isTopItem(focused)) {
@@ -315,7 +316,7 @@ internal class SettingsNavigationController(
 
     private fun focusInitialItem(focusItemId: Int, onFocused: (Int) -> Unit) {
         val index = selectedCategory
-        val viewToFocus = if (focusItemId != 0) activity.findViewById<View>(focusItemId) else null
+        val viewToFocus = if (focusItemId != 0) root.findViewById<View>(focusItemId) else null
         if (viewToFocus != null) {
             viewToFocus.post {
                 if (released || selectedCategory != index) return@post
@@ -335,7 +336,7 @@ internal class SettingsNavigationController(
         released = true
         focusObserver?.takeIf { it.isAlive }?.removeOnGlobalFocusChangeListener(focusListener)
         // После присоединения View прежний ViewTreeObserver может уже быть заменён.
-        activity.window.decorView.viewTreeObserver.takeIf { it.isAlive }?.removeOnGlobalFocusChangeListener(focusListener)
+        root.viewTreeObserver.takeIf { it.isAlive }?.removeOnGlobalFocusChangeListener(focusListener)
         focusObserver = null
         categoryViews.forEach {
             it.onFocusChangeListener = null
