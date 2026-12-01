@@ -42,7 +42,6 @@ import com.lunaplayer.R
 import com.lunaplayer.data.SettingsRepository
 import com.lunaplayer.logic.TrackLogic
 import com.lunaplayer.logic.HomeLogic
-import com.lunaplayer.model.AspectRatioMode
 import com.lunaplayer.model.MenuItem
 import com.lunaplayer.model.PlaybackSpeed
 import com.lunaplayer.model.ResizeMode
@@ -826,62 +825,8 @@ class PlayerFragment : Fragment() {
         )
     }
 
-    private fun showAspectRatioMenu() {
-        val menuItems = viewModel.getAspectRatioMenuItems(requireContext())
-
-        showSideMenu(getString(R.string.aspect_ratio), menuItems) { selected ->
-            if (selected == null) {
-                showMainMenu("aspect")
-            } else {
-                AspectRatioMode.entries.firstOrNull { it.name == selected.id }?.let {
-                    viewModel.setAspectRatioMode(it)
-                }
-                sideMenuDialog?.dismiss()
-            }
-        }
-    }
-
-    private fun showResizeMenu() {
-        val menuItems = viewModel.getResizeModeMenuItems(requireContext())
-        var changed = false
-
-        showSideMenu(getString(R.string.playback_zoom), menuItems) { selected ->
-            if (selected == null) {
-                if (changed) sideMenuDialog?.dismiss() else showMainMenu("resize")
-            } else {
-                val mode = ResizeMode.entries.firstOrNull { it.name == selected.id }
-                if (mode != null) {
-                    changed = true
-                    if (mode == ResizeMode.SCALE && mode == viewModel.resizeMode.value) {
-                        // Если SCALE уже выбран, или мы его только что выбрали, открываем диалог
-                        showZoomLevelDialog()
-                    } else {
-                        // При повторном выборе закрываем диалог
-                        if (mode == viewModel.resizeMode.value) sideMenuDialog?.dismiss()
-                        else viewModel.setResizeMode(mode)
-                    }
-                }
-                // Принудительно обновляем список в адаптере, чтобы выделить новый пункт.
-                updateSideMenuItems(viewModel.getResizeModeMenuItems(requireContext()))
-            }
-        }
-    }
-
-    private fun showZoomLevelDialog() {
-        val currentZoom = viewModel.zoomScale.value ?: 115
-        showLevelDialog(
-            max = 100, // 100% до 200% (100 шагов)
-            progress = currentZoom - 100,
-            title = { getString(R.string.playback_zoom_percent, it + 100) },
-            onChange = { viewModel.setZoomScale(it + 100) },
-            // После закрытия диалога возвращаемся в меню масштабирования
-            // (sideMenuDialog все еще открыт)
-            onDismiss = { showResizeMenu() }
-        )
-    }
-
     /**
-     * Диалог с ползунком (зум, своя скорость): шаг 1 с пульта, OK закрывает.
+     * Диалог с ползунком пользовательской скорости: шаг 1 с пульта, OK закрывает.
      * @param title заголовок для положения ползунка
      * @param onChange новое положение, выбранное пользователем
      */
