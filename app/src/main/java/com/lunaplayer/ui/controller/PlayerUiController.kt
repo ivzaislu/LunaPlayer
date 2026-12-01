@@ -383,11 +383,11 @@ class PlayerUiController(private val rootView: View) {
     }
 
     fun showVolumeIndicator(percent: Int) {
-        showGestureIndicator(R.drawable.ic_volume_up, percent)
+        showGestureIndicator(if (percent <= 0) R.drawable.ic_luna_gesture_mute else R.drawable.ic_luna_gesture_volume, percent)
     }
 
     fun showBrightnessIndicator(percent: Int) {
-        showGestureIndicator(R.drawable.ic_brightness_medium, percent)
+        showGestureIndicator(R.drawable.ic_luna_gesture_brightness, percent)
     }
 
     private fun showGestureIndicator(iconRes: Int, percent: Int) {
@@ -449,7 +449,7 @@ class PlayerUiController(private val rootView: View) {
             textPrevTitle.text = title
             textPrevHint.alpha = hintAlpha
 
-            setSwipeTarget(iconPrev, cardPrev, target, if (isExitMode) R.drawable.ic_exit else R.drawable.ic_skip_previous, showIndexBadge)
+            setSwipeTarget(iconPrev, cardPrev, target, if (isExitMode) R.drawable.ic_luna_exit else R.drawable.ic_luna_player_previous, showIndexBadge)
             if (isExitMode) {
                 textPrevHint.text = if (thresholdPassed)
                     context.getString(R.string.swipe_release_exit)
@@ -473,7 +473,7 @@ class PlayerUiController(private val rootView: View) {
             textNextTitle.text = title
             textNextHint.alpha = hintAlpha
 
-            setSwipeTarget(iconNext, cardNext, target, if (isExitMode) R.drawable.ic_exit else R.drawable.ic_skip_next, showIndexBadge)
+            setSwipeTarget(iconNext, cardNext, target, if (isExitMode) R.drawable.ic_luna_exit else R.drawable.ic_luna_player_next, showIndexBadge)
             if (isExitMode) {
                 textNextHint.text = if (thresholdPassed)
                     context.getString(R.string.swipe_release_exit)

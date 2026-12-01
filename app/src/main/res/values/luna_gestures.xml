@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Шторки свайпа сохраняют полупрозрачность и прежнюю геометрию анимации. -->
+    <color name="luna_gesture_scrim">#CC101622</color>
+</resources>
