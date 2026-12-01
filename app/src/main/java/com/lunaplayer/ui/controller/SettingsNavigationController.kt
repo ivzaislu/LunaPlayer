@@ -54,6 +54,9 @@ internal class SettingsNavigationController(
     private val scrollView: ScrollView = activity.findViewById(R.id.settings_scrollview)
     private val contentContainer: LinearLayout = activity.findViewById(R.id.settings_content)
     private val btnClose: ImageButton = activity.findViewById(R.id.btn_close)
+    private val categoryHeading: TextView = activity.findViewById(R.id.settings_category_heading)
+    private val categoryDescription: TextView = activity.findViewById(R.id.settings_category_description)
+    private val categoryIcon: ImageView = activity.findViewById(R.id.settings_category_icon)
     private var released = false
     private var focusObserver: ViewTreeObserver? = null
     private val focusListener = ViewTreeObserver.OnGlobalFocusChangeListener { _, newFocus ->
@@ -123,11 +126,13 @@ internal class SettingsNavigationController(
         pendingRightIndex = null
         pendingInitialFocus = null
         val category = categories[index]
-        loadedPages.values.forEach { it.isVisible = false }
-        categoryViews.forEachIndexed { i, view -> view.isSelected = i == index }
-        activity.findViewById<TextView>(R.id.settings_category_heading).setText(category.titleRes)
-        activity.findViewById<TextView>(R.id.settings_category_description).setText(category.descriptionRes)
-        activity.findViewById<ImageView>(R.id.settings_category_icon).setImageResource(category.iconRes)
+        loadedPages.values.forEach { if (it.isVisible) it.isVisible = false }
+        categoryViews.forEachIndexed { i, view ->
+            if (view.isSelected != (i == index)) view.isSelected = i == index
+        }
+        categoryHeading.setText(category.titleRes)
+        categoryDescription.setText(category.descriptionRes)
+        categoryIcon.setImageResource(category.iconRes)
         scrollView.scrollTo(0, 0)
         showSelectedPage()
     }

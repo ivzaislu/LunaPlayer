@@ -16,15 +16,15 @@
     android:paddingEnd="10dp"
     android:paddingBottom="10dp">
 
-    <ImageView
+    <android.widget.ImageView
         android:id="@+id/category_icon"
         android:layout_width="24dp"
         android:layout_height="24dp"
         android:duplicateParentState="true"
         android:importantForAccessibility="no"
-        app:tint="@color/selector_luna_dashboard_rail" />
+        android:tint="@color/selector_luna_dashboard_rail" />
 
-    <TextView
+    <android.widget.TextView
         android:id="@+id/category_title"
         android:layout_width="0dp"
         android:layout_height="wrap_content"

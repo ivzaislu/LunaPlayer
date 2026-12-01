@@ -991,7 +991,7 @@ class PlayerManager(
         val safeStartIndex = if (items.isEmpty()) 0 else startIndex.coerceIn(0, items.lastIndex)
         headersByMediaId = items.associate { it.uuid to it.headers }
 
-        val exoItems = items.map { buildExoItem(it) }
+        val exoItems = startupTrace("playlist.buildItems") { items.map { buildExoItem(it) } }
 
         currentMediaItems = exoItems
         currentWindowIndex = safeStartIndex
@@ -1003,11 +1003,11 @@ class PlayerManager(
         if (exoPlayer == null) {
             initializePlayer()
         } else {
-            val sources = buildMediaSources(exoItems)
+            val sources = startupTrace("playlist.buildSources") { buildMediaSources(exoItems) }
             exoPlayer?.let { configureEpisodePreload(it) }
-            exoPlayer?.setMediaSources(sources, safeStartIndex, currentPosition)
+            startupTrace("playlist.setSources") { exoPlayer?.setMediaSources(sources, safeStartIndex, currentPosition) }
             exoPlayer?.playWhenReady = true
-            exoPlayer?.prepare()
+            startupTrace("playlist.prepare") { exoPlayer?.prepare() }
         }
     }
 

@@ -810,6 +810,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         if (_bufferedPercentage.value != percent) _bufferedPercentage.value = percent
     }
 
+    private var playlistRequestedAt: Long? = null
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             playerManager.resetVideoFrameSample()
@@ -881,6 +882,10 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
 
         override fun onRenderedFirstFrame() {
+            playlistRequestedAt?.let { requestedAt ->
+                android.util.Log.i("LunaStartup", "video.firstFrame: playlistMs=${android.os.SystemClock.elapsedRealtime() - requestedAt}")
+                playlistRequestedAt = null
+            }
             preparedArtworkId = player?.currentMediaItem?.mediaId
             _loadingArtworkItemId.value = null
         }
@@ -1549,6 +1554,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
      * (без повторного запроса для HLS), остальное загружается как раньше, сразу.
      */
     fun loadJustPlusPlaylist(playlist: JustPlusPlaylist) {
+        playlistRequestedAt = android.os.SystemClock.elapsedRealtime()
         loadMediaJob?.cancel()
         finishPreviousJustPlus()
         justPlusPlaylist = playlist
@@ -1594,6 +1600,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun loadMedia(items: List<MediaItem>, startIndex: Int, forceM3uProbe: Boolean = false) {
+        playlistRequestedAt = android.os.SystemClock.elapsedRealtime()
         loadMediaJob?.cancel()
         finishPreviousJustPlus()
         justPlusPlaylist = null
