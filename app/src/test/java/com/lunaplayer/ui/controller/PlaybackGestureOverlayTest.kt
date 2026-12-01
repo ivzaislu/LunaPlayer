@@ -28,11 +28,16 @@ class PlaybackGestureOverlayTest {
             view.visibility = View.GONE
             addView(view)
         }
-        for (id in listOf(R.id.seek_overlay, R.id.gesture_indicator_container,
+        // Match player_seek_overlay.xml: the seek labels are children of the overlay.
+        add(FrameLayout(context).apply {
+            addView(TextView(context).apply { id = R.id.seek_delta })
+            addView(TextView(context).apply { id = R.id.seek_target_time })
+        }, R.id.seek_overlay)
+        for (id in listOf(R.id.gesture_indicator_container,
             R.id.rewind_overlay, R.id.ffwd_overlay, R.id.overlay_swipe_prev, R.id.overlay_swipe_next)) {
             add(View(context), id)
         }
-        for (id in listOf(R.id.seek_delta, R.id.seek_target_time, R.id.gesture_text,
+        for (id in listOf(R.id.gesture_text,
             R.id.rewind_text, R.id.ffwd_text, R.id.text_swipe_prev_title, R.id.text_swipe_prev_hint,
             R.id.text_swipe_next_title, R.id.text_swipe_next_hint)) {
             add(TextView(context), id)
