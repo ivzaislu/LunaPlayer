@@ -20,6 +20,7 @@ import com.lunaplayer.R
 /** Навигация Luna Dashboard. Не читает и не записывает настройки воспроизведения. */
 internal class SettingsNavigationController(
     private val activity: ComponentActivity,
+    private val inflatePage: ((Int, ViewGroup, (ViewGroup) -> Unit) -> Unit)? = null,
     private val onPageCreated: (Int) -> Unit = {}
 ) {
     // Категория настроек: секция в разметке, название и иконка в списке слева
@@ -38,6 +39,10 @@ internal class SettingsNavigationController(
     private val categoryViews = mutableListOf<View>()
     private var selectedCategory = -1
     private val loadedPages = mutableMapOf<Int, ViewGroup>()
+    private val preparedPages = mutableMapOf<Int, ViewGroup>()
+    private var inflatingIndex: Int? = null
+    private var pendingRightIndex: Int? = null
+    private var pendingInitialFocus: Pair<Int, (Int) -> Unit>? = null
     // Последний пункт с фокусом в каждой категории: при возврате в категорию фокус встает на него
     private val lastFocusedInCategory = mutableMapOf<Int, View>()
 
@@ -103,27 +108,85 @@ internal class SettingsNavigationController(
     private fun selectCategory(index: Int) {
         if (released || index == selectedCategory) return
         selectedCategory = index
+        pendingRightIndex = null
+        pendingInitialFocus = null
         val category = categories[index]
-        val page = loadedPages[index] ?: run {
-            val startedAt = SystemClock.elapsedRealtime()
-            val section = activity.layoutInflater.inflate(category.layoutRes, contentContainer, false) as ViewGroup
-            val inflatedAt = SystemClock.elapsedRealtime()
-            section.isVisible = false
-            loadedPages[index] = section
-            contentContainer.addView(section)
-            val bindingAt = SystemClock.elapsedRealtime()
-            onPageCreated(category.sectionId)
-            val doneAt = SystemClock.elapsedRealtime()
-            Log.i("LunaSettings", "pageCreated: section=${category.sectionId} ms=${doneAt - startedAt} inflateMs=${inflatedAt - startedAt} attachMs=${bindingAt - inflatedAt} bindMs=${doneAt - bindingAt}")
-            section
-        }
-        loadedPages.values.forEach { if (it !== page) it.isVisible = false }
-        page.isVisible = true
+        loadedPages.values.forEach { it.isVisible = false }
         categoryViews.forEachIndexed { i, view -> view.isSelected = i == index }
         activity.findViewById<TextView>(R.id.settings_category_heading).setText(category.titleRes)
         activity.findViewById<TextView>(R.id.settings_category_description).setText(category.descriptionRes)
         activity.findViewById<ImageView>(R.id.settings_category_icon).setImageResource(category.iconRes)
         scrollView.scrollTo(0, 0)
+        showSelectedPage()
+    }
+
+    /** At most one inflation is in flight. A newer selection always wins over a preload. */
+    private fun showSelectedPage() {
+        if (released || selectedCategory !in categories.indices) return
+        val index = selectedCategory
+        val existing = loadedPages[index]
+        if (existing != null) {
+            existing.isVisible = true
+            restorePendingFocus(index)
+            preloadNeighbor(index)
+            return
+        }
+        val prepared = preparedPages.remove(index)
+        if (prepared != null) {
+            val startedAt = SystemClock.elapsedRealtime()
+            prepared.isVisible = false
+            loadedPages[index] = prepared
+            contentContainer.addView(prepared)
+            val attachedAt = SystemClock.elapsedRealtime()
+            onPageCreated(categories[index].sectionId)
+            prepared.isVisible = true
+            Log.i("LunaSettings", "pageBound: section=${categories[index].sectionId} attachMs=${attachedAt - startedAt} bindMs=${SystemClock.elapsedRealtime() - attachedAt}")
+            restorePendingFocus(index)
+            preloadNeighbor(index)
+        } else {
+            requestPage(index)
+        }
+    }
+
+    private fun requestPage(index: Int) {
+        if (released || inflatingIndex != null || index in loadedPages || index in preparedPages) return
+        inflatingIndex = index
+        val category = categories[index]
+        val startedAt = SystemClock.elapsedRealtime()
+        val finished: (ViewGroup) -> Unit = { page ->
+            inflatingIndex = null
+            if (!released) {
+                preparedPages[index] = page
+                Log.i("LunaSettings", "pageInflated: section=${category.sectionId} elapsedMs=${SystemClock.elapsedRealtime() - startedAt} asyncRequested=${inflatePage != null}")
+                // Never attach or bind an unselected page. A late result cannot replace the active page.
+                if (selectedCategory == index || selectedCategory !in loadedPages) showSelectedPage()
+            }
+        }
+        val async = inflatePage
+        if (async != null) async(category.layoutRes, contentContainer, finished)
+        else finished(activity.layoutInflater.inflate(category.layoutRes, contentContainer, false) as ViewGroup)
+    }
+
+    /** Keep one likely next page ready without binding it or measuring hidden views. */
+    private fun preloadNeighbor(index: Int) {
+        if (inflatePage == null || inflatingIndex != null || released) return
+        // Discard detached pages that are no longer adjacent to limit memory use on TV boxes.
+        preparedPages.keys.retainAll(setOf(index - 1, index + 1))
+        val neighbor = listOf(index + 1, index - 1).firstOrNull {
+            it in categories.indices && it !in loadedPages && it !in preparedPages
+        } ?: return
+        requestPage(neighbor)
+    }
+
+    private fun restorePendingFocus(index: Int) {
+        val initial = pendingInitialFocus
+        if (initial != null) {
+            pendingInitialFocus = null
+            focusInitialItem(initial.first, initial.second)
+        } else if (pendingRightIndex == index) {
+            pendingRightIndex = null
+            if (activity.currentFocus === categoryViews[index]) focusFirstSetting()
+        }
     }
 
     /** Фокус на настройки выбранной категории: последний выбранный пункт или первый видимый. */
@@ -131,7 +194,13 @@ internal class SettingsNavigationController(
         lastFocusedInCategory[selectedCategory]?.takeIf { it.isShown && it.isFocusable }?.let {
             return it.requestFocus()
         }
-        val section = loadedPages[selectedCategory] ?: return false
+        val section = loadedPages[selectedCategory] ?: run {
+            if (inflatePage != null && !released && selectedCategory in categories.indices) {
+                pendingRightIndex = selectedCategory
+                return true
+            }
+            return false
+        }
         val first = section.children.firstOrNull { it.isVisible && it.isFocusable } ?: return false
         return first.requestFocus()
     }
@@ -211,18 +280,26 @@ internal class SettingsNavigationController(
     fun handleInitialFocus(focusItemId: Int, onFocused: (Int) -> Unit) {
         val categoryIndex = categories.indexOfFirst { focusItemId in it.focusIds }
         if (categoryIndex >= 0) selectCategory(categoryIndex)
+        if (categoryIndex >= 0 && categoryIndex !in loadedPages) {
+            pendingInitialFocus = focusItemId to onFocused
+            categoryViews[selectedCategory].requestFocus()
+        } else {
+            focusInitialItem(focusItemId, onFocused)
+        }
+    }
+
+    private fun focusInitialItem(focusItemId: Int, onFocused: (Int) -> Unit) {
+        val index = selectedCategory
         val viewToFocus = if (focusItemId != 0) activity.findViewById<View>(focusItemId) else null
         if (viewToFocus != null) {
             viewToFocus.post {
-                if (released) return@post
-                // requestFocus сам прокручивает список к пункту
-                if (!viewToFocus.requestFocus()) categoryViews[selectedCategory].requestFocus()
-
+                if (released || selectedCategory != index) return@post
+                if (!viewToFocus.requestFocus()) categoryViews[index].requestFocus()
                 onFocused(focusItemId)
             }
         } else {
-            categoryViews[selectedCategory].post {
-                if (!released) categoryViews[selectedCategory].requestFocus()
+            categoryViews[index].post {
+                if (!released && selectedCategory == index) categoryViews[index].requestFocus()
             }
         }
     }
@@ -242,6 +319,9 @@ internal class SettingsNavigationController(
         }
         lastFocusedInCategory.clear()
         loadedPages.clear()
+        preparedPages.clear()
+        pendingRightIndex = null
+        pendingInitialFocus = null
         focusBeforeClose = null
     }
 

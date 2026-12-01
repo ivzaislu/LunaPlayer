@@ -104,4 +104,44 @@ class SettingsNavigationControllerTest {
             lifecycle.pause().stop().destroy()
         }
     }
+    @Test
+    fun `late async page does not bind or replace newer selection`() {
+        val lifecycle = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+        val activity = lifecycle.get()
+        activity.setContentView(R.layout.activity_global_settings)
+        val requests = ArrayDeque<Pair<Int, () -> Unit>>()
+        val created = mutableListOf<Int>()
+        val navigation = SettingsNavigationController(
+            activity,
+            inflatePage = { layout, parent, done ->
+                requests.addLast(layout to {
+                    done(activity.layoutInflater.inflate(layout, parent, false) as android.view.ViewGroup)
+                })
+            },
+            onPageCreated = { created.add(it) }
+        )
+        try {
+            navigation.setup(null)
+            val rail = activity.findViewById<LinearLayout>(R.id.settings_categories)
+            assertEquals(1, requests.size)
+            assertTrue(created.isEmpty())
+            rail.getChildAt(3).performClick()
+            assertEquals(1, requests.size)
+            requests.removeFirst().second()
+            assertTrue(created.isEmpty())
+            assertEquals(R.layout.luna_settings_page_audio, requests.first().first)
+            requests.removeFirst().second()
+            assertEquals(listOf(R.id.section_audio), created)
+            assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.section_audio).visibility)
+            assertNull(activity.findViewById<View>(R.id.section_playback))
+            assertTrue(rail.getChildAt(3).isSelected)
+            navigation.release()
+            while (requests.isNotEmpty()) requests.removeFirst().second()
+            assertEquals(listOf(R.id.section_audio), created)
+        } finally {
+            navigation.release()
+            lifecycle.pause().stop().destroy()
+        }
+    }
+
 }

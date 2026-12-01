@@ -19,7 +19,7 @@ object OpenSourceLicenses {
         ),
         Component(
             "AndroidX", "Apache-2.0", "https://developer.android.com/jetpack/androidx",
-            "Core, AppCompat, Fragment, Leanback, ConstraintLayout, RecyclerView, Room"
+            "Core, AppCompat, AsyncLayoutInflater, Fragment, Leanback, ConstraintLayout, RecyclerView, Room"
         ),
         Component("Material Components for Android", "Apache-2.0", "https://github.com/material-components/material-components-android"),
         Component("Kotlin", "Apache-2.0", "https://kotlinlang.org", "stdlib, kotlinx.coroutines"),

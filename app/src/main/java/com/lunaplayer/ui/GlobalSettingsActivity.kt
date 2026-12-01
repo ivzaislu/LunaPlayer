@@ -16,6 +16,8 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.addCallback
 import androidx.activity.viewModels
+import androidx.asynclayoutinflater.appcompat.AsyncAppCompatFactory
+import androidx.asynclayoutinflater.view.AsyncLayoutInflater
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.widget.SwitchCompat
@@ -183,7 +185,14 @@ class GlobalSettingsActivity : AppCompatActivity() {
 
         bindShell()
         val focusItemId = if (savedInstanceState == null) intent.getIntExtra("FOCUS_ITEM_ID", 0) else 0
-        navigation = SettingsNavigationController(this, ::bindPage)
+        val inflater = AsyncLayoutInflater(this, AsyncAppCompatFactory())
+        navigation = SettingsNavigationController(
+            activity = this,
+            inflatePage = { layout, parent, done ->
+                inflater.inflate(layout, parent) { view, _, _ -> done(view as android.view.ViewGroup) }
+            },
+            onPageCreated = ::bindPage
+        )
         navigation.setup(savedInstanceState, focusItemId)
         // После пересоздания (смена языка) пункт из интента повторно не открываем
         navigation.handleInitialFocus(focusItemId) { focusItemId ->
