@@ -735,22 +735,26 @@ class PlayerManager(
      */
     @Suppress("DEPRECATION")
     private fun isDolbyVisionSupported(): Boolean {
-        val hasDecoder = try {
-            MediaCodecUtil.getDecoderInfos(MimeTypes.VIDEO_DOLBY_VISION, false, false).isNotEmpty()
-        } catch (e: MediaCodecUtil.DecoderQueryException) {
-            false
-        }
-        if (!hasDecoder || Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return false
-
+        // A non-DV display cannot use native DV even if a decoder exists.
+        // Avoid enumerating codecs just to obtain a negative capability result.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return false
         val display = (appContext.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager)
             ?.getDisplay(Display.DEFAULT_DISPLAY) ?: return false
         val hdrTypes = display.hdrCapabilities?.supportedHdrTypes?.toMutableSet() ?: mutableSetOf()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             hdrTypes.addAll(display.mode.supportedHdrTypes.toList())
         }
-        val supported = Display.HdrCapabilities.HDR_TYPE_DOLBY_VISION in hdrTypes
-        Log.i("PlayerManager", "Dolby Vision: decoder=true, display=$supported")
-        return supported
+        if (Display.HdrCapabilities.HDR_TYPE_DOLBY_VISION !in hdrTypes) {
+            Log.i("PlayerManager", "Dolby Vision: display=false, decoder query skipped")
+            return false
+        }
+        val hasDecoder = try {
+            MediaCodecUtil.getDecoderInfos(MimeTypes.VIDEO_DOLBY_VISION, false, false).isNotEmpty()
+        } catch (e: MediaCodecUtil.DecoderQueryException) {
+            false
+        }
+        Log.i("PlayerManager", "Dolby Vision: decoder=$hasDecoder, display=true")
+        return hasDecoder
     }
 
     private fun buildMediaSources(exoItems: List<Media3MediaItem>): List<MediaSource> {
