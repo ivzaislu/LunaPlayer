@@ -1424,17 +1424,19 @@ class PlayerFragment : Fragment() {
         android.util.Log.i("LunaStartup", "fragmentResume: uiMs=${uiReadyAt - startedAt} settingsMs=${SystemClock.elapsedRealtime() - uiReadyAt}")
     }
 
-    override fun onStart() = startupTrace("fragment.start") {
-        super.onStart()
-        // Возобновляем, только если видео играло при уходе с экрана (или это новый плейлист).
-        // Пауза снимается в onStop, а не в onPause, чтобы видео продолжало играть в PiP.
-        // Плеер остановлен в onStop ради HDMI-выхода: готовим заново с той же позиции
-        if (viewModel.stoppedInBackground) {
-            viewModel.stoppedInBackground = false
-            viewModel.player?.prepare()
-        }
-        if (viewModel.resumePlayWhenReady) {
-            viewModel.player?.play()
+    override fun onStart() {
+        startupTrace("fragment.start") {
+            super.onStart()
+            // Возобновляем, только если видео играло при уходе с экрана (или это новый плейлист).
+            // Пауза снимается в onStop, а не в onPause, чтобы видео продолжало играть в PiP.
+            // Плеер остановлен в onStop ради HDMI-выхода: готовим заново с той же позиции
+            if (viewModel.stoppedInBackground) {
+                viewModel.stoppedInBackground = false
+                viewModel.player?.prepare()
+            }
+            if (viewModel.resumePlayWhenReady) {
+                viewModel.player?.play()
+            }
         }
     }
 

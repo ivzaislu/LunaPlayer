@@ -563,14 +563,17 @@ class PlayerUiController(private val rootView: View) {
 
     fun showControls(focusOnSeekBar: Boolean = false) {
         if (inPictureInPicture) return
+        val wasVisible = controlsView.isVisible
         controlsView.visibility = View.VISIBLE
         positionInitialLoader()
         topInfoPanel.visibility = View.VISIBLE
         renderInfoArtwork()
         renderPoster()
         refreshVisibleTimeLabels()
-        pendingSeekProgress?.let { seekBar.progress = it }
-        pendingBufferedProgress?.let { seekBar.secondaryProgress = it }
+        if (!wasVisible) {
+            pendingSeekProgress?.let { seekBar.progress = it }
+            pendingBufferedProgress?.let { seekBar.secondaryProgress = it }
+        }
         refreshVisibleBufferLabel()
         updateClockVisibility() // Скрываем одиночные часы, т.к. показана панель
 
