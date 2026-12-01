@@ -453,4 +453,6 @@
     <string name="luna_group_maintenance">Обслуживание</string>
     <string name="luna_choice_single_hint">Выберите значение для применения</string>
     <string name="luna_choice_multi_hint">Изменения применяются сразу</string>
+    <string name="luna_mix_custom_hint">Ручной режим: настройте уровень каждого канала. Изменения применяются сразу.</string>
+    <string name="luna_mix_readonly_hint">Значения пресета только для просмотра. Для регулировки каналов выберите ручной режим.</string>
 </resources>

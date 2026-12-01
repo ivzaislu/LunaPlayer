@@ -8,8 +8,7 @@ import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
+import android.view.WindowManager
 import android.widget.Button
 import android.widget.ImageButton
 import android.widget.ImageView
@@ -17,7 +16,6 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.SeekBar
-import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.addCallback
@@ -29,6 +27,7 @@ import androidx.core.os.LocaleListCompat
 import androidx.core.net.toUri
 import androidx.core.view.children
 import androidx.core.view.isVisible
+import androidx.lifecycle.Observer
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.lunaplayer.BuildConfig
@@ -44,6 +43,7 @@ import com.lunaplayer.ui.adapter.SideMenuAdapter
 import com.lunaplayer.utils.LocaleUtils
 import com.lunaplayer.viewmodel.GlobalSettingsViewModel
 import com.lunaplayer.viewmodel.UpdateViewModel
+import kotlin.math.roundToInt
 
 class GlobalSettingsActivity : AppCompatActivity() {
 
@@ -69,6 +69,7 @@ class GlobalSettingsActivity : AppCompatActivity() {
     private val settingsViewModel: GlobalSettingsViewModel by viewModels()
 
     private var updateDialog: Dialog? = null
+    private var audioMixDialog: Dialog? = null
 
     // UI Elements (lateinit, так как они инициализируются в bindViews)
     private lateinit var scrollView: ScrollView
@@ -1103,71 +1104,62 @@ class GlobalSettingsActivity : AppCompatActivity() {
     }
 
     private fun showAudioMixDialog() {
+        audioMixDialog?.dismiss()
         val dialog = Dialog(this, R.style.Theme_App_Dialog)
         dialog.setContentView(R.layout.dialog_audio_mix)
+        audioMixDialog = dialog
 
-        // --- UI Elements ---
-        val spinner = dialog.findViewById<Spinner>(R.id.spinner_preset)
+        val presetButton = dialog.findViewById<Button>(R.id.spinner_preset)
         val slidersContainer = dialog.findViewById<LinearLayout>(R.id.sliders_container)
-
-        val seekFront = dialog.findViewById<SeekBar>(R.id.seek_front)
-        val valFront = dialog.findViewById<TextView>(R.id.val_front)
-        val seekCenter = dialog.findViewById<SeekBar>(R.id.seek_center)
-        val valCenter = dialog.findViewById<TextView>(R.id.val_center)
-        val seekRear = dialog.findViewById<SeekBar>(R.id.seek_rear)
-        val valRear = dialog.findViewById<TextView>(R.id.val_rear)
-        val seekMiddle = dialog.findViewById<SeekBar>(R.id.seek_middle)
-        val valMiddle = dialog.findViewById<TextView>(R.id.val_middle)
-        val seekLfe = dialog.findViewById<SeekBar>(R.id.seek_lfe)
-        val valLfe = dialog.findViewById<TextView>(R.id.val_lfe)
-
+        val hint = dialog.findViewById<TextView>(R.id.mix_mode_hint)
         val btnReset = dialog.findViewById<Button>(R.id.btn_reset)
         val btnClose = dialog.findViewById<Button>(R.id.btn_close)
+        var presetDialog: Dialog? = null
 
-        fun updateText(view: TextView, progress: Int) {
-            view.text = getString(R.string.percentage_int_format, progress)
+        // Порядок каналов и диапазон 0–200% не меняются.
+        data class Channel(val key: String, val seek: SeekBar, val value: TextView)
+        val channels = listOf(
+            Channel("front", dialog.findViewById(R.id.seek_front), dialog.findViewById(R.id.val_front)),
+            Channel("center", dialog.findViewById(R.id.seek_center), dialog.findViewById(R.id.val_center)),
+            Channel("rear", dialog.findViewById(R.id.seek_rear), dialog.findViewById(R.id.val_rear)),
+            Channel("middle", dialog.findViewById(R.id.seek_middle), dialog.findViewById(R.id.val_middle)),
+            Channel("lfe", dialog.findViewById(R.id.seek_lfe), dialog.findViewById(R.id.val_lfe))
+        )
+        val presets = AudioMixerLogic.MixPreset.entries
+        val presetNames = presets.map { getString(it.titleResId) }
+
+        fun currentPreset(): AudioMixerLogic.MixPreset =
+            presets.find { it.id == settingsViewModel.mixPresetId.value } ?: AudioMixerLogic.MixPreset.STANDARD
+
+        fun updateText(channel: Channel, progress: Int) {
+            channel.value.text = getString(R.string.percentage_int_format, progress)
         }
 
-        var isUpdatingUiFromCode = false
-
-        fun updateSeekBars(params: AudioMixerLogic.MixParams) {
-            isUpdatingUiFromCode = true
-            seekFront.progress = (params.front * 100).toInt()
-            updateText(valFront, seekFront.progress)
-            seekCenter.progress = (params.center * 100).toInt()
-            updateText(valCenter, seekCenter.progress)
-            seekRear.progress = (params.rear * 100).toInt()
-            updateText(valRear, seekRear.progress)
-            seekMiddle.progress = (params.middle * 100).toInt()
-            updateText(valMiddle, seekMiddle.progress)
-            seekLfe.progress = (params.lfe * 100).toInt()
-            updateText(valLfe, seekLfe.progress)
-            isUpdatingUiFromCode = false
-        }
-
-        fun updateSlidersState(preset: AudioMixerLogic.MixPreset) {
-            val isCustom = preset == AudioMixerLogic.MixPreset.CUSTOM
-
-            slidersContainer.alpha = if (isCustom) 1.0f else 0.5f
-            seekFront.isEnabled = isCustom
-            seekCenter.isEnabled = isCustom
-            seekRear.isEnabled = isCustom
-            seekMiddle.isEnabled = isCustom
-            seekLfe.isEnabled = isCustom
-            btnReset.isEnabled = isCustom
-
-            // Всегда берем самые свежие данные напрямую из репозитория, игнорируя кэш LiveData
+        fun renderPreset() {
+            val preset = currentPreset()
+            val custom = preset == AudioMixerLogic.MixPreset.CUSTOM
+            presetButton.text = getString(preset.titleResId)
+            hint.setText(if (custom) R.string.luna_mix_custom_hint else R.string.luna_mix_readonly_hint)
+            slidersContainer.alpha = if (custom) 1f else 0.65f
             val params = AudioMixerLogic.getParamsForPreset(preset, settingsViewModel.repository)
-
-            updateSeekBars(params)
+            val values = listOf(params.front, params.center, params.rear, params.middle, params.lfe)
+            channels.forEachIndexed { index, channel ->
+                channel.seek.isEnabled = custom
+                channel.seek.isFocusable = custom
+                // Округление устраняет потерю процента при чтении Float из настроек.
+                channel.seek.progress = (values[index] * 100).roundToInt().coerceIn(0, channel.seek.max)
+                updateText(channel, channel.seek.progress)
+            }
+            btnReset.isEnabled = custom
+            btnReset.isFocusable = custom
         }
 
-        fun initSeek(seekBar: SeekBar, textView: TextView, type: String) {
-            seekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+        channels.forEach { channel ->
+            channel.seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
-                    updateText(textView, progress)
-                    if (fromUser && !isUpdatingUiFromCode) {
-                        settingsViewModel.updateCustomMixParam(type, progress / 100f)
+                    updateText(channel, progress)
+                    if (fromUser && currentPreset() == AudioMixerLogic.MixPreset.CUSTOM) {
+                        settingsViewModel.updateCustomMixParam(channel.key, progress / 100f)
                     }
                 }
                 override fun onStartTrackingTouch(sb: SeekBar?) {}
@@ -1175,59 +1167,44 @@ class GlobalSettingsActivity : AppCompatActivity() {
             })
         }
 
-        // --- Init Logic ---
-        val presets = AudioMixerLogic.MixPreset.entries.toTypedArray()
-        // Используем контекст Activity для локализации названий пресетов
-        val presetNames = presets.map { getString(it.titleResId) }
-        val adapter = ArrayAdapter(this, R.layout.item_spinner_selected, presetNames)
-        adapter.setDropDownViewResource(R.layout.item_spinner_dropdown)
-        spinner.adapter = adapter
-
-        val currentPresetId = settingsViewModel.mixPresetId.value ?: AudioMixerLogic.MixPreset.STANDARD.id
-        val currentPresetIndex = presets.indexOfFirst { it.id == currentPresetId }.coerceAtLeast(0)
-        spinner.setSelection(currentPresetIndex, false)
-
-        initSeek(seekFront, valFront, "front")
-        initSeek(seekCenter, valCenter, "center")
-        initSeek(seekRear, valRear, "rear")
-        initSeek(seekMiddle, valMiddle, "middle")
-        initSeek(seekLfe, valLfe, "lfe")
-
-        spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                val selected = presets[position]
-                settingsViewModel.setMixPreset(selected.id)
-            }
-            override fun onNothingSelected(parent: AdapterView<*>?) {}
-        }
-
-        // Наблюдаем за кастомными параметрами, чтобы обновить ползунки, если они меняются
-        settingsViewModel.mixParams.observe(this) { params ->
-            if (settingsViewModel.mixPresetId.value == AudioMixerLogic.MixPreset.CUSTOM.id) {
-                updateSeekBars(params)
+        presetButton.setOnClickListener {
+            if (presetDialog?.isShowing == true) return@setOnClickListener
+            presetDialog = ChoiceDialog.show(
+                this, getString(R.string.pref_downmix_preset), presetNames, presets.indexOf(currentPreset())
+            ) { index ->
+                if (dialog.isShowing) settingsViewModel.setMixPreset(presets[index].id)
             }
         }
 
-        // Наблюдаем за пресетом, чтобы обновить состояние ползунков
-        settingsViewModel.mixPresetId.observe(this) { presetId ->
-            val preset = presets.find { it.id == presetId } ?: AudioMixerLogic.MixPreset.STANDARD
-            updateSlidersState(preset)
-            // Если пресет изменился, обновляем спиннер, если он не был изменен пользователем
-            if (spinner.selectedItemPosition != preset.ordinal) {
-                spinner.setSelection(preset.ordinal, false)
-            }
+        // Наблюдатели принадлежат конкретному окну, а не всему времени жизни Activity.
+        val paramsObserver = Observer<AudioMixerLogic.MixParams> {
+            if (currentPreset() == AudioMixerLogic.MixPreset.CUSTOM) renderPreset()
         }
-
-        updateSlidersState(presets[currentPresetIndex])
-
-        btnReset.setOnClickListener {
-            settingsViewModel.resetCustomMixParams()
+        val presetObserver = Observer<Int> { renderPreset() }
+        dialog.setOnDismissListener {
+            presetDialog?.dismiss()
+            settingsViewModel.mixParams.removeObserver(paramsObserver)
+            settingsViewModel.mixPresetId.removeObserver(presetObserver)
+            channels.forEach { it.seek.setOnSeekBarChangeListener(null) }
+            if (audioMixDialog === dialog) audioMixDialog = null
         }
+        settingsViewModel.mixParams.observe(this, paramsObserver)
+        settingsViewModel.mixPresetId.observe(this, presetObserver)
 
+        btnReset.setOnClickListener { settingsViewModel.resetCustomMixParams() }
         btnClose.setOnClickListener { dialog.dismiss() }
-
+        renderPreset()
         dialog.show()
-        spinner.requestFocus()
+        val metrics = resources.displayMetrics
+        dialog.window?.apply {
+            addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            setDimAmount(0.55f)
+            setLayout(
+                (600 * metrics.density).roundToInt().coerceAtMost((metrics.widthPixels * 0.94f).toInt()),
+                (metrics.heightPixels * 0.92f).roundToInt()
+            )
+        }
+        presetButton.requestFocus()
     }
 
     private fun showLanguageSelectionDialog(
@@ -1258,6 +1235,7 @@ class GlobalSettingsActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        audioMixDialog?.dismiss()
         super.onDestroy()
         updateDialog?.dismiss()
     }

@@ -439,4 +439,6 @@
     <string name="luna_group_maintenance">维护</string>
     <string name="luna_choice_single_hint">选择要应用的值</string>
     <string name="luna_choice_multi_hint">更改立即生效</string>
+    <string name="luna_mix_custom_hint">自定义模式：调整每个声道的增益。更改立即生效。</string>
+    <string name="luna_mix_readonly_hint">预设值仅供查看。选择自定义以调整各声道。</string>
 </resources>

@@ -448,4 +448,6 @@
     <string name="luna_group_maintenance">Maintenance</string>
     <string name="luna_choice_single_hint">Select a value to apply it</string>
     <string name="luna_choice_multi_hint">Changes apply immediately</string>
+    <string name="luna_mix_custom_hint">Custom mode: adjust the gain of each channel. Changes apply immediately.</string>
+    <string name="luna_mix_readonly_hint">Preset values are read-only. Choose Custom to adjust individual channels.</string>
 </resources>
