@@ -101,6 +101,7 @@ class FileBrowserActivity : AppCompatActivity() {
     private var rows: List<Row> = emptyList()
     private var loadJob: Job? = null
     private var initialHome: Deferred<Pair<List<StorageRoot>, List<Row>>>? = null
+    private var initialHomeAllFilesAccess: Boolean? = null
     private var activityCreatedAt = 0L
     // Ждем возврата из экрана "Доступ ко всем файлам", чтобы обновить список
     private var waitingForAllFilesAccess = false
@@ -136,6 +137,7 @@ class FileBrowserActivity : AppCompatActivity() {
         // concurrently with the screen inflation. No Views are touched by this worker.
         if (canRead) {
             val allFilesAccess = hasAllFilesAccess()
+            initialHomeAllFilesAccess = allFilesAccess
             initialHome = lifecycleScope.async(Dispatchers.IO) {
                 val repo = SettingsRepository.getInstance(applicationContext)
                 val discovered = startupTrace("home.initialRoots") { StorageRoots.list(this@FileBrowserActivity) }
@@ -322,11 +324,13 @@ class FileBrowserActivity : AppCompatActivity() {
                     // StorageManager and /storage enumeration can block on slow/removable media.
                     // Publish both roots and their corresponding rows together on the UI thread.
                     val prepared = initialHome.also { initialHome = null }
+                    val preparedAccess = initialHomeAllFilesAccess.also { initialHomeAllFilesAccess = null }
                     val expanded = historyExpanded
                     val servers = dlnaServers
                     val searching = dlnaSearching
                     val allFilesAccess = hasAllFilesAccess()
-                    val (newRoots, homeRows) = if (prepared != null && !expanded && servers.isEmpty() && searching) {
+                    val (newRoots, homeRows) = if (prepared != null && HomeRowsLogic.canReuseInitialRows(
+                            preparedAccess, allFilesAccess, expanded, servers, searching)) {
                         val waitingAt = SystemClock.elapsedRealtime()
                         prepared.await().also {
                             Log.i("LunaStartup", "home.initialRowsAwait: ms=${SystemClock.elapsedRealtime() - waitingAt}")
