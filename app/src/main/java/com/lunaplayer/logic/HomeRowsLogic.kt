@@ -11,6 +11,11 @@ import com.lunaplayer.utils.StorageRoot
 
 /** Формирует строки главной медиатеки из снимка данных, без дисковых и сетевых запросов. */
 internal object HomeRowsLogic {
+    /** Initial snapshot represents a collapsed home while the first DLNA search is running. */
+    fun canReuseInitialRows(preparedAllFilesAccess: Boolean?, allFilesAccess: Boolean,
+                            historyExpanded: Boolean, dlnaServers: List<DlnaServer>, dlnaSearching: Boolean): Boolean =
+        preparedAllFilesAccess == allFilesAccess && !historyExpanded && dlnaServers.isEmpty() && dlnaSearching
+
     fun build(
         context: Context,
         history: List<HistoryEntry>,
