@@ -828,12 +828,14 @@ class PlayerManager(
             val isHls = mimeType == MimeTypes.APPLICATION_M3U8
 
             if (isHls) {
-                // A/B test for the JustPlus startup freeze: require IDR/random-access
-                // synchronization instead of accepting arbitrary non-IDR I slices.
-                // Keep access-unit detection and all other TS compatibility flags.
+                // Controlled JustPlus HLS experiment: keep strict keyframes and rely on
+                // access-unit delimiters instead of the additional slice-header detector.
+                // Streams without AUDs may need the original compatibility flags.
                 val flags = HlsKeyframePolicy.flags(tsExtractorFlags, exoItem.mediaId in justPlusMediaIds)
                 if (exoItem.mediaId == exoItems.getOrNull(currentWindowIndex)?.mediaId) {
-                    Log.i("LunaNetwork", "hls.extractor flags=$flags allowNonIdr=${flags and DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES != 0}")
+                    Log.i("LunaNetwork", "hls.extractor flags=$flags " +
+                        "allowNonIdr=${flags and DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES != 0} " +
+                        "detectAccessUnits=${flags and DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS != 0}")
                 }
                 // Extractor factories are mutable; don't share one between playlist items.
                 val extractor = DefaultHlsExtractorFactory(flags, false)

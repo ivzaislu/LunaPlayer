@@ -83,7 +83,7 @@ internal class HlsSampleTraceFactory(
                                     val event = probe.observe(timeUs, key) ?: return
                                     trace("extractor=$id variant=${variant.bitrate} size=${variant.width}x${variant.height} " +
                                         "track=$trackId type=$type mime=$mime event=$event " +
-                                        "sample=${probe.count} ptsUs=$timeUs key=$key flags=$flags " +
+                                        "sample=${probe.count} ptsUs=$timeUs key=$key flags=$flags sampleBytes=$size " +
                                         "requestedMs=$requestedPositionMs deltaUs=${timeUs - requestedPositionMs * 1000L}")
                                 }
                             }
