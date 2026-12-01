@@ -460,9 +460,9 @@ class GlobalSettingsActivity : AppCompatActivity() {
             }
         }
         itemUpAction.setOnClickListener {
-            val actions = listOf(SettingsRepository.UP_ACTION_NONE, SettingsRepository.UP_ACTION_MENU, SettingsRepository.UP_ACTION_INFO)
-            val options = listOf(getString(R.string.pref_up_action_none), getString(R.string.pref_up_action_menu), getString(R.string.pref_up_action_info))
-            val current = settingsViewModel.upButtonAction.value ?: SettingsRepository.UP_ACTION_INFO
+            val actions = listOf(SettingsRepository.UP_ACTION_NONE, SettingsRepository.UP_ACTION_MENU, SettingsRepository.UP_ACTION_CONTROLS)
+            val options = listOf(getString(R.string.pref_up_action_none), getString(R.string.pref_up_action_menu), getString(R.string.pref_up_action_controls))
+            val current = settingsViewModel.upButtonAction.value ?: SettingsRepository.UP_ACTION_CONTROLS
             showSingleChoiceDialog(getString(R.string.pref_up_action), options, actions.indexOf(current).coerceAtLeast(0)) {
                 settingsViewModel.setUpButtonAction(actions[it])
             }
@@ -692,7 +692,7 @@ class GlobalSettingsActivity : AppCompatActivity() {
         settingsViewModel.upButtonAction.observe(this) { action ->
             textUpActionValue.text = when (action) {
                 SettingsRepository.UP_ACTION_MENU -> getString(R.string.pref_up_action_menu)
-                SettingsRepository.UP_ACTION_INFO -> getString(R.string.pref_up_action_info)
+                SettingsRepository.UP_ACTION_CONTROLS -> getString(R.string.pref_up_action_controls)
                 else -> getString(R.string.pref_up_action_none)
             }
         }

@@ -35,7 +35,7 @@ class SettingsRepository private constructor(context: Context) {
         }
         if (keys.isNotEmpty()) prefs.edit { keys.forEach { remove(it) } }
         // Старое действие 1 открывало удалённую верхнюю панель; теперь это боковое меню.
-        if (prefs.getInt("up_button_action", UP_ACTION_INFO) == LEGACY_UP_ACTION_OSD) {
+        if (prefs.getInt("up_button_action", UP_ACTION_CONTROLS) == LEGACY_UP_ACTION_OSD) {
             prefs.edit { putInt("up_button_action", UP_ACTION_MENU) }
         }
         val hidden = prefs.getStringSet("hidden_control_buttons", null)
@@ -63,7 +63,7 @@ class SettingsRepository private constructor(context: Context) {
         const val UP_ACTION_NONE = 0
         private const val LEGACY_UP_ACTION_OSD = 1
         const val UP_ACTION_MENU = 2
-        const val UP_ACTION_INFO = 3
+        const val UP_ACTION_CONTROLS = 3
 
         // Действие кнопки "OK" при скрытой панели
         const val OK_ACTION_PAUSE = 0
@@ -550,9 +550,9 @@ class SettingsRepository private constructor(context: Context) {
     fun getExternalPositionMode(): Int = prefs.getInt("external_position_mode", EXTERNAL_POSITION_APPLY)
     fun setExternalPositionMode(mode: Int) = prefs.edit { putInt("external_position_mode", mode) }
 
-    // Действие кнопки "Вверх" (UP_ACTION_*). По умолчанию - боковое меню
-    // По умолчанию "Инфопанель, затем боковое меню"; кто выбирал действие сам, сохраняет свой выбор
-    fun getUpButtonAction(): Int = normalizeUpAction(prefs.getInt("up_button_action", UP_ACTION_INFO))
+    // По умолчанию обычная панель управления, затем боковое меню.
+    // Сохраняем числовое значение 3, чтобы обновить поведение уже установленного приложения.
+    fun getUpButtonAction(): Int = normalizeUpAction(prefs.getInt("up_button_action", UP_ACTION_CONTROLS))
     fun setUpButtonAction(action: Int) = prefs.edit { putInt("up_button_action", normalizeUpAction(action)) }
     private fun normalizeUpAction(action: Int): Int = if (action == LEGACY_UP_ACTION_OSD) UP_ACTION_MENU else action
 

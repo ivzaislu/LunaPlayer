@@ -20,6 +20,8 @@ class PlayerInputHandler(
     private val onShowPlaylist: () -> Unit
 ) {
 
+    private val upNavigation = RemoteUpNavigation()
+
     private var seekAccelerationCount = 0
     private var lastSeekTime = 0L
     private var lastKeyCode = 0
@@ -54,13 +56,26 @@ class PlayerInputHandler(
         // 2. Навигация в плеере
         if (ui.controlsView.isVisible) onResetHideTimer()
 
-        // Эфирный режим: OK - плейлист, Влево/Вправо - каналы, Вверх - инфопанель
+        // Эфирный режим: OK — плейлист, Влево/Вправо — каналы.
         val isLiveMode = viewModel.isOverallLiveMode()
         val isOkKey = event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER
         // OK во время выбора канала - переключаем сразу
         if (isOkKey && viewModel.confirmZap()) return true
         if (event.keyCode != KeyEvent.KEYCODE_DPAD_LEFT && event.keyCode != KeyEvent.KEYCODE_DPAD_RIGHT) {
             viewModel.stopZap()
+        }
+
+        // Два самостоятельных нажатия «Вверх», а не автоповтор удерживаемой кнопки.
+        if (event.keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+            val action = if (isLiveMode) SettingsRepository.UP_ACTION_CONTROLS else repo.getUpButtonAction()
+            when (upNavigation.onUp(action, ui.controlsView.isVisible, event.repeatCount > 0)) {
+                RemoteUpNavigation.Action.SHOW_CONTROLS -> { onShowControls(); return true }
+                RemoteUpNavigation.Action.SHOW_MENU -> { onShowMainMenu(); return true }
+                RemoteUpNavigation.Action.CONSUME -> return true
+                RemoteUpNavigation.Action.NAVIGATE -> Unit
+            }
+        } else {
+            upNavigation.reset()
         }
 
         // Вниз выбирает видимую кнопку пропуска; OK активирует её, только когда она в фокусе.
@@ -126,21 +141,6 @@ class PlayerInputHandler(
             KeyEvent.KEYCODE_DPAD_UP -> {
                 if (ui.controlsView.isVisible && currentFocus?.id == R.id.seek_bar) {
                     onHideControls()
-                    return true
-                } else if (!ui.controlsView.isVisible) {
-                    val action = if (isLiveMode) SettingsRepository.UP_ACTION_INFO else repo.getUpButtonAction()
-                    when (action) {
-                        SettingsRepository.UP_ACTION_MENU -> onShowMainMenu()
-                        SettingsRepository.UP_ACTION_INFO -> {
-                            if (ui.topInfoPanel.isVisible) {
-                                // Если панель уже есть, то показываем боковое меню
-                                onShowMainMenu()
-                            } else {
-                                // Показать только инфопанель
-                                ui.showInfoPanelOnly()
-                            }
-                        }
-                    }
                     return true
                 }
             }
@@ -258,6 +258,7 @@ class PlayerInputHandler(
     }
 
     fun cleanup() {
+        upNavigation.reset()
         seekResetHandler.removeCallbacksAndMessages(null)
         performSeekHandler.removeCallbacksAndMessages(null)
     }

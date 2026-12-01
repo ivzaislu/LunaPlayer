@@ -573,13 +573,13 @@ class PlayerFragment : Fragment() {
                     ui.hideControls()
                     showMainMenu()
                 }
-                SettingsRepository.UP_ACTION_INFO -> {
-                    if (ui.topInfoPanel.isVisible) {
-                        // Если панель уже есть, то показываем боковое меню
+                SettingsRepository.UP_ACTION_CONTROLS -> {
+                    if (ui.controlsView.isVisible) {
                         ui.hideControls()
                         showMainMenu()
                     } else {
-                        ui.showInfoPanelOnly()
+                        ui.showControls()
+                        timerController.resetControlsTimer()
                     }
                 }
                 // UP_ACTION_NONE -> Ничего не делать
