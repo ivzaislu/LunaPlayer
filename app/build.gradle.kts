@@ -88,6 +88,14 @@ android {
                 "proguard-rules.pro"
             )
         }
+        // Release-like, non-debuggable build for on-device performance measurements.
+        // Signed with the debug key, not with the production release key.
+        create("performance") {
+            initWith(getByName("release"))
+            isDebuggable = false
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_1_8
