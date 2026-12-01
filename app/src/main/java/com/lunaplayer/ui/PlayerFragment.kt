@@ -738,6 +738,14 @@ class PlayerFragment : Fragment() {
                             preparedSettingsPage = inflater
                             inflater.prepareFirst(SettingsNavigationController.initialPageLayout(null, 0)) {
                                 android.util.Log.i("LunaSettings", "warmup.ready: elapsedMs=${SystemClock.elapsedRealtime() - now}")
+                                // The first page takes priority. Only prepare the detached shell if playback
+                                // is still quiet and the user has not opened settings in the meantime.
+                                if (preparedSettingsPage === inflater && canWarmSettings(allowPreparedPage = true)) {
+                                    val shellStartedAt = SystemClock.elapsedRealtime()
+                                    inflater.prepareShell {
+                                        android.util.Log.i("LunaSettings", "warmup.shellReady: elapsedMs=${SystemClock.elapsedRealtime() - shellStartedAt}")
+                                    }
+                                }
                             }
                             android.util.Log.i("LunaSettings", "warmup.request: bufferMs=${player.totalBufferedDuration}")
                             return@launch
@@ -750,12 +758,12 @@ class PlayerFragment : Fragment() {
         }
     }
 
-    private fun canWarmSettings(): Boolean {
+    private fun canWarmSettings(allowPreparedPage: Boolean = false): Boolean {
         val controller = _ui ?: return false
         val host = activity ?: return false
         val player = viewModel.player ?: return false
         return !host.isFinishing && !inPictureInPicture && embeddedSettings == null &&
-            preparedSettingsPage == null && viewLifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
+            (allowPreparedPage || preparedSettingsPage == null) && viewLifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
             view?.hasWindowFocus() == true && !controller.isInitialLoading && !controller.isErrorVisible &&
             !controller.controlsView.isVisible && !sideMenu.isShowing && !speedDialog.isShowing &&
             !controller.isPlaylistDialogShowing && resumeDialog?.isShowing != true &&
