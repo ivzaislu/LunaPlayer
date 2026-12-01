@@ -109,6 +109,7 @@ class PlayerManager(
     private var bufferAllocator: DefaultAllocator? = null
     private var networkBufferBytes: Int = C.LENGTH_UNSET
     private var preloadNextEpisode = false
+    private var episodePreloadEnabled = false
     private var measuredBandwidthBps: Long? = null
     private var bandwidthSampleTimeMs = 0L
     private val downloadRate = DownloadRateSampler()
@@ -135,7 +136,9 @@ class PlayerManager(
         Log.i("LunaNetwork", "startup $phase atMs=$sinceStart task=${info.loadTaskId} " +
             "window=${eventTime.windowIndex} type=${data.dataType} track=${data.trackType} " +
             "durationMs=${info.loadDurationMs} bytes=${info.bytesLoaded} " +
-            "mediaStartMs=${data.mediaStartTimeMs} mediaEndMs=${data.mediaEndTimeMs}")
+            "mediaStartMs=${data.mediaStartTimeMs} mediaEndMs=${data.mediaEndTimeMs} " +
+            "bitrate=${data.trackFormat?.bitrate} size=${data.trackFormat?.width}x${data.trackFormat?.height} " +
+            "selectionReason=${data.trackSelectionReason}")
     }
     private var loudnessEnhancer: LoudnessEnhancer? = null
     private var iecSink: IecCarrierSink? = null
@@ -600,6 +603,14 @@ class PlayerManager(
 
         // --- LoudnessEnhancer ---
         player.addListener(object : Player.Listener {
+            override fun onEvents(eventPlayer: Player, events: Player.Events) {
+                // Audio-only playback never produces a video frame sample.
+                if (eventPlayer === exoPlayer && eventPlayer.isPlaying &&
+                    !eventPlayer.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)) {
+                    enableEpisodePreloadAfterStartup(player)
+                }
+            }
+
             override fun onAudioSessionIdChanged(audioSessionId: Int) {
                 initLoudnessEnhancer(audioSessionId)
             }
@@ -757,7 +768,7 @@ class PlayerManager(
         })
 
         this.exoPlayer = player
-        configureEpisodePreload(player)
+        suspendEpisodePreload(player)
 
         // 6. Restore State
         if (currentMediaItems.isNotEmpty()) {
@@ -800,8 +811,8 @@ class PlayerManager(
     }
 
     private fun buildMediaSources(exoItems: List<Media3MediaItem>): List<MediaSource> {
-        // Передаем false вторым параметром. Это заставит плеер скачать первый .ts файл
-        // и проанализировать его структуру, вместо того чтобы гадать по пустому m3u8.
+        // false disables implicit CEA-608 when the multivariant playlist has no captions declaration.
+        // Chunkless preparation is a separate HlsMediaSource.Factory setting.
         val hlsExtractorFactory = DefaultHlsExtractorFactory(tsExtractorFlags, false)
 
         // Метаданные и заголовки принадлежат конкретному элементу, включая предзагрузку.
@@ -1056,7 +1067,7 @@ class PlayerManager(
             initializePlayer()
         } else {
             val sources = startupTrace("playlist.buildSources") { buildMediaSources(exoItems) }
-            exoPlayer?.let { configureEpisodePreload(it) }
+            exoPlayer?.let { suspendEpisodePreload(it) }
             startupTrace("playlist.setSources") { exoPlayer?.setMediaSources(sources, safeStartIndex, currentPosition) }
             exoPlayer?.playWhenReady = true
             startupTrace("playlist.prepare") { exoPlayer?.prepare() }
@@ -1073,6 +1084,8 @@ class PlayerManager(
         currentMediaItems = items
         currentWindowIndex = index
         currentPosition = positionMs
+        suspendEpisodePreload(player)
+        beginStartupNetworkTrace()
         player.setMediaSources(buildMediaSources(items), index, positionMs)
         player.playWhenReady = shouldPlay
         player.prepare()
@@ -1121,10 +1134,17 @@ class PlayerManager(
     fun getTrackMetadata(): Map<Int, UnifiedMetadataReader.TrackInfo> =
         exoPlayer?.currentMediaItem?.mediaId?.let { trackInfoByMediaId[it] }.orEmpty()
 
-    private fun configureEpisodePreload(player: ExoPlayer) {
-        player.setPreloadConfiguration(if (preloadNextEpisode)
-            ExoPlayer.PreloadConfiguration(10_000_000L)
-        else ExoPlayer.PreloadConfiguration.DEFAULT)
+    /** Keep the existing next-episode preloading policy, but only after current playback advances. */
+    private fun suspendEpisodePreload(player: ExoPlayer) {
+        episodePreloadEnabled = false
+        player.setPreloadConfiguration(ExoPlayer.PreloadConfiguration.DEFAULT)
+    }
+
+    private fun enableEpisodePreloadAfterStartup(player: ExoPlayer) {
+        if (player !== exoPlayer || !preloadNextEpisode || episodePreloadEnabled || !player.isPlaying) return
+        episodePreloadEnabled = true
+        player.setPreloadConfiguration(ExoPlayer.PreloadConfiguration(10_000_000L))
+        Log.i("LunaNetwork", "episodePreload enabled after playback startup")
     }
 
     // Оценка пропускной способности только после реального сетевого измерения.
@@ -1151,6 +1171,10 @@ class PlayerManager(
         lastVideoSamplePositionMs = position
         val report = videoFrameMonitor.sample(now, counters.renderedOutputBufferCount,
             counters.droppedBufferCount, format.frameRate, p.playbackParameters.speed) ?: return
+        // A single prerendered frame or READY alone is not proof that video is moving.
+        if (report.rendered > 1 && (positionDelta ?: 0L) > 0L) {
+            enableEpisodePreloadAfterStartup(p)
+        }
         val ahead = (p.bufferedPosition - position).coerceAtLeast(0L)
         val thermalStatus = if (Build.VERSION.SDK_INT >= 29) runCatching {
             (appContext.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager)?.currentThermalStatus
