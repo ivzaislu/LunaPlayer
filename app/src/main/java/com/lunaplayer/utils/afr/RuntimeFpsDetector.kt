@@ -40,10 +40,6 @@ class RuntimeFpsDetector {
             val TARGET_DURATION_US = 2_000_000L
             val MIN_SAMPLES = 30
             val ptsList = ArrayList<Long>(120)
-            // Reuse the FPS detector's existing listener: no second per-frame callback.
-            var lastTracePtsUs: Long? = null
-            var lastTraceCallbackNs = 0L
-            var traceCount = 0
 
             override fun onVideoFrameAboutToBeRendered(
                 presentationTimeUs: Long,
@@ -52,22 +48,6 @@ class RuntimeFpsDetector {
                 mediaFormat: android.media.MediaFormat?
             ) {
                 if (isDone) return
-
-                if (traceCount < 8) {
-                    val nowNs = System.nanoTime()
-                    val ptsDelta = lastTracePtsUs?.let { presentationTimeUs - it }
-                    val callbackDelta = if (lastTraceCallbackNs == 0L) null
-                        else (nowNs - lastTraceCallbackNs) / 1_000_000L
-                    if (traceCount < 3 || (ptsDelta != null && kotlin.math.abs(ptsDelta) > 250_000L) ||
-                        (callbackDelta != null && callbackDelta > 250L)) {
-                        android.util.Log.i("LunaCodec", "fpsProbe frame ptsUs=$presentationTimeUs " +
-                            "ptsDeltaUs=$ptsDelta callbackDeltaMs=$callbackDelta " +
-                            "releaseLeadMs=${(releaseTimeNs - nowNs) / 1_000_000L}")
-                        traceCount++
-                    }
-                    lastTracePtsUs = presentationTimeUs
-                    lastTraceCallbackNs = nowNs
-                }
 
                 if (warmup < WARMUP_FRAMES) {
                     warmup++

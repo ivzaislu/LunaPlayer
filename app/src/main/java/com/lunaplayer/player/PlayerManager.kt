@@ -109,7 +109,6 @@ class PlayerManager(
     private var bufferAllocator: DefaultAllocator? = null
     private var networkBufferBytes: Int = C.LENGTH_UNSET
     private var preloadNextEpisode = false
-    private var justPlusMediaIds: Set<String> = emptySet()
     private var episodePreloadEnabled = false
     private var measuredBandwidthBps: Long? = null
     private var bandwidthSampleTimeMs = 0L
@@ -828,23 +827,9 @@ class PlayerManager(
             val isHls = mimeType == MimeTypes.APPLICATION_M3U8
 
             if (isHls) {
-                // Controlled JustPlus HLS experiment: keep strict keyframes and rely on
-                // access-unit delimiters instead of the additional slice-header detector.
-                // Streams without AUDs may need the original compatibility flags.
-                val flags = HlsKeyframePolicy.flags(tsExtractorFlags, exoItem.mediaId in justPlusMediaIds)
-                if (exoItem.mediaId == exoItems.getOrNull(currentWindowIndex)?.mediaId) {
-                    Log.i("LunaNetwork", "hls.extractor flags=$flags " +
-                        "allowNonIdr=${flags and DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES != 0} " +
-                        "detectAccessUnits=${flags and DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS != 0}")
-                }
-                // Extractor factories are mutable; don't share one between playlist items.
-                val extractor = DefaultHlsExtractorFactory(flags, false)
-                val traceCurrent = exoItem.mediaId in justPlusMediaIds &&
-                    exoItem.mediaId == exoItems.getOrNull(currentWindowIndex)?.mediaId
                 HlsMediaSource.Factory(createParsingDataSourceFactory(headers, exoItem.mediaId))
-                    .setExtractorFactory(if (traceCurrent)
-                        HlsSampleTraceFactory(extractor, currentPosition.takeIf { it >= 0L } ?: 0L)
-                    else extractor)
+                    // Extractor factories are mutable; don't share one between playlist items.
+                    .setExtractorFactory(DefaultHlsExtractorFactory(tsExtractorFlags, false))
                     .setAllowChunklessPreparation(true)
                     .setPlaylistParserFactory(HlsStartupPlaylistParserFactory())
                     .setLoadErrorHandlingPolicy(loadErrorHandlingPolicy)
@@ -1059,7 +1044,6 @@ class PlayerManager(
                             shouldPlay: Boolean = true, resetTrackMetadata: Boolean = false) {
         if (resetTrackMetadata) items.getOrNull(index)?.uuid?.let { trackInfoByMediaId.remove(it) }
         headersByMediaId = items.associate { it.uuid to it.headers }
-        justPlusMediaIds = items.filter { it.justPlus != null }.mapTo(mutableSetOf()) { it.uuid }
         reloadMediaItems(items.map { buildExoItem(it) }, index, positionMs, shouldPlay)
     }
 
@@ -1068,7 +1052,6 @@ class PlayerManager(
         downloadRate.reset()
         trackInfoByMediaId.clear()
         preloadNextEpisode = items.size > 1 && items.all { it.justPlus != null }
-        justPlusMediaIds = items.filter { it.justPlus != null }.mapTo(mutableSetOf()) { it.uuid }
         resolvedMediaTypes.clear() // Очищаем кэш типов при новой загрузке
         resolvedMediaTypes.putAll(probedMediaTypes)
         probedMediaTypes.clear()
@@ -1138,7 +1121,6 @@ class PlayerManager(
             bufferAllocator = null
             currentMediaItems = emptyList()
             headersByMediaId = emptyMap()
-            justPlusMediaIds = emptySet()
             trackInfoByMediaId.clear()
             resolvedMediaTypes.clear()
             probedMediaTypes.clear()
