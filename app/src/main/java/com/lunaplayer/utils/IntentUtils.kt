@@ -49,6 +49,11 @@ object IntentUtils {
      */
     fun parseIntent(context: Context, intent: Intent): Pair<List<MediaItem>, Int> {
         parseJustPlusPlaylist(intent)?.let { return it.items to it.startIndex }
+        return parseLegacyIntent(context, intent)
+    }
+
+    /** Use only after the caller has ruled out the nested Just+ contract. */
+    internal fun parseLegacyIntent(context: Context, intent: Intent): Pair<List<MediaItem>, Int> {
         val dataUri = intent.data
         val extras = intent.extras ?: Bundle.EMPTY
 
