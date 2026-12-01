@@ -19,6 +19,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.common.audio.ChannelMixingAudioProcessor
+import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.util.Util
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.ResolvingDataSource
@@ -445,7 +446,8 @@ class PlayerManager(
                 eventListener: AudioRendererEventListener,
                 out: ArrayList<Renderer>
             ) {
-                // Решаем, какой Sink использовать
+                // Компрессор работает только в цепочке декодированного PCM, не в IEC/битстриме.
+                val levelSound = settingsRepo.isDynamicRangeCompressionEnabled() && !settingsRepo.isTunnelingEnabled()
                 val baseSink = if (settingsRepo.isStereoDownmixEnabled()) {
                     // Если нужен Downmix -> создаем свой Sink с процессором
 
@@ -484,13 +486,23 @@ class PlayerManager(
                         mixingProcessor.putChannelMixingMatrix(matrix)
                     }
 
+                    val processors = mutableListOf<AudioProcessor>(mixingProcessor)
+                    if (levelSound) processors.add(PcmDynamicsProcessor())
                     sinkBuilder.setAudioProcessorChain(
-                        DefaultAudioSink.DefaultAudioProcessorChain(mixingProcessor)
+                        DefaultAudioSink.DefaultAudioProcessorChain(*processors.toTypedArray())
                     )
 
                     sinkBuilder.build()
+                } else if (levelSound) {
+                    // Без даунмикса сохраняем количество каналов; PCM 16 bit обрабатывается,
+                    // прямой вывод кодированных форматов остаётся за AudioSink.
+                    DefaultAudioSink.Builder(appContext)
+                        .setEnableAudioOutputPlaybackParameters(true)
+                        .setEnableFloatOutput(false)
+                        .setAudioProcessorChain(DefaultAudioSink.DefaultAudioProcessorChain(PcmDynamicsProcessor()))
+                        .build()
                 } else {
-                    // Если Downmix не нужен -> используем стандартный (для Passthrough и т.д.)
+                    // Если обработка не нужна -> используем стандартный Sink
                     audioSink
                 }
                 // DTS-HD MA и TrueHD через несущую IEC 61937 поверх любого из Sink: даунмикс касается только

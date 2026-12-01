@@ -439,4 +439,9 @@
     <string name="luna_osd_rewind">Перамотка назад</string>
     <string name="luna_osd_forward">Перамотка наперад</string>
     <string name="luna_osd_next">Наступнае відэа</string>
+    <string name="luna_menu_segments">Сегменты</string>
+    <string name="luna_menu_sound">Гук</string>
+    <string name="luna_sound_leveling_off">Без выраўноўвання</string>
+    <string name="luna_sound_leveling_on">Выраўноўванне гучнасці</string>
+    <string name="luna_sound_leveling_desc">Ціхія гукі гучнейшыя, гучныя пікі цішэйшыя. Толькі PCM, без passthrough і тунэлявання. Пры змене прайграванне перазапускаецца з бягучай пазіцыі.</string>
 </resources>

@@ -451,4 +451,9 @@
     <string name="luna_osd_rewind">快退</string>
     <string name="luna_osd_forward">快进</string>
     <string name="luna_osd_next">下一个视频</string>
+    <string name="luna_menu_segments">片段</string>
+    <string name="luna_menu_sound">声音</string>
+    <string name="luna_sound_leveling_off">原始动态范围</string>
+    <string name="luna_sound_leveling_on">音量均衡</string>
+    <string name="luna_sound_leveling_desc">增强较轻的声音并降低响亮峰值。仅适用于 PCM，不适用于直通或隧道模式。更改后从当前位置重新开始播放。</string>
 </resources>

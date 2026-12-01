@@ -670,13 +670,42 @@ class PlayerFragment : Fragment() {
             when (selected.id) {
                 "audio" -> showAudioTrackMenu()
                 "subtitles" -> showSubtitlesMenu()
+                "segments" -> showSegmentsMenu()
+                "sound" -> showSoundMenu()
                 "speed" -> showPlaybackSpeedMenu()
-                "resize" -> showResizeMenu()
-                "aspect" -> showAspectRatioMenu()
                 "global_settings" -> {
                     sideMenuDialog?.dismiss()
                     startActivity(Intent(requireContext(), GlobalSettingsActivity::class.java))
                 }
+            }
+        }
+    }
+
+    private fun showSegmentsMenu(focusId: String? = null) {
+        showSideMenu(getString(R.string.luna_menu_segments), viewModel.getSegmentMenuItems(requireContext()), focusId) { item ->
+            when (item?.id) {
+                null -> showMainMenu("segments")
+                "intro" -> showSegmentModeMenu(false)
+                "credits" -> showSegmentModeMenu(true)
+            }
+        }
+    }
+
+    private fun showSegmentModeMenu(credits: Boolean) {
+        val title = if (credits) R.string.pref_skip_credits_mode else R.string.pref_skip_intro_mode
+        showSideMenu(getString(title), viewModel.getSegmentModeItems(requireContext(), credits)) { item ->
+            item?.id?.toIntOrNull()?.let { viewModel.setQuickSegmentMode(credits, it) }
+            showSegmentsMenu(if (credits) "credits" else "intro")
+        }
+    }
+
+    private fun showSoundMenu() {
+        showSideMenu(getString(R.string.luna_menu_sound), viewModel.getSoundMenuItems(requireContext())) { item ->
+            if (item == null) {
+                showMainMenu("sound")
+            } else {
+                sideMenuDialog?.dismiss()
+                viewModel.setSoundLeveling(item.id == "on")
             }
         }
     }
@@ -1021,7 +1050,7 @@ class PlayerFragment : Fragment() {
 
         sideMenuDialog?.show()
         val metrics = resources.displayMetrics
-        val menuWidth = (400 * metrics.density).toInt().coerceAtMost((metrics.widthPixels * 0.9f).toInt())
+        val menuWidth = (340 * metrics.density).toInt().coerceAtMost((metrics.widthPixels * 0.9f).toInt())
         sideMenuDialog?.window?.setLayout(menuWidth, ViewGroup.LayoutParams.MATCH_PARENT)
     }
 

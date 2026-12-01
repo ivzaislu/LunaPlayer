@@ -465,4 +465,9 @@
     <string name="luna_osd_rewind">Перемотка назад</string>
     <string name="luna_osd_forward">Перемотка вперёд</string>
     <string name="luna_osd_next">Следующее видео</string>
+    <string name="luna_menu_segments">Сегменты</string>
+    <string name="luna_menu_sound">Звук</string>
+    <string name="luna_sound_leveling_off">Без выравнивания</string>
+    <string name="luna_sound_leveling_on">Выравнивание громкости</string>
+    <string name="luna_sound_leveling_desc">Тихие звуки громче, громкие пики тише. Только PCM, без passthrough и туннелирования. При изменении плеер перезапускается с текущей позиции.</string>
 </resources>

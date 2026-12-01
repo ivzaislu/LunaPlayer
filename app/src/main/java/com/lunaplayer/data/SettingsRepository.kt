@@ -443,6 +443,10 @@ class SettingsRepository private constructor(context: Context) {
     fun getSubtitleAutoMode(): Int = prefs.getInt("subtitle_auto_mode", SUB_AUTO_DEFAULT)
     fun setSubtitleAutoMode(mode: Int) = prefs.edit { putInt("subtitle_auto_mode", mode) }
 
+    // Компрессия динамического диапазона PCM; по умолчанию звук не изменяется.
+    fun isDynamicRangeCompressionEnabled(): Boolean = prefs.getBoolean("pcm_dynamic_range", false)
+    fun setDynamicRangeCompressionEnabled(enabled: Boolean) = prefs.edit { putBoolean("pcm_dynamic_range", enabled) }
+
     fun getLoudnessBoost(): Int = prefs.getInt("loudness_boost", 0)
     fun setLoudnessBoost(boost: Int) = prefs.edit { putInt("loudness_boost", boost) }
 
@@ -643,7 +647,7 @@ class SettingsRepository private constructor(context: Context) {
     fun getHardSettingsSignature(): String {
         val videoParams = "${getVideoDecoderPriority()}_${isAv1ThroughputEnabled()}_${getAudioDecoderPriority()}_${isTunnelingEnabled()}_${getDvMode()}_${isHdAudioIecEnabled()}_${isHdr10PlusEnabled()}"
         val audioDownmix = "${isStereoDownmixEnabled()}_${getMixPreset()}_${getMixFront()}_${getMixCenter()}_${getMixRear()}_${getMixMiddle()}_${getMixLfe()}"
-        return "${videoParams}_${audioDownmix}_${getTargetBufferCorrectMB()}"
+        return "${videoParams}_${audioDownmix}_${getTargetBufferCorrectMB()}_${isDynamicRangeCompressionEnabled()}"
     }
 
     // --- Global Preferences Helpers ---

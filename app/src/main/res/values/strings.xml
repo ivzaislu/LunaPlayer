@@ -460,4 +460,9 @@
     <string name="luna_osd_rewind">Rewind</string>
     <string name="luna_osd_forward">Fast forward</string>
     <string name="luna_osd_next">Next video</string>
+    <string name="luna_menu_segments">Segments</string>
+    <string name="luna_menu_sound">Sound</string>
+    <string name="luna_sound_leveling_off">Original dynamics</string>
+    <string name="luna_sound_leveling_on">Volume leveling</string>
+    <string name="luna_sound_leveling_desc">Boost quiet sounds and reduce loud peaks. PCM only, not passthrough or tunneling. Changing this restarts playback at the current position.</string>
 </resources>

@@ -7,21 +7,23 @@
     android:orientation="horizontal"
     android:gravity="center_vertical"
     android:background="@drawable/bg_luna_player_menu_item"
-    android:layout_marginBottom="8dp"
+    android:layout_marginBottom="5dp"
     android:paddingHorizontal="14dp"
-    android:paddingVertical="10dp"
+    android:paddingVertical="8dp"
     android:focusable="true"
     android:clickable="true"
-    android:minHeight="60dp">
+    android:minHeight="50dp">
 
     <ImageView
         android:id="@+id/item_icon"
         android:duplicateParentState="true"
-        android:layout_width="24dp"
-        android:layout_height="24dp"
-        android:layout_marginEnd="16dp"
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:background="@drawable/bg_luna_dashboard_value"
+        android:padding="6dp"
+        android:layout_marginEnd="12dp"
         android:importantForAccessibility="no"
-        app:tint="@color/selector_luna_player_control" />
+        app:tint="@color/luna_dashboard_accent" />
 
     <LinearLayout
         android:layout_width="0dp"
