@@ -20,6 +20,23 @@ internal class TitleDubMemory(private val prefs: SharedPreferences) {
 
     fun get(item: JustPlusItem?): Entry? = key(item)?.let { id -> entries().firstOrNull { it.key == id } }
 
+    /** One consistent read of preferences for resolving an entire incoming playlist. */
+    internal inner class VoiceSnapshot(entries: List<Entry>) {
+        private val byKey = entries.associateBy { it.key }
+        private val orderedEntries = entries
+        private val habitsByLanguage = mutableMapOf<String, List<String>>()
+
+        fun get(item: JustPlusItem?): Voice? = key(item)?.let { byKey[it]?.voice }
+
+        fun habits(language: String): List<String> = habitsByLanguage.getOrPut(language) {
+            rank(orderedEntries.mapNotNull { entry ->
+                entry.voice?.takeIf { it.manual && it.language == language }?.label
+            })
+        }
+    }
+
+    fun voiceSnapshot(): VoiceSnapshot = VoiceSnapshot(entries())
+
     fun rememberAudio(item: JustPlusItem?, track: JustPlusTrackLogic.Track, manual: Boolean = true) {
         val id = key(item) ?: return
         val language = JustPlusTrackLogic.inferredLanguage(track)

@@ -91,6 +91,20 @@ class TitleDubMemoryTest {
     }
 
     @Test
+    fun `playlist voice snapshot keeps choices consistent and new snapshot sees updates`() {
+        val store = TitleDubMemory(prefs)
+        store.rememberVoice(meta(), "MVO | LostFilm")
+        val snapshot = store.voiceSnapshot()
+        val secondEpisode = meta(uri = "https://new.example/episode2").copy(episode = 2)
+        assertEquals(store.get(secondEpisode)?.voice, snapshot.get(secondEpisode))
+        val language = snapshot.get(secondEpisode)?.language ?: error("Expected language")
+        assertEquals(store.voiceHabits(language), snapshot.habits(language))
+        store.rememberVoice(meta(), "Original")
+        assertEquals("MVO | LostFilm", snapshot.get(secondEpisode)?.label)
+        assertEquals("Original", store.voiceSnapshot().get(secondEpisode)?.label)
+    }
+
+    @Test
     fun `store retains only 300 titles and refreshes repeated manual choice`() {
         val store = TitleDubMemory(prefs)
         for (i in 0 until 300) store.rememberVoice(meta(imdb = null, tmdb = (i + 1).toString()), "Original")

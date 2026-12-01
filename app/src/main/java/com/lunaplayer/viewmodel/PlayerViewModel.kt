@@ -1559,12 +1559,17 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         setHistorySource(null)
         // Внешний плейлист не разворачиваем как M3U: его индексы принадлежат LAMPA.
         val preferred = preferredVoiceLanguages()
-        val resolved = playlist.items.map { item ->
-            val memory = repository.titleDubMemory.get(item.justPlus)
-            val (choice, habitual) = JustPlusVariantLogic.initialVoice(item, memory?.voice, preferred,
-                repository.titleDubMemory::voiceHabits)
-            if (habitual) habitualVoiceItems.add(choice.uuid)
-            choice
+        val resolved = startupTrace("intent.resolveVoices") {
+            val memory by lazy { repository.titleDubMemory.voiceSnapshot() }
+            playlist.items.map { item ->
+                // Explicit caller selection and single-voice items need no preference lookup.
+                val voices = item.justPlus?.voices.orEmpty()
+                if (voices.size < 2 || voices.any { it.selected }) return@map item
+                val (choice, habitual) = JustPlusVariantLogic.initialVoice(item, memory.get(item.justPlus),
+                    preferred, memory::habits)
+                if (habitual) habitualVoiceItems.add(choice.uuid)
+                choice
+            }
         }
         loadPlaylist(resolved, playlist.startIndex)
         scheduleJustPlusReport()
