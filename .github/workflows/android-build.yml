@@ -30,6 +30,16 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
+      - name: Drawable audit tests
+        run: python3 -B -m unittest discover -s scripts -p test_audit_drawables.py
+
+      - name: Audit drawable resources
+        continue-on-error: true
+        shell: bash
+        run: |
+          python3 -B scripts/audit_drawables.py | tee /tmp/luna-drawable-audit.md
+          cat /tmp/luna-drawable-audit.md >> "$GITHUB_STEP_SUMMARY"
+
       - name: Unit tests
         run: ./gradlew testDebugUnitTest --stacktrace
 
