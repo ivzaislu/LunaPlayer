@@ -39,6 +39,7 @@ import kotlinx.coroutines.launch
 import com.lunaplayer.R
 import com.lunaplayer.data.SettingsRepository
 import com.lunaplayer.logic.TrackLogic
+import com.lunaplayer.logic.TrackMenuLogic
 import com.lunaplayer.logic.HomeLogic
 import com.lunaplayer.model.MenuItem
 import com.lunaplayer.model.PlaybackSpeed
@@ -718,9 +719,7 @@ class PlayerFragment : Fragment() {
                 showMainMenu("audio")
             } else {
                 if (itemId != null && itemId == viewModel.player?.currentMediaItem?.mediaId &&
-                    viewModel.getAudioTrackMenuItems(requireContext()).any {
-                        it.copy(isSelected = false) == selected.copy(isSelected = false)
-                    }) {
+                    TrackMenuLogic.containsSelection(viewModel.getAudioTrackMenuItems(requireContext()), selected)) {
                     viewModel.selectAudioMenuItem(selected.id)
                 }
                 sideMenu.dismiss()
@@ -743,9 +742,7 @@ class PlayerFragment : Fragment() {
                 showMainMenu("subtitles")
             } else {
                 val stillValid = itemId != null && itemId == viewModel.player?.currentMediaItem?.mediaId &&
-                    viewModel.getSubtitleMenuItems(requireContext()).any {
-                        it.copy(isSelected = false) == selected.copy(isSelected = false)
-                    }
+                    TrackMenuLogic.containsSelection(viewModel.getSubtitleMenuItems(requireContext()), selected)
                 sideMenu.dismiss()
                 if (stillValid) {
                     if (selected.id == SUBTITLE_MENU_LOAD_FILE) openSubtitleFile()

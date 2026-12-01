@@ -46,6 +46,7 @@ import com.lunaplayer.logic.StreamTypeLogic
 import com.lunaplayer.logic.PlaybackMenuLogic
 import com.lunaplayer.logic.PlaylistNavigationLogic
 import com.lunaplayer.logic.TrackLogic
+import com.lunaplayer.logic.TrackMenuLogic
 import com.lunaplayer.model.AspectRatioMode
 import com.lunaplayer.model.HistoryEntry
 import com.lunaplayer.model.HistorySource
@@ -1992,24 +1993,12 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         return null
     }
 
-    fun audioMenuCount(): Int {
-        val voices = getPlayingItem()?.justPlus?.voices.orEmpty()
-        return if (voices.isEmpty()) audioOptions.count { !it.isOff } else
-            voices.size + if (audioOptions.count { !it.isOff } > 1) audioOptions.count { !it.isOff } else 0
-    }
+    fun audioMenuCount(): Int =
+        TrackMenuLogic.audioCount(audioOptions, getPlayingItem()?.justPlus?.voices.orEmpty())
 
     fun getAudioTrackMenuItems(context: Context): List<MenuItem> {
-        val item = getPlayingItem()
-        val voices = item?.justPlus?.voices.orEmpty()
-        val external = voices.mapIndexed { index, voice ->
-            MenuItem("voice:$index", voice.label,
-                description = context.getString(R.string.track_external_voice),
-                isSelected = voice.label == item?.justPlus?.voiceLabel, data = voice)
-        }
-        val internal = audioOptions.mapIndexed { index, option ->
-            TrackLogic.trackMenuItem(option, context, index.toString(), index == currentAudioIndex)
-        }
-        return if (voices.isNotEmpty() && audioOptions.count { !it.isOff } <= 1) external else external + internal
+        val item = getPlayingItem()?.justPlus
+        return TrackMenuLogic.audioItems(context, audioOptions, currentAudioIndex, item?.voices.orEmpty(), item?.voiceLabel)
     }
 
     fun selectAudioMenuItem(id: String) {
@@ -2085,13 +2074,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         captureJustPlusProgress()
     }
 
-    fun getSubtitleMenuItems(context: Context): List<MenuItem> {
-        val tracks = subtitleOptions.mapIndexed { index, option ->
-            TrackLogic.trackMenuItem(option, context, index.toString(), index == currentSubtitleIndex)
-        }
-        // Пункт загрузки субтитров из файла - в конце списка
-        return tracks + MenuItem(SUBTITLE_MENU_LOAD_FILE, context.getString(R.string.subtitle_load_file))
-    }
+    fun getSubtitleMenuItems(context: Context): List<MenuItem> =
+        TrackMenuLogic.subtitleItems(context, subtitleOptions, currentSubtitleIndex)
 
     /**
      * Добавляет внешние субтитры к текущему видео и включает их.
@@ -2136,11 +2120,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 addAll(repository.getAudioTrackStats().map { it.signature })
             }
         }
-        for (signature in candidates) {
-            val idx = audioOptions.indexOfFirst { TrackLogic.audioTrackSignature(it) == signature }
-            if (idx != -1) return idx
-        }
-        return null
+        return TrackMenuLogic.rememberedAudioIndex(audioOptions, candidates)
     }
 
     private fun preferredSubtitleLanguages(): List<String> =
