@@ -37,6 +37,8 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -98,6 +100,7 @@ class FileBrowserActivity : AppCompatActivity() {
     private var location: Location = Location.Home
     private var rows: List<Row> = emptyList()
     private var loadJob: Job? = null
+    private var initialRoots: Deferred<List<StorageRoot>>? = null
     // Ждем возврата из экрана "Доступ ко всем файлам", чтобы обновить список
     private var waitingForAllFilesAccess = false
     // История развернута целиком (иначе первые HISTORY_PREVIEW записей)
@@ -126,6 +129,14 @@ class FileBrowserActivity : AppCompatActivity() {
             finish()
             return
         }
+        val canRead = hasReadPermission()
+        // Storage enumeration is independent of inflating the home screen. Do not start it
+        // before permission is granted; the consumer suspends rather than blocking UI.
+        if (canRead) {
+            initialRoots = lifecycleScope.async(Dispatchers.IO) {
+                startupTrace("home.initialRoots") { StorageRoots.list(this@FileBrowserActivity) }
+            }
+        }
         startupTrace("home.inflate") { setContentView(R.layout.activity_file_browser) }
         window.decorView.doOnPreDraw {
             Log.i("LunaStartup", "home.firstPreDraw: totalMs=${SystemClock.elapsedRealtime() - createdAt}")
@@ -147,6 +158,8 @@ class FileBrowserActivity : AppCompatActivity() {
                 }
             }
         }
+        // Both dimensions are constrained by the screen, never by row content.
+        list.setHasFixedSize(true)
         list.layoutManager = gridManager
         list.adapter = adapter
         list.itemAnimator = null
@@ -171,7 +184,7 @@ class FileBrowserActivity : AppCompatActivity() {
             }
         }
 
-        if (hasReadPermission()) openInitial() else permissionLauncher.launch(readPermission())
+        if (canRead) openInitial() else permissionLauncher.launch(readPermission())
     }
 
     override fun onResume() {
@@ -275,6 +288,7 @@ class FileBrowserActivity : AppCompatActivity() {
     }
 
     private fun open(target: Location, focusPath: String? = null) {
+        val requestedAt = SystemClock.elapsedRealtime()
         location = target
         header.text = when (target) {
             Location.Home -> getString(R.string.app_name)
@@ -299,8 +313,9 @@ class FileBrowserActivity : AppCompatActivity() {
                 Location.Home -> {
                     // StorageManager and /storage enumeration can block on slow/removable media.
                     // Publish both roots and their corresponding rows together on the UI thread.
+                    val prepared = initialRoots.also { initialRoots = null }
                     val (newRoots, homeRows) = withContext(Dispatchers.IO) {
-                        val discoveredRoots = StorageRoots.list(this@FileBrowserActivity)
+                        val discoveredRoots = prepared?.await() ?: StorageRoots.list(this@FileBrowserActivity)
                         discoveredRoots to rootRows(discoveredRoots)
                     }
                     roots = newRoots
@@ -333,6 +348,13 @@ class FileBrowserActivity : AppCompatActivity() {
             emptyView.setText(if (newRows == null) R.string.files_no_access else R.string.files_empty)
             focusRow(rows.indexOfFirst { it.path == focusPath && it.type != RowType.HEADER }.takeIf { it >= 0 }
                 ?: rows.indexOfFirst { it.type != RowType.PARENT && it.type != RowType.HEADER }.takeIf { it >= 0 } ?: 0)
+            if (nextHome) {
+                list.doOnPreDraw {
+                    if (rows === nextRows && location == target) {
+                        Log.i("LunaStartup", "home.rowsReady: totalMs=${SystemClock.elapsedRealtime() - requestedAt} count=${nextRows.size} reusedGrid=${diff != null}")
+                    }
+                }
+            }
         }
     }
 
