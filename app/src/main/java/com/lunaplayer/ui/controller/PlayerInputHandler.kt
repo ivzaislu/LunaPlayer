@@ -175,7 +175,7 @@ class PlayerInputHandler(
 
                 if (currentFocus?.id == R.id.seek_bar) {
                     handleSeekBarSeek(event.keyCode)
-                    onResetHideTimer()
+                    // Visible controls already extended their deadline at dispatch entry.
                     return true
                 }
                 return false

@@ -4,6 +4,8 @@ import android.app.Dialog
 import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.util.Log
 import android.view.Gravity
 import android.view.SurfaceView
 import android.view.View
@@ -18,6 +20,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.graphics.toColorInt
 import androidx.core.view.isVisible
+import androidx.core.view.doOnPreDraw
 import androidx.media3.common.PlaybackException
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.SubtitleView
@@ -157,6 +160,7 @@ class PlayerUiController(private val rootView: View) {
     }
 
     fun releaseArtwork() {
+        controlsShowGeneration++
         playlistGeneration++
         playlistDialog?.setOnDismissListener(null)
         playlistDialog?.dismiss()
@@ -562,9 +566,12 @@ class PlayerUiController(private val rootView: View) {
         aspectRatioFrame.translationY = (aspectRatioFrame.translationY + dy).coerceIn(-maxY, maxY)
     }
 
+    private var controlsShowGeneration = 0L
+
     fun showControls(focusOnSeekBar: Boolean = false) {
         if (inPictureInPicture || isInitialLoading) return
         val wasVisible = controlsView.isVisible
+        val startedAt = if (!wasVisible) SystemClock.elapsedRealtime() else 0L
         controlsView.visibility = View.VISIBLE
         topInfoPanel.visibility = View.VISIBLE
         renderInfoArtwork()
@@ -578,9 +585,20 @@ class PlayerUiController(private val rootView: View) {
         updateClockVisibility() // Скрываем одиночные часы, т.к. показана панель
 
         if (focusOnSeekBar) seekBar.requestFocus() else playPauseButton.requestFocus()
+        if (!wasVisible) {
+            val generation = ++controlsShowGeneration
+            val preparedAt = SystemClock.elapsedRealtime()
+            controlsView.doOnPreDraw {
+                if (controlsShowGeneration == generation && controlsView.isVisible) {
+                    Log.i("LunaStartup", "osd.firstPreDraw: totalMs=${SystemClock.elapsedRealtime() - startedAt} " +
+                        "prepareMs=${preparedAt - startedAt}")
+                }
+            }
+        }
     }
 
     fun hideControls(keepSkipFocus: Boolean = true) {
+        controlsShowGeneration++
         val preserveSkip = keepSkipFocus && skipSegmentButton.hasFocus()
         controlsView.visibility = View.GONE
         topInfoPanel.visibility = View.GONE

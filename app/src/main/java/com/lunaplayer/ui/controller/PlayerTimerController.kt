@@ -1,5 +1,7 @@
 package com.lunaplayer.ui.controller
 
+import android.os.SystemClock
+import android.text.TextUtils
 import android.text.format.DateFormat
 import android.widget.TextView
 import kotlinx.coroutines.CoroutineScope
@@ -20,6 +22,7 @@ class PlayerTimerController(
     private val clockViews: List<TextView>
 ) {
     private var controlsTimerJob: Job? = null
+    private val controlsDeadline = ControlsAutoHideDeadline()
     private var clockJob: Job? = null
 
     private var lastTimeStr: String = ""
@@ -56,23 +59,52 @@ class PlayerTimerController(
     private fun updateClockViews() {
         if (lastTimeStr.isEmpty()) return
         val content = if (bufferText.isNotEmpty()) "$bufferText • $lastTimeStr" else lastTimeStr
-        clockViews.forEach { it.text = content }
+        clockViews.forEach { if (!TextUtils.equals(it.text, content)) it.text = content }
     }
 
+    // Main-thread calls only. Extend the deadline instead of canceling/allocating a
+    // coroutine for every repeated DPAD event. The existing job wakes at most once
+    // at its old deadline, then sleeps for the remaining time.
     fun resetControlsTimer() {
-        controlsTimerJob?.cancel()
+        controlsDeadline.reset(SystemClock.uptimeMillis())
+        if (controlsTimerJob?.isActive == true) return
         controlsTimerJob = scope.launch {
-            delay(5000) // 5 sec auto-hide
-            onHideControls()
+            while (isActive) {
+                val remaining = controlsDeadline.remaining(SystemClock.uptimeMillis()) ?: return@launch
+                if (remaining == 0L) {
+                    controlsDeadline.clear()
+                    controlsTimerJob = null
+                    onHideControls()
+                    return@launch
+                }
+                delay(remaining)
+            }
         }
     }
 
     fun stopControlsTimer() {
+        controlsDeadline.clear()
         controlsTimerJob?.cancel()
+        controlsTimerJob = null
     }
 
     fun cleanup() {
-        controlsTimerJob?.cancel()
+        stopControlsTimer()
         clockJob?.cancel()
+        clockJob = null
+    }
+}
+
+internal class ControlsAutoHideDeadline {
+    private var deadline: Long? = null
+
+    fun reset(now: Long) {
+        deadline = now + 5000L
+    }
+
+    fun remaining(now: Long): Long? = deadline?.let { (it - now).coerceAtLeast(0L) }
+
+    fun clear() {
+        deadline = null
     }
 }
