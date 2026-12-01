@@ -5,6 +5,7 @@ import android.content.Context
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.core.view.doOnPreDraw
 import androidx.recyclerview.widget.RecyclerView
 import com.lunaplayer.R
 import com.lunaplayer.model.MenuItem
@@ -84,12 +85,13 @@ internal class PlaybackSideMenu {
                 if (token != generation || !isShowing) return@post
                 val target = focusIndex(newItems, initialFocusId) ?: return@post
                 recycler.scrollToPosition(target)
-                recycler.postDelayed({
+                // Wait for RecyclerView's actual layout, not a fixed 50 ms delay.
+                recycler.doOnPreDraw {
                     if (token == generation && isShowing &&
                         adapter?.currentList?.getOrNull(target)?.id == newItems[target].id) {
                         recycler.findViewHolderForAdapterPosition(target)?.itemView?.requestFocus()
                     }
-                }, 50)
+                }
             }
         }
 
