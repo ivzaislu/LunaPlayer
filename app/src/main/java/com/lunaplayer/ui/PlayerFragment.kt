@@ -30,6 +30,7 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.isVisible
+import androidx.core.view.doOnPreDraw
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
@@ -108,10 +109,6 @@ class PlayerFragment : Fragment() {
     private lateinit var inputHandler: PlayerInputHandler
     private lateinit var timerController: PlayerTimerController
 
-    // Жесты
-    private lateinit var gestureDetector: GestureDetector
-    private lateinit var touchHandler: PlayerTouchHandler
-
     // Накопление перемотки по двойному тапу
     private var doubleTapSeekSeconds = 0
     private val doubleTapResetHandler = Handler(Looper.getMainLooper())
@@ -133,7 +130,6 @@ class PlayerFragment : Fragment() {
     private var hiddenControlButtons: Set<String> = emptySet() // Кнопки, скрытые в настройках
 
     // Масштабирование двумя пальцами (только 2D)
-    private lateinit var scaleDetector: ScaleGestureDetector
     private var pinchZoom = 100f
     private var bufferDisplayMode = SettingsRepository.BUFFER_DISPLAY_OFF
     private var isSwipeSeeking = false
@@ -190,7 +186,8 @@ class PlayerFragment : Fragment() {
         // === ИНИЦИАЛИЗАЦИЯ ЖЕСТОВ ===
         val displayMetrics = resources.displayMetrics
 
-        touchHandler = PlayerTouchHandler(
+        // Remote-only sessions never need to allocate touch detectors during startup.
+        val touchHandler by lazy(LazyThreadSafetyMode.NONE) { PlayerTouchHandler(
             context = requireContext(),
             screenWidth = displayMetrics.widthPixels,
             onSingleTap = {
@@ -222,12 +219,12 @@ class PlayerFragment : Fragment() {
                 finishHorizontalSwipe()
             },
             isVerticalGesturesEnabled = { verticalGesturesEnabled }
-        )
+        ) }
 
-        gestureDetector = GestureDetector(requireContext(), touchHandler)
+        val gestureDetector by lazy(LazyThreadSafetyMode.NONE) { GestureDetector(requireContext(), touchHandler) }
 
         // Двумя пальцами: развести/свести - масштаб (режим "Масштаб" 100-200%), двигать - сдвиг картинки
-        scaleDetector = ScaleGestureDetector(requireContext(), object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+        val scaleDetector by lazy(LazyThreadSafetyMode.NONE) { ScaleGestureDetector(requireContext(), object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
             private var lastFocusX = 0f
             private var lastFocusY = 0f
 
@@ -257,7 +254,7 @@ class PlayerFragment : Fragment() {
         }).apply {
             // Двойной тап с протяжкой не масштабирует: двойной тап - перемотка
             isQuickScaleEnabled = false
-        }
+        } }
 
         // Вешаем слушатель на корневой контейнер
         view.findViewById<View>(R.id.root_container).setOnTouchListener { _, event ->
@@ -291,6 +288,15 @@ class PlayerFragment : Fragment() {
         view.viewTreeObserver.addOnWindowFocusChangeListener(skipWindowFocusListener)
         startupTrace("fragment.controls") { setupControls() }
         startupTrace("fragment.observers") { observeViewModel() }
+        // Update checks are independent of playback and must not run inside the initial traversal.
+        val owner = viewLifecycleOwner
+        view.doOnPreDraw {
+            view.post {
+                if (this.view === view && owner.lifecycle.currentState != Lifecycle.State.DESTROYED) {
+                    startupTrace("fragment.updateObservers") { observeUpdates() }
+                }
+            }
+        }
         setupBackPressedHandler()
         timerController.startClock()
 
@@ -1068,6 +1074,38 @@ class PlayerFragment : Fragment() {
         }
     }
 
+    private fun observeUpdates() {
+        updateViewModel.updateInfo.observe(viewLifecycleOwner) { info ->
+            // Версия приложения остаётся в глобальных настройках, не в OSD.
+            ui.buttonUpdate.isVisible = info != null
+            if (info != null) {
+                ui.buttonUpdate.text = getString(R.string.update_btn_update_fmt, info.version)
+                ui.buttonUpdate.alpha = 1.0f
+                ui.buttonUpdate.setOnClickListener {
+                    openGlobalSettings(R.id.item_update)
+                }
+            } else {
+                ui.buttonUpdate.setOnClickListener(null)
+            }
+        }
+
+        updateViewModel.isCheckingUpdates.observe(viewLifecycleOwner) { checking ->
+            if (checking) {
+                ui.buttonUpdate.text = getString(R.string.update_btn_checking)
+                ui.buttonUpdate.isEnabled = false
+            } else {
+                ui.buttonUpdate.isEnabled = true
+            }
+        }
+
+        updateViewModel.toastMessage.observe(viewLifecycleOwner) { msg ->
+            if (msg != null) {
+                Toast.makeText(requireContext().applicationContext, msg, Toast.LENGTH_LONG).show()
+                updateViewModel.clearToast()
+            }
+        }
+    }
+
     private fun observeViewModel() {
         viewModel.isPlaying.observe(viewLifecycleOwner) { isPlaying ->
             if (isPlaying) scheduleSettingsWarmup()
@@ -1110,37 +1148,6 @@ class PlayerFragment : Fragment() {
                     refreshLoadingArtwork()
                     showSkipSegmentButton()
                 }
-            }
-        }
-
-        // UpdateViewModel Observers
-        updateViewModel.updateInfo.observe(viewLifecycleOwner) { info ->
-            // Версия приложения остаётся в глобальных настройках, не в OSD.
-            ui.buttonUpdate.isVisible = info != null
-            if (info != null) {
-                ui.buttonUpdate.text = getString(R.string.update_btn_update_fmt, info.version)
-                ui.buttonUpdate.alpha = 1.0f
-                ui.buttonUpdate.setOnClickListener {
-                    openGlobalSettings(R.id.item_update)
-                }
-            } else {
-                ui.buttonUpdate.setOnClickListener(null)
-            }
-        }
-
-        updateViewModel.isCheckingUpdates.observe(viewLifecycleOwner) { checking ->
-            if (checking) {
-                ui.buttonUpdate.text = getString(R.string.update_btn_checking)
-                ui.buttonUpdate.isEnabled = false
-            } else {
-                ui.buttonUpdate.isEnabled = true
-            }
-        }
-
-        updateViewModel.toastMessage.observe(viewLifecycleOwner) { msg ->
-            if (msg != null) {
-                Toast.makeText(requireContext().applicationContext, msg, Toast.LENGTH_LONG).show()
-                updateViewModel.clearToast()
             }
         }
 
