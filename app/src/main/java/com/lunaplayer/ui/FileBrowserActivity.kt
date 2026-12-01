@@ -98,6 +98,7 @@ class FileBrowserActivity : AppCompatActivity() {
     // История развернута целиком (иначе первые HISTORY_PREVIEW записей)
     private var historyExpanded = false
     private var started = false
+    private var hasResumed = false
 
     // Медиасерверы DLNA: ищутся один раз при открытии экрана (и по "Искать снова")
     private var dlnaServers: List<DlnaServer> = emptyList()
@@ -165,10 +166,12 @@ class FileBrowserActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        val firstResume = !hasResumed
+        hasResumed = true
         if (waitingForAllFilesAccess) {
             waitingForAllFilesAccess = false
             open(location)
-        } else if (started && location == Location.Home) {
+        } else if (!firstResume && started && location == Location.Home) {
             // Возврат из плеера: история обновилась
             open(Location.Home, focusPath = focusedPath())
         }
@@ -230,10 +233,9 @@ class FileBrowserActivity : AppCompatActivity() {
     // ==================== НАВИГАЦИЯ ====================
 
     private fun openInitial() {
-        roots = StorageRoots.list(this)
         started = true
-        open(Location.Home)
-        searchDlna()
+        // Discovery already opens Home with its searching state; do not start a second load.
+        if (dlnaSearching) open(Location.Home) else searchDlna()
     }
 
     // Путь строки под фокусом, чтобы вернуть на нее фокус после обновления списка
@@ -264,7 +266,6 @@ class FileBrowserActivity : AppCompatActivity() {
 
     private fun open(target: Location, focusPath: String? = null) {
         location = target
-        if (target == Location.Home) roots = StorageRoots.list(this)
         header.text = when (target) {
             Location.Home -> getString(R.string.app_name)
             is Location.Local -> roots.firstOrNull { it.path == target.path }?.title ?: File(target.path).name
@@ -285,7 +286,16 @@ class FileBrowserActivity : AppCompatActivity() {
         loadJob?.cancel()
         loadJob = lifecycleScope.launch {
             val newRows = when (target) {
-                Location.Home -> withContext(Dispatchers.IO) { rootRows() }
+                Location.Home -> {
+                    // StorageManager and /storage enumeration can block on slow/removable media.
+                    // Publish both roots and their corresponding rows together on the UI thread.
+                    val (newRoots, homeRows) = withContext(Dispatchers.IO) {
+                        val discoveredRoots = StorageRoots.list(this@FileBrowserActivity)
+                        discoveredRoots to rootRows(discoveredRoots)
+                    }
+                    roots = newRoots
+                    homeRows
+                }
                 is Location.Local -> withContext(Dispatchers.IO) { dirRows(target.path) }
                 is Location.Dlna -> dlnaRows(target)
                 is Location.Smb -> withContext(Dispatchers.IO) { smbRows(target) }
@@ -313,13 +323,13 @@ class FileBrowserActivity : AppCompatActivity() {
     }
 
     /** Главный экран: передаём готовые данные, не связывая построение строк с Activity. */
-    private fun rootRows(): List<Row> = HomeRowsLogic.build(
+    private fun rootRows(storageRoots: List<StorageRoot>): List<Row> = HomeRowsLogic.build(
         context = this,
         history = repository.getWatchHistory(),
         historyExpanded = historyExpanded,
         playlists = repository.getSavedPlaylists(),
         hasAllFilesAccess = hasAllFilesAccess(),
-        roots = roots,
+        roots = storageRoots,
         smbServers = repository.getSmbServers(),
         dlnaServers = dlnaServers,
         dlnaSearching = dlnaSearching
