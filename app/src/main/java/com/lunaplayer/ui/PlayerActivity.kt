@@ -21,6 +21,10 @@ import android.os.SystemClock
 import android.util.Log
 import android.util.Rational
 import android.view.KeyEvent
+import android.view.FrameMetrics
+import android.view.Window
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -97,6 +101,11 @@ class PlayerActivity : AppCompatActivity() {
     private var isTrampoline = false
     private var isCompleted = false
     private var firstDrawSessionPosted = false
+    private var firstFrameMetricsListener: Window.OnFrameMetricsAvailableListener? = null
+    private var initialSetupAt = 0L
+    private var initialStartDoneAt = 0L
+    private var initialResumeDoneAt = 0L
+    private var initialPostResumeDoneAt = 0L
     private val publishSessionAfterDraw = Runnable {
         if (!isFinishing && !isDestroyed && !isTrampoline) {
             viewModel.publishMediaSession()
@@ -225,6 +234,9 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onStart() {
         startupTrace("activity.start") { super.onStart() }
+        if (initialSetupAt != 0L && initialStartDoneAt == 0L) {
+            initialStartDoneAt = SystemClock.elapsedRealtime()
+        }
     }
 
     override fun onResume() {
@@ -232,10 +244,16 @@ class PlayerActivity : AppCompatActivity() {
             super.onResume()
             updatePictureInPictureParams()
         }
+        if (initialSetupAt != 0L && initialResumeDoneAt == 0L) {
+            initialResumeDoneAt = SystemClock.elapsedRealtime()
+        }
     }
 
     override fun onPostResume() {
         startupTrace("activity.postResume") { super.onPostResume() }
+        if (initialSetupAt != 0L && initialPostResumeDoneAt == 0L) {
+            initialPostResumeDoneAt = SystemClock.elapsedRealtime()
+        }
     }
 
     override fun onStop() {
@@ -383,9 +401,18 @@ class PlayerActivity : AppCompatActivity() {
         }
         updatePictureInPictureParams()
         val setupReadyAt = SystemClock.elapsedRealtime()
+        initialSetupAt = setupReadyAt
+        observeFirstFrameMetrics()
         window.decorView.doOnPreDraw {
             val now = SystemClock.elapsedRealtime()
             Log.i("LunaStartup", "player firstPreDraw: totalMs=${now - createdAt} shellMs=${layoutReadyAt - createdAt} modelMs=${modelReadyAt - layoutReadyAt} contentMs=${fragmentReadyAt - modelReadyAt} setupMs=${setupReadyAt - fragmentReadyAt} preDrawMs=${now - setupReadyAt}")
+            val startDone = initialStartDoneAt
+            val resumeDone = initialResumeDoneAt
+            val postResumeDone = initialPostResumeDoneAt
+            fun duration(from: Long, to: Long): Long = if (from > 0 && to >= from) to - from else -1
+            Log.i("LunaStartup", "player.firstLifecycle: setupToStartMs=${duration(initialSetupAt, startDone)} " +
+                "startToResumeMs=${duration(startDone, resumeDone)} postResumeMs=${duration(resumeDone, postResumeDone)} " +
+                "postResumeToPreDrawMs=${duration(postResumeDone, now)}")
             if (!firstDrawSessionPosted) {
                 firstDrawSessionPosted = true
                 // Run after the current traversal, not between prepare() and the first frame.
@@ -394,7 +421,31 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
 
+    /** One frame only; never retain the continuously running metrics listener. */
+    private fun observeFirstFrameMetrics() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return
+        val listener = Window.OnFrameMetricsAvailableListener { _, metrics, dropped ->
+            if (firstFrameMetricsListener == null) return@OnFrameMetricsAvailableListener
+            fun ms(id: Int) = metrics.getMetric(id).let { if (it < 0L) -1L else it / 1_000_000L }
+            Log.i("LunaStartup", "player.frameMetrics: firstDraw=${metrics.getMetric(FrameMetrics.FIRST_DRAW_FRAME)} " +
+                "totalMs=${ms(FrameMetrics.TOTAL_DURATION)} layoutMs=${ms(FrameMetrics.LAYOUT_MEASURE_DURATION)} " +
+                "drawMs=${ms(FrameMetrics.DRAW_DURATION)} syncMs=${ms(FrameMetrics.SYNC_DURATION)} " +
+                "swapMs=${ms(FrameMetrics.SWAP_BUFFERS_DURATION)} droppedReports=$dropped")
+            clearFirstFrameMetrics()
+        }
+        firstFrameMetricsListener = listener
+        window.addOnFrameMetricsAvailableListener(listener, Handler(Looper.getMainLooper()))
+    }
+
+    private fun clearFirstFrameMetrics() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            firstFrameMetricsListener?.let { window.removeOnFrameMetricsAvailableListener(it) }
+        }
+        firstFrameMetricsListener = null
+    }
+
     override fun onDestroy() {
+        clearFirstFrameMetrics()
         Log.i(PIP_TAG, "onDestroy ${describe()} finishing=$isFinishing")
         window.decorView.removeCallbacks(publishSessionAfterDraw)
         startupOsdInflater?.release()

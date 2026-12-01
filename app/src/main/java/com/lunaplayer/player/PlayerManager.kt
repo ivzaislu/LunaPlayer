@@ -385,7 +385,9 @@ class PlayerManager(
             MediaCodecSelector.DEFAULT
         }
 
-        val trackSelector = startupTrace("engine.trackSelector") { DefaultTrackSelector(appContext) }
+        val trackSelector = startupTrace("engine.trackSelector") {
+            DefaultTrackSelector(appContext, PreparedHlsTrackSelection.Factory())
+        }
         val parametersBuilder = trackSelector.buildUponParameters()
             .setAllowInvalidateSelectionsOnRendererCapabilitiesChange(true)
             .setTunnelingEnabled(settingsRepo.isTunnelingEnabled())
