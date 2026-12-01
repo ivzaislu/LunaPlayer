@@ -44,6 +44,8 @@ import com.lunaplayer.BuildConfig
 import com.lunaplayer.R
 import com.lunaplayer.data.SettingsRepository
 import com.lunaplayer.model.JustPlusReportSession
+import com.lunaplayer.model.JustPlusPlaylist
+import com.lunaplayer.utils.StartupPreparation
 import com.lunaplayer.ui.controller.StartupOsdInflater
 import com.lunaplayer.utils.IntentUtils
 import com.lunaplayer.utils.isLunaTv
@@ -319,6 +321,18 @@ class PlayerActivity : AppCompatActivity() {
             return
         }
 
+        // Parse the external playlist while the independent UI and player model are created.
+        // Permission-gated and restored launches keep the existing synchronous path.
+        val launchIntent = intent
+        val scheme = launchIntent.data?.scheme
+        val preparedPlaylist = if (savedInstanceState == null &&
+            (scheme == null || scheme == "http" || scheme == "https") &&
+            runCatching { launchIntent.hasExtra("playlist") }.getOrDefault(false)) {
+            StartupPreparation(StartupPreparation.worker) {
+                startupTrace("intent.parseJustPlusWorker") { IntentUtils.parseJustPlusPlaylist(launchIntent) }
+            }
+        } else null
+
         // Держим экран включенным
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
@@ -366,7 +380,7 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         if (savedInstanceState == null) {
-            startupTrace("intent.load") { checkPermissionsAndHandleIntent(intent) }
+            startupTrace("intent.load") { checkPermissionsAndHandleIntent(launchIntent, preparedPlaylist) }
 
             val fragment = PlayerFragment.newInstance()
             playerFragment = fragment
@@ -485,12 +499,12 @@ class PlayerActivity : AppCompatActivity() {
         checkPermissionsAndHandleIntent(intent)
     }
 
-    private fun checkPermissionsAndHandleIntent(intent: Intent) {
+    private fun checkPermissionsAndHandleIntent(intent: Intent, preparedPlaylist: StartupPreparation<JustPlusPlaylist?>? = null) {
         val uri = intent.data
 
         // Если URI нет или это http/https, разрешение на файлы не нужно
         if (uri == null || uri.scheme == "http" || uri.scheme == "https") {
-            handleIntent(intent)
+            handleIntent(intent, preparedPlaylist)
             return
         }
 
@@ -515,11 +529,18 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
 
-    private fun handleIntent(intent: Intent?) {
+    private fun handleIntent(intent: Intent?, preparedPlaylist: StartupPreparation<JustPlusPlaylist?>? = null) {
         if (intent == null) return
 
         val session = try {
-            startupTrace("intent.parseJustPlus") { IntentUtils.parseJustPlusPlaylist(intent) }
+            if (preparedPlaylist != null) {
+                val waitingAt = SystemClock.elapsedRealtime()
+                try {
+                    preparedPlaylist.consume()
+                } finally {
+                    Log.i("LunaStartup", "intent.preparedJoin: ms=${SystemClock.elapsedRealtime() - waitingAt}")
+                }
+            } else startupTrace("intent.parseJustPlus") { IntentUtils.parseJustPlusPlaylist(intent) }
         } catch (e: Exception) {
             Log.w(PIP_TAG, "Invalid Just+ playlist", e)
             val result = JustPlusReportSession.refused(e.message ?: "Invalid playlist")
