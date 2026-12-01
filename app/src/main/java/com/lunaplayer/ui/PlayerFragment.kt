@@ -46,6 +46,7 @@ import com.lunaplayer.model.MenuItem
 import com.lunaplayer.model.PlaybackSpeed
 import com.lunaplayer.model.ResizeMode
 import com.lunaplayer.ui.adapter.SideMenuAdapter
+import com.lunaplayer.ui.controller.PlaybackLevelDialog
 import com.lunaplayer.ui.controller.PlayerInputHandler
 import com.lunaplayer.ui.controller.PlayerTimerController
 import com.lunaplayer.ui.controller.PlayerTouchHandler
@@ -70,7 +71,7 @@ class PlayerFragment : Fragment() {
 
     // Время первого нажатия "Назад" для подтверждения выхода
     private var lastExitBackPressMs = 0L
-    private var zoomDialog: Dialog? = null
+    private val speedDialog = PlaybackLevelDialog()
     private var resumeDialog: Dialog? = null
     private var groupDialog: Dialog? = null
     private var sideMenuGeneration = 0L
@@ -532,7 +533,7 @@ class PlayerFragment : Fragment() {
         }
         // Если сегмент появился в диалоге, ждём возврата фокуса окна.
         if (!button.hasWindowFocus() || sideMenuDialog?.isShowing == true ||
-            zoomDialog?.isShowing == true || controller.isPlaylistDialogShowing) return
+            speedDialog.isShowing || controller.isPlaylistDialogShowing) return
         if (button.hasFocus()) {
             skipFocusPending = false
             return
@@ -815,81 +816,17 @@ class PlayerFragment : Fragment() {
         val steps = ((PlaybackSpeed.CUSTOM_MAX - PlaybackSpeed.CUSTOM_MIN) / PlaybackSpeed.CUSTOM_STEP).roundToInt()
         fun speedAt(progress: Int) = PlaybackSpeed.normalize(PlaybackSpeed.CUSTOM_MIN + progress * PlaybackSpeed.CUSTOM_STEP)
         val current = PlaybackSpeed.normalize(viewModel.playbackSpeed.value ?: 1.0f)
-        showLevelDialog(
+        speedDialog.show(
+            context = requireContext(),
             max = steps,
             progress = ((current - PlaybackSpeed.CUSTOM_MIN) / PlaybackSpeed.CUSTOM_STEP).roundToInt(),
             title = { getString(R.string.playback_speed_custom_value, PlaybackSpeed.label(speedAt(it))) },
             onChange = { viewModel.setCustomPlaybackSpeed(speedAt(it)) },
             // После закрытия возвращаемся в меню скорости (sideMenuDialog все еще открыт)
-            onDismiss = { showPlaybackSpeedMenu(SPEED_MENU_CUSTOM) }
+            onDismiss = {
+                if (_ui != null && !inPictureInPicture) showPlaybackSpeedMenu(SPEED_MENU_CUSTOM)
+            }
         )
-    }
-
-    /**
-     * Диалог с ползунком пользовательской скорости: шаг 1 с пульта, OK закрывает.
-     * @param title заголовок для положения ползунка
-     * @param onChange новое положение, выбранное пользователем
-     */
-    private fun showLevelDialog(
-        max: Int,
-        progress: Int,
-        title: (Int) -> String,
-        onChange: (Int) -> Unit,
-        onDismiss: () -> Unit
-    ) {
-        zoomDialog?.setOnDismissListener(null)
-        zoomDialog?.dismiss()
-        zoomDialog = Dialog(requireContext(), R.style.Theme_App_Dialog)
-        zoomDialog?.setContentView(R.layout.dialog_zoom_level)
-
-        val titleView = zoomDialog?.findViewById<TextView>(R.id.dialog_title)
-        val seekBar = zoomDialog?.findViewById<android.widget.SeekBar>(R.id.seek_zoom)
-        var isDpadChange = false
-
-        seekBar?.max = max
-        seekBar?.progress = progress.coerceIn(0, max)
-        titleView?.text = title(seekBar?.progress ?: progress)
-
-        seekBar?.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(sb: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
-                // Обновляем заголовок при изменении
-                titleView?.text = title(progress)
-                if (fromUser || isDpadChange) onChange(progress)
-            }
-            override fun onStartTrackingTouch(sb: android.widget.SeekBar?) {}
-            override fun onStopTrackingTouch(sb: android.widget.SeekBar?) {}
-        })
-
-        // Перехват DPAD для шага 1 и закрытия по OK
-        seekBar?.setOnKeyListener { _, keyCode, event ->
-            if (event.action == KeyEvent.ACTION_DOWN) {
-                when (keyCode) {
-                    KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                        val delta = if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1
-                        isDpadChange = true
-                        seekBar.progress = (seekBar.progress + delta).coerceIn(0, seekBar.max)
-                        isDpadChange = false
-                        return@setOnKeyListener true
-                    }
-                    KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
-                        // Нажатие OK/Center на SeekBar закрывает диалог
-                        zoomDialog?.dismiss()
-                        return@setOnKeyListener true
-                    }
-                }
-            }
-            false // Передаем дальше
-        }
-
-        val dialog = zoomDialog ?: return
-        dialog.setOnDismissListener {
-            if (zoomDialog === dialog) {
-                zoomDialog = null
-                if (_ui != null && !inPictureInPicture) onDismiss()
-            }
-        }
-        dialog.show()
-        seekBar?.requestFocus()
     }
 
     /** Обновляет пункты открытого бокового меню (например, отметку выбранного), не теряя обработку кликов. */
@@ -1622,14 +1559,12 @@ class PlayerFragment : Fragment() {
     private fun closeAuxiliaryDialogs() {
         sideMenuGeneration++
         sideMenuDialog?.setOnDismissListener(null)
-        zoomDialog?.setOnDismissListener(null)
         resumeDialog?.setOnCancelListener(null)
         groupDialog?.dismiss()
         groupDialog = null
         resumeDialog?.dismiss()
         resumeDialog = null
-        zoomDialog?.dismiss()
-        zoomDialog = null
+        speedDialog.dismissSilently()
         sideMenuDialog?.dismiss()
         sideMenuDialog?.findViewById<RecyclerView>(R.id.menu_recycler)?.adapter = null
         sideMenuDialog = null
