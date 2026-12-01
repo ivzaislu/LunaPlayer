@@ -1,10 +1,8 @@
 <resources>
-    <!-- Base application theme. -->
+    <!-- Полноэкранная тема Luna. -->
     <style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
         <!-- Устанавливаем полноэкранный режим -->
         <item name="android:windowFullscreen">true</item>
-        <!-- Убираем фон окна, так как у нас свой черный фон в layout -->
-<!--        <item name="android:windowBackground">@android:color/transparent</item>-->
     </style>
 
     <!-- Базовый стиль для всех кастомных диалогов в приложении -->
@@ -29,7 +27,7 @@
     <style name="PlayerControlButton">
         <item name="android:layout_width">48dp</item>
         <item name="android:layout_height">48dp</item>
-        <item name="android:background">@drawable/bg_luna_osd_button</item>
+        <item name="android:background">@drawable/bg_luna_player_control</item>
         <item name="android:scaleType">fitCenter</item>
         <item name="android:padding">4dp</item>
         <item name="android:focusable">true</item>
@@ -41,39 +39,4 @@
         <item name="android:padding">3dp</item>
     </style>
 
-    <!-- Стили для экрана настроек -->
-
-    <style name="SettingsItemContainer">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:orientation">horizontal</item>
-        <item name="android:gravity">center_vertical</item>
-        <item name="android:background">@drawable/bg_selector_menu_item</item>
-        <item name="android:padding">16dp</item>
-        <item name="android:layout_marginBottom">4dp</item>
-        <item name="android:focusable">true</item>
-        <item name="android:clickable">true</item>
-    </style>
-
-
-
-    <style name="SettingsItemValue">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:textColor">@color/selector_settings_primary</item>
-        <item name="android:textSize">14sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:layout_marginStart">16dp</item>
-        <!-- Важно: дублируем состояние родителя -->
-        <item name="android:duplicateParentState">true</item>
-    </style>
-    <!-- Отдельный стиль глобальных настроек: остальные экраны не затрагиваем. -->
-    <style name="LunaSettingsItemContainer" parent="SettingsItemContainer">
-        <item name="android:background">@drawable/bg_luna_side_item</item>
-        <item name="android:minHeight">60dp</item>
-        <item name="android:padding">12dp</item>
-        <item name="android:layout_marginBottom">8dp</item>
-    </style>
-
-    <!-- На компактных экранах значение под описанием, чтобы текст не сжимался в узкую колонку. -->
 </resources>

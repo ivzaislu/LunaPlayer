@@ -117,7 +117,6 @@
                         android:layout_marginEnd="3dp"
                         android:contentDescription="@string/luna_osd_previous"
                         android:src="@drawable/ic_luna_player_previous"
-                        android:background="@drawable/bg_luna_player_control"
                         app:tint="@color/selector_luna_player_control"
                         android:padding="9dp"
                         android:nextFocusUp="@id/seek_bar" />
@@ -129,7 +128,6 @@
                         android:layout_marginEnd="3dp"
                         android:contentDescription="@string/luna_osd_rewind"
                         android:src="@drawable/ic_luna_player_rewind"
-                        android:background="@drawable/bg_luna_player_control"
                         app:tint="@color/selector_luna_player_control"
                         android:layout_marginHorizontal="2dp"
                         android:padding="9dp"
@@ -157,7 +155,6 @@
                         android:layout_marginEnd="3dp"
                         android:contentDescription="@string/luna_osd_forward"
                         android:src="@drawable/ic_luna_player_forward"
-                        android:background="@drawable/bg_luna_player_control"
                         app:tint="@color/selector_luna_player_control"
                         android:layout_marginHorizontal="2dp"
                         android:padding="9dp"
@@ -170,7 +167,6 @@
                         android:layout_marginEnd="3dp"
                         android:contentDescription="@string/luna_osd_next"
                         android:src="@drawable/ic_luna_player_next"
-                        android:background="@drawable/bg_luna_player_control"
                         app:tint="@color/selector_luna_player_control"
                         android:padding="9dp"
                         android:nextFocusUp="@id/seek_bar" />
@@ -216,7 +212,6 @@
                         android:layout_marginEnd="3dp"
                         android:contentDescription="@string/picture_in_picture"
                         android:src="@drawable/ic_luna_player_pip"
-                        android:background="@drawable/bg_luna_player_control"
                         app:tint="@color/selector_luna_player_control"
                         android:padding="8dp"
                         android:visibility="gone"
@@ -248,7 +243,6 @@
                         android:layout_marginEnd="3dp"
                         android:contentDescription="@string/playlist"
                         android:src="@drawable/ic_luna_library_playlist"
-                        android:background="@drawable/bg_luna_player_control"
                         app:tint="@color/selector_luna_player_control"
                         android:padding="8dp"
                         android:nextFocusUp="@id/seek_bar" />
@@ -259,7 +253,6 @@
                         android:layout_marginEnd="3dp"
                         android:contentDescription="@string/button_label_audio"
                         android:src="@drawable/ic_luna_audio"
-                        android:background="@drawable/bg_luna_player_control"
                         app:tint="@color/selector_luna_player_control"
                         android:padding="8dp"
                         android:nextFocusUp="@id/seek_bar" />
@@ -270,7 +263,6 @@
                         android:layout_marginEnd="3dp"
                         android:contentDescription="@string/button_label_subtitles"
                         android:src="@drawable/ic_luna_subtitles"
-                        android:background="@drawable/bg_luna_player_control"
                         app:tint="@color/selector_luna_player_control"
                         android:padding="8dp"
                         android:nextFocusUp="@id/seek_bar" />
@@ -282,7 +274,6 @@
                         android:layout_marginEnd="3dp"
                         android:contentDescription="@string/Settings"
                         android:src="@drawable/ic_luna_library_settings"
-                        android:background="@drawable/bg_luna_player_control"
                         app:tint="@color/selector_luna_player_control"
                         android:padding="8dp"
                         android:nextFocusUp="@id/seek_bar" />
