@@ -91,14 +91,18 @@ object IntentUtils {
         val warnings = mutableListOf<String>()
         val rootTracks = parseTrackPreferences(root, "playlist", warnings)
         val rootHeaders = justPlusHeaders(root)
+        // Root metadata is shared by all episodes; validate each fallback only once.
+        val rootTitle by lazy(LazyThreadSafetyMode.NONE) { root.nonBlank("title") }
+        val rootLogo by lazy(LazyThreadSafetyMode.NONE) { remoteArtworkUri(root.nonBlank("logo")) }
+        val rootBackground by lazy(LazyThreadSafetyMode.NONE) { remoteArtworkUri(root.nonBlank("background")) }
         val items = rawItems.mapIndexed { i, raw ->
             val item = raw as? Bundle ?: throw IllegalArgumentException("playlist.items[$i] must be a Bundle")
-            val title = item.nonBlank("title") ?: root.nonBlank("title")
+            val title = item.nonBlank("title") ?: rootTitle
             val episodeTitle = item.nonBlank("episode_title")
             val uri = item.nonBlank("uri")?.toUri()
             val qualities = parseQualities(item)
             val itemTracks = parseTrackPreferences(item, "items[$i]", warnings)
-            val strictSubtitles = listOfNotNull(rootTracks.subtitle.index, itemTracks.subtitle.index).any { it >= 0 }
+            val strictSubtitles = (rootTracks.subtitle.index ?: -1) >= 0 || (itemTracks.subtitle.index ?: -1) >= 0
             val itemSubtitles = parseJustPlusSubtitles(item, "items[$i]", warnings, strictSubtitles)
             val rawVoices = bundleEntries(item, "voices")
             require(rawVoices.isEmpty() || (uri == null && qualities.isEmpty())) {
@@ -135,8 +139,8 @@ object IntentUtils {
                 startPositionMs = position ?: 0L,
                 justPlus = JustPlusItem(
                     sourceUri = uri ?: stream, seriesTitle = title, episodeTitle = episodeTitle,
-                    logo = remoteArtworkUri(item.nonBlank("logo")) ?: remoteArtworkUri(root.nonBlank("logo")),
-                    background = remoteArtworkUri(item.nonBlank("background")) ?: remoteArtworkUri(root.nonBlank("background")),
+                    logo = remoteArtworkUri(item.nonBlank("logo")) ?: rootLogo,
+                    background = remoteArtworkUri(item.nonBlank("background")) ?: rootBackground,
                     imdbId = item.nonBlank("imdb_id"), tmdbId = item.nonBlank("tmdb_id"),
                     season = (item.get("season") as? Int), episode = (item.get("episode") as? Int),
                     positionMs = position, segments = item.nonBlank("segments"),
@@ -158,8 +162,8 @@ object IntentUtils {
     }.getOrNull()
 
     private fun remoteArtworkUri(value: String?): Uri? = value?.toUri()?.takeIf {
-        it.scheme?.lowercase(java.util.Locale.ROOT) in setOf("https", "http") &&
-            !it.host.isNullOrBlank() && it.userInfo == null
+        val scheme = it.scheme?.lowercase(java.util.Locale.ROOT)
+        (scheme == "https" || scheme == "http") && !it.host.isNullOrBlank() && it.userInfo == null
     }
 
     private fun Bundle.nonBlank(key: String): String? = getString(key)?.takeIf { it.isNotBlank() }
@@ -210,8 +214,16 @@ object IntentUtils {
         }
     }
 
+    private val trackPreferenceKeys = listOf("audio", "subtitle").flatMap { prefix ->
+        listOf("languages", "language", "label", "index", "language_ordinal", "language_count").map { suffix -> "${prefix}_$suffix" }
+    }
+    private val emptyTrackPreferences = JustPlusTrackPreferences()
+
     @Suppress("DEPRECATION")
     private fun parseTrackPreferences(bundle: Bundle, path: String, warnings: MutableList<String>): JustPlusTrackPreferences {
+        // Most episodes have no explicit track preferences. Keep validation for any supplied key,
+        // including malformed or null values; only bypass parsing if all keys are absent.
+        if (trackPreferenceKeys.none { bundle.containsKey(it) }) return emptyTrackPreferences
         fun read(prefix: String, subtitle: Boolean): JustPlusTrackRequest {
             fun warn(key: String, problem: String) { warnings.add("$path.$key: $problem") }
             fun integer(suffix: String, minimum: Int): Int? {
