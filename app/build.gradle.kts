@@ -137,15 +137,24 @@ if (customDecoderDir != null || selectedMedia3Version == "1.11.1") {
         "1.11.1" -> "8c6678b657ede1e7883fc164ef73ed483c7796c3"
         else -> error("Unknown Media3 source revision")
     }
-    require(provenance.isFile && provenance.readLines().contains("media3=$expectedCommit")) {
-        "Decoder sources.txt must match Media3 $selectedMedia3Version"
+    val expectedNdk = when (selectedMedia3Version) {
+        "1.9.0" -> "27.0.12077973"
+        "1.11.1" -> "28.2.13676358"
+        else -> error("Unknown Media3 toolchain")
     }
-    val lines = provenance.readLines()
-    require(lines.contains("cpu_features=d3b2440fcfc25fe8e6d0d4a85f06d68e98312f5b")) {
-        "Rebuild decoders with the corrected NEON detection"
-    }
-    require(lines.contains("codecs=vorbis opus flac alac pcm_mulaw pcm_alaw mp3 amrnb amrwb aac ac3 eac3 dca mlp truehd")) {
-        "Expected audio-only FFmpeg"
+    // Проверяем весь манифест, как при замене AAR в CI, а не только ревизию Media3.
+    // Сортировка допускает иной порядок строк, но не лишние или повторяющиеся ключи.
+    val expectedSources = listOf(
+        "media3=$expectedCommit",
+        "media3_version=$selectedMedia3Version",
+        "ffmpeg=c41ff724ede7da657762d61097e26fac296c53bf",
+        "dav1d=42b2b24fb8819f1ed3643aa9cf2a62f03868e3aa",
+        "cpu_features=d3b2440fcfc25fe8e6d0d4a85f06d68e98312f5b",
+        "ndk=$expectedNdk",
+        "codecs=vorbis opus flac alac pcm_mulaw pcm_alaw mp3 amrnb amrwb aac ac3 eac3 dca mlp truehd"
+    )
+    require(provenance.isFile && provenance.readLines().sorted() == expectedSources.sorted()) {
+        "Decoder sources.txt must match the pinned Media3 $selectedMedia3Version build configuration"
     }
     val checksums = decoderDir.resolve("SHA256SUMS")
     require(checksums.isFile) { "Missing decoder checksums" }
