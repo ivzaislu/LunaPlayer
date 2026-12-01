@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Build the Media3-compatible FFmpeg and dav1d AARs from pinned sources.
-# FFmpeg's additional native video decoders are preparation only; upstream
-# Media3 1.9.0 does not contain a functional FFmpeg video renderer.
+# FFmpeg is audio-only; video uses MediaCodec or dav1d for AV1.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -11,7 +10,7 @@ out="$(cd "$out" && pwd)"
 sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 : "${sdk:?Set ANDROID_HOME or ANDROID_SDK_ROOT}"
 # Только проверенные ревизии; обе нативные библиотеки собираются из одной версии.
-version="${2:-1.9.0}"
+version="${2:-1.11.1}"
 case "$version" in
     1.9.0)
         media_sha=7cc1056f840ce226598d3b990d4a6f7cd17e2831
@@ -88,11 +87,23 @@ p.write_text(s.replace(needle, needle + """
 PY
 echo "NEON compile-time checks passed (ARM64, ARMv7 NEON and non-NEON)"
 
-# Preserve the existing audio formats, and compile common video codecs into
-# libavcodec. The native video renderer is a separate integration task.
-codecs=(vorbis opus flac alac pcm_mulaw pcm_alaw mp3 amrnb amrwb aac ac3 eac3 dca mlp truehd
-        h264 hevc av1 vp8 vp9 mpeg2video mpeg4 h263 vc1 wmv3 mjpeg prores flv)
+# FFmpeg только для аудио. Сохраняем исходный набор аудиодекодеров.
+codecs=(vorbis opus flac alac pcm_mulaw pcm_alaw mp3 amrnb amrwb aac ac3 eac3 dca mlp truehd)
 bash "$ff/jni/build_ffmpeg.sh" "$ff" "$ndk" linux-x86_64 21 "${codecs[@]}"
+# Проверяем содержимое каждой статической библиотеки, а не только параметры configure.
+for abi in armeabi-v7a arm64-v8a x86 x86_64; do
+    archive="$ff/jni/ffmpeg/android-libs/$abi/libavcodec.a"
+    symbols="$tmp/ffmpeg-$abi-symbols.txt"
+    "$toolchain/llvm-nm" --defined-only --extern-only "$archive" | awk 'NF {print $NF}' > "$symbols"
+    for codec in aac ac3 eac3 dca mlp truehd flac opus; do
+        grep -Fxq "ff_${codec}_decoder" "$symbols" || { echo "Missing FFmpeg audio decoder $codec ($abi)" >&2; exit 1; }
+    done
+    if grep -Ex 'ff_(h264|hevc|av1|libdav1d|vp8|vp9|mpeg2video|mpeg4|h263|vc1|wmv3|mjpeg|prores|flv)_decoder' "$symbols"; then
+        echo "Unexpected FFmpeg video decoder ($abi)" >&2
+        exit 1
+    fi
+    echo "FFmpeg audio-only symbols verified: $abi"
+done
 bash "$av1/jni/build_dav1d.sh" "$av1" "$ndk" linux-x86_64
 
 # JNI и статические библиотеки должны использовать тот же NDK.

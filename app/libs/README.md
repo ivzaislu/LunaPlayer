@@ -1,297 +1,36 @@
-# Prebuilt native libraries (AAR)
+# Luna native libraries
 
-## Luna native decoder builds
+Luna uses device MediaCodec for video, dav1d for software AV1, FFmpeg for software audio, and libdovi for Dolby Vision profile conversion. There is no FFmpeg video renderer. The native FFmpeg build contains audio decoders only.
 
-Use `scripts/build-decoders.sh` with Android SDK/NDK on Linux to build new AARs from pinned upstream sources rather than reuse inherited binaries. The `Native decoders` GitHub Actions workflow builds and validates these libraries separately and assembles Luna with `-PlunaDecoderDir=<absolute path>`; it never signs or publishes a release. The normal build keeps using Media3 1.9.0 and the checked-in AARs until a verified replacement is installed.
+## Rebuilding FFmpeg and AV1
 
-For an experimental comparison with the newer decoder integration (including the upstream dav1d JNI buffer-management changes), select Media3 1.11.1 in the Native decoders workflow. Install NDK 28.2.13676358 for this version; Media3 1.9.0 continues to use NDK 27.0.12077973. The script checks source.properties and does not set the deprecated global ndk.dir. It builds both AARs from the matching upstream revision, compiles Luna and runs unit tests. Locally: `bash scripts/build-decoders.sh /tmp/luna-decoders 1.11.1`, then `./gradlew -PlunaMedia3Version=1.11.1 -PlunaDecoderDir=/tmp/luna-decoders assembleDebug`. Gradle rejects a mismatched sources.txt. This test APK retains the same application ID, so use a compatible signing key to install over the normal build; no playback quality downgrade is applied. The newer renderer does not guarantee smoother 4K AV1 until tested on the device. Both native builds use cpu_features v0.10.1, with compiler checks for ARM64 and ARMv7 NEON detection. This addresses the false `Neon is not supported` initialization failure caused by the old macro check; actual runtime decoding still needs device verification. Debug APKs do not include LeakCanary by default (its 2.14 ViewModel watcher crashes with the newer Lifecycle API). Leak diagnostics are opt-in with `-PlunaLeakCanary=true` for the default Media3 build only.
+The source revisions, toolchain and NEON checks are pinned in `scripts/build-decoders.sh`. For Media3 1.11.1 install Android SDK 36, NDK 28.2.13676358, CMake 3.22.1, JDK 17, Git, Bash, Meson, Ninja, NASM and Python 3 on Linux.
 
-The FFmpeg build enables additional native video codecs as preparation for a real video backend, but Media3 1.9.0's `ExperimentalFfmpegVideoRenderer` is a stub. This AAR currently provides working audio decoding only; compiling H.264/HEVC/AV1 into libavcodec is not equivalent to integrating a video renderer. Luna explicitly excludes that stub. AV1 continues through device MediaCodec or the freshly built dav1d extension. Hardware decoding remains preferred by default.
+```bash
+bash scripts/build-decoders.sh /tmp/luna-decoders 1.11.1
+./gradlew -PlunaMedia3Version=1.11.1 -PlunaDecoderDir=/tmp/luna-decoders assembleDebug testDebugUnitTest
+```
 
+The `Native decoders` workflow builds all four Android ABIs, verifies NEON and the audio-only FFmpeg symbols, checks the AARs, compiles the app and runs unit tests. On the one-time migration from Media3 1.9.0, a separate job on `dev/chatgpt` replaces the two inherited AARs and the Media3 version together after testing the ordinary build with no Gradle overrides. It refuses to overwrite a branch that has advanced. No release or tag is published.
 
-This folder contains prebuilt AARs that `app/build.gradle.kts` picks up automatically (`fileTree("libs") { include("*.aar") }`):
+After migration, the usual Android Studio build or `./gradlew assembleDebug` uses the committed AARs and checks their SHA-256 digests and `sources.txt`. AARs from an older Media3 or from a build containing FFmpeg video codecs are rejected. Keep the two AARs, checksums, source manifest and license notices together when updating native dependencies. AARs from `1.9.0` must not be mixed with `1.11.1`.
 
-| File | Module | Purpose |
-| :--- | :--- | :--- |
-| `lib-decoder-ffmpeg-release.aar` | `androidx.media3:lib-decoder-ffmpeg` | Software audio decoders (AC3/E-AC3/DTS/TrueHD and more) |
-| `lib-decoder-av1-release.aar` | `androidx.media3:lib-decoder-av1` | Software AV1 video decoder (dav1d) |
-| `lib-dovi-release.aar` | `:dovi` (this repository) | Dolby Vision Profile 7 → 8.1 conversion (`libdovi_bridge.so`: JNI bridge + libdovi) |
+Debug APKs exclude LeakCanary 2.14 because of its incompatibility with newer AndroidX Lifecycle. The AV1 throughput experiment remains optional; the ordinary mode retains upstream dav1d settings.
 
-**The AARs must be built from the same Media3 version as `media3` in `gradle/libs.versions.toml` (currently `1.9.0`).**
-Rebuild them when Media3 is updated. Media3 1.9.0 requires NDK `27.0.12077973`, FFmpeg branch `release/6.0`.
+## Audio formats
 
-## Dolby Vision conversion (`lib-dovi-release.aar`)
+FFmpeg decoders: Vorbis, Opus, FLAC, ALAC, PCM μ-law/A-law, MP3, AMR-NB/WB, AAC, AC3, E-AC3, DTS, MLP, TrueHD. Android hardware/software codecs and audio passthrough remain available where supported.
 
-### English
+## Dolby Vision conversion
 
-The AAR holds `libdovi_bridge.so`: the JNI bridge used by `DoviBridge` and the static
-[libdovi](https://github.com/quietvoid/dovi_tool/tree/main/dolby_vision) built from the official
-`quietvoid/dovi_tool` repository (tag `libdovi-3.3.2`, set in `dovi/build.gradle.kts`).
-The `:dovi` module is not part of the normal build: the app, the tests and CI use the AAR from this folder and need
-neither NDK nor Rust. Without the AAR the app still builds; the "P7 → P8.1" option is then hidden.
-
-Requirements: Android SDK with NDK `27.0.12077973` and CMake `3.22.1` (Android Studio → SDK Manager → SDK Tools),
-Rust via [rustup](https://rustup.rs), `git`, `bash` (Linux, macOS or WSL).
+`lib-dovi-release.aar` contains the JNI bridge and libdovi from [quietvoid/dovi_tool](https://github.com/quietvoid/dovi_tool), tag `libdovi-3.3.2`, built by the repository's `:dovi` module. This library is independent of Media3 and is not changed by the FFmpeg/dav1d migration. To rebuild with Rust, NDK 27.0.12077973 and CMake 3.22.1 installed:
 
 ```bash
 ./gradlew -Pdovi=true -PdoviAbis=arm64-v8a,armeabi-v7a,x86_64,x86 :dovi:assembleRelease
 ```
 
-The task clones `dovi_tool` at the tag into `dovi/build/`, builds `libdovi.a` for each ABI with
-`cargo rustc --crate-type staticlib --features capi` (`dovi/build_libdovi.sh`, the Rust targets are added with
-`rustup target add`), builds the bridge with CMake and copies the result to `app/libs/lib-dovi-release.aar`.
-Commit the AAR. ABIs default to `arm64-v8a,armeabi-v7a`; for an emulator add x86:
-`-PdoviAbis=arm64-v8a,armeabi-v7a,x86_64,x86`.
+The JNI package `top.rootu.dddplayer.player.DoviBridge` must match the exported native symbols. App code uses the `com.lunaplayer.player.DoviBridge` facade. The original package is kept for compatibility. libdovi is MIT; the bridge and conversion code are ported from [Plezy](https://github.com/edde746/plezy) (GPL-3.0). See the root LICENSE and the native source/license files in this directory.
 
-When updating libdovi, change the tag in `dovi/build.gradle.kts` and regenerate
-`dovi/src/main/cpp/include/libdovi/rpu_parser.h` for that tag (`cargo install cargo-c`, then
-`cargo cbuild --release --features capi` in `dovi_tool/dolby_vision`, the header is under `target/`).
+## Русский
 
-Licenses: libdovi is MIT (© quietvoid); the bridge and `DoviExtractorWrapper` / `DoviConvertingTrackOutput` /
-`BufferedTransformingTrackOutput` are ported from [edde746/plezy](https://github.com/edde746/plezy) (GPL-3.0).
-
-### Русский
-
-AAR содержит `libdovi_bridge.so`: JNI-мост для `DoviBridge` и статическую
-[libdovi](https://github.com/quietvoid/dovi_tool/tree/main/dolby_vision), собранную из официального репозитория
-`quietvoid/dovi_tool` (тег `libdovi-3.3.2`, задан в `dovi/build.gradle.kts`).
-Модуль `:dovi` не входит в обычную сборку: приложение, тесты и CI берут готовый AAR из этой папки, NDK и Rust им не
-нужны. Без AAR приложение тоже собирается, просто пункт «P7 → P8.1» в настройках скрыт.
-
-Нужно: Android SDK с NDK `27.0.12077973` и CMake `3.22.1` (Android Studio → SDK Manager → SDK Tools),
-Rust через [rustup](https://rustup.rs), `git`, `bash` (Linux, macOS или WSL).
-
-```bash
-./gradlew -Pdovi=true -PdoviAbis=arm64-v8a,armeabi-v7a,x86_64,x86 :dovi:assembleRelease
-```
-
-Задача клонирует `dovi_tool` нужного тега в `dovi/build/`, собирает `libdovi.a` под каждый ABI командой
-`cargo rustc --crate-type staticlib --features capi` (`dovi/build_libdovi.sh`, Rust-таргеты добавляются через
-`rustup target add`), собирает мост через CMake и копирует результат в `app/libs/lib-dovi-release.aar`.
-AAR нужно закоммитить. По умолчанию ABI `arm64-v8a,armeabi-v7a`; для эмулятора добавьте x86:
-`-PdoviAbis=arm64-v8a,armeabi-v7a,x86_64,x86`.
-
-При обновлении libdovi поменяйте тег в `dovi/build.gradle.kts` и перегенерируйте
-`dovi/src/main/cpp/include/libdovi/rpu_parser.h` для этого тега (`cargo install cargo-c`, затем
-`cargo cbuild --release --features capi` в `dovi_tool/dolby_vision`, заголовок появится в `target/`).
-
-Лицензии: libdovi — MIT (© quietvoid); мост и `DoviExtractorWrapper` / `DoviConvertingTrackOutput` /
-`BufferedTransformingTrackOutput` перенесены из [edde746/plezy](https://github.com/edde746/plezy) (GPL-3.0).
-
-## Media3 decoders
-
-### English version
-
-The binary ffmpeg extension was built with the following decoders:
-
-```
-ENABLED_DECODERS=(vorbis opus flac alac pcm_mulaw pcm_alaw mp3 amrnb amrwb aac ac3 eac3 dca mlp truehd)
-```
-
-Complete build instructions:
- - [decoder ffmpeg](https://github.com/androidx/media/blob/release/libraries/decoder_ffmpeg/README.md)
- - [decoder AV1](https://github.com/androidx/media/blob/release/libraries/decoder_av1/README.md)
-
-
-To assemble ``.aar``:
-
-```
-./gradlew :lib-decoder-ffmpeg:assembleRelease
-./gradlew :lib-decoder-av1:assembleRelease
-```
-
-### Russian version
-
-Если у вас Linux, это идеально подходит для сборки SW декодеров Media3 в AAR.
-
-Это пошаговая инструкция на русском языке (подойдёт для Debian/Mint/Ubuntu).
-
-#### Шаг 0: Подготовка окружения
-
-Вам понадобятся:
-1.  **Git** (для скачивания исходников).
-2.  **Android NDK** (для компиляции C++ кода).
-3.  **CMake** и **Ninja** (системы сборки).
-4.  **Nasm** (для сборки dav1d/AV1).
-5.  **Meson** (для сборки dav1d).
-
-Откройте терминал и установите необходимые пакеты:
-
-```bash
-sudo apt update
-sudo apt install git cmake ninja-build nasm python3-pip
-pip3 install meson
-```
-Проверьте:
-```bash
-meson --version
-```
-
-Должно вывести версию (например, 1.10.1). Если выдало ошибку, 
-выполните в терминале: `export PATH="$HOME/.local/bin:$PATH"` и проверьте снова.
-Если `meson` все равно не находится, попробуйте установить его системно через apt (но там может быть старая версия):
-`sudo apt install meson`. Но лучше использовать pip-версию с исправленным PATH.
-
-#### Шаг 1: Скачивание исходного кода Media3
-
-Нам нужно скачать исходники `androidx.media3` версии `1.9.0`, которую мы используем в проекте.
-
-1.  Создайте рабочую папку:
-    ```bash
-    mkdir media3-build
-    cd media3-build
-    ```
-
-2.  Клонируйте репозиторий Media3:
-    ```bash
-    git clone https://github.com/androidx/media.git
-    cd media
-    ```
-
-3.  Переключитесь на тег нужной версии (например, `1.9.0`):
-    ```bash
-    git checkout 1.9.0
-    ```
-
-#### Шаг 2: Настройка Android NDK
-
-1.  Скачайте NDK (**Требуется** `27.0.12077973` - это прописано в `android.ndkVersion` внутри Media3).
-    Лучший вариант установить NDK 27 (он будет лежать, например, в `~/Android/Sdk/ndk/27.0.12077973`):
-     *  Откройте Android Studio -> SDK Manager -> SDK Tools.
-     *  Поставьте галочку "Show Package Details".
-     *  Найдите NDK (Side by side) и выберите версию **27.0.12077973**.
-     *  Нажмите Apply.
-
-2.  Задайте переменную окружения `NDK_PATH`:
-    ```bash
-    NDK_PATH="$HOME/Android/Sdk/ndk/27.0.12077973"
-    # Проверьте путь!
-    ```
-
-3.  Задайте платформу хоста:
-    ```bash
-    HOST_PLATFORM="linux-x86_64"
-    ```
-
-4.  Установите версию ABI для нативного кода (она равна minSdk и не должна превышать его):
-    ```bash
-    ANDROID_ABI=21
-    ```
-
-5.  Установите следующую переменную оболочки:
-    ```bash
-    FFMPEG_MODULE_PATH="$(pwd)/libraries/decoder_ffmpeg/src/main"
-    ```
-
-#### Шаг 3: Сборка FFmpeg (Аудио декодеры)
-
-1.  Перейдите в папку модуля FFmpeg:
-    ```bash
-    cd "${FFMPEG_MODULE_PATH}/jni"
-    ```
-
-2.  Скачайте исходники FFmpeg (ветка `release/6.0`!!!):
-    ```bash
-    git clone git://source.ffmpeg.org/ffmpeg
-    cd ffmpeg
-    git checkout release/6.0
-    cd ..
-    ```
-
-3.  Настройте список аудио кодеков:
-    ```bash
-    ENABLED_DECODERS=(vorbis opus flac alac pcm_mulaw pcm_alaw mp3 amrnb amrwb aac ac3 eac3 dca mlp truehd)
-    ```
-    *Примечание: `dca` — это DTS.*
-
-4.  Запустите скрипт сборки (это займет время):
-    ```bash
-    # Мы в libraries/decoder_ffmpeg/src/main/jni
-    # cd "${FFMPEG_MODULE_PATH}/jni"
-    
-    ./build_ffmpeg.sh \
-      "$(pwd)/.." \
-      "${NDK_PATH}" \
-      "${HOST_PLATFORM}" \
-      ${ANDROID_ABI} \
-      "${ENABLED_DECODERS[@]}"
-    ```
-    *(Здесь `${ANDROID_ABI}` = `21` — это минимальный API Level, `$(pwd)/..` — путь к модулю).*
-
-    Если скрипт отработает успешно, в папке `ffmpeg` появятся папка `android-libs`.
-
-#### Шаг 4: Сборка AV1 (dav1d)
-
-1.  Вернитесь в корень репозитория `media`:
-    ```bash
-    cd ../../../../../
-    ```
-
-2.  Перейдите в папку модуля AV1:
-    ```bash
-    cd libraries/decoder_av1/src/main/jni
-    ```
-
-3.  Скачайте `cpu_features`:
-    ```bash
-    git clone https://github.com/google/cpu_features
-    ```
-
-4.  Скачайте `dav1d`:
-    ```bash
-    git clone https://code.videolan.org/videolan/dav1d.git
-    ```
-
-5.  Запустите скрипт сборки:
-    ```bash
-    ./build_dav1d.sh \
-      "$(pwd)/.." \
-      "${NDK_PATH}" \
-      "${HOST_PLATFORM}"
-    ```
-
-    Если скрипт отработает успешно, в этой же папке появятся папка `nativelib`.
-
-#### Шаг 5: Сборка AAR файлов
-
-Теперь, когда нативные библиотеки (`.so` / `.a`) собраны, нужно упаковать их в Android Archive (`.aar`) с помощью Gradle.
-
-1.  Вернитесь в самый корень проекта `media`:
-    ```bash
-    cd ../../../../../
-    ```
-
-2.  Создайте файл `local.properties` и укажите путь к SDK и NDK (если их нет в переменных среды):
-    ```properties
-    sdk.dir=/home/ваш_юзер/Android/Sdk
-    ndk.dir=/home/ваш_юзер/Android/Sdk/ndk/27.0.12077973
-    ```
-
-3.  Запустите сборку AAR для FFmpeg:
-    ```bash
-    ./gradlew :lib-decoder-ffmpeg:assembleRelease
-    ```
-
-4.  Запустите сборку AAR для AV1:
-    ```bash
-    ./gradlew :lib-decoder-av1:assembleRelease
-    ```
-
-#### Шаг 6: Копирование в проект
-
-После успешной сборки файлы `.aar` будут лежать в:
-*   `libraries/decoder_ffmpeg/buildout/outputs/aar/`
-*   `libraries/decoder_av1/buildout/outputs/aar/`
-
-1.  Скопируйте их в папку `libs` проекта `Luna Player`.
-2.  Переименуйте их для удобства (например, `lib-decoder-ffmpeg-release.aar`).
-
-#### Шаг 7: Обновление проекта
-
-1.  В `libs.versions.toml` установите версию `media3` точно такую же, какую вы скомпилили (например, `1.9.0`).
-2.  В `build.gradle.kts` убедитесь, что подключены AAR и исключены конфликтующие модули (если они есть).
-
-Помните что версия из которой сделали AAR и модулей `media3` должны совпадать!
-## Luna Player JNI compatibility
-
-The prebuilt libdovi AAR exports JNI symbols for `top.rootu.dddplayer.player.DoviBridge`. That internal bridge remains in its original package, while the app uses `com.lunaplayer.player.DoviBridge`. Rebuilding with `-Pdovi=true` retains the same JNI ABI.
+Обычная сборка после миграции использует собственные AAR с Media3 1.11.1 без дополнительных параметров Gradle. Для пересборки используйте Linux/WSL и скрипт выше. FFmpeg предназначен только для звука; AV1 обрабатывается системным декодером или dav1d. При замене библиотек сохраняйте `sources.txt`, `SHA256SUMS` и лицензионные файлы. Конвертация Dolby Vision и ее JNI не меняются.

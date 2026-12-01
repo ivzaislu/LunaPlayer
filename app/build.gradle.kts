@@ -1,4 +1,5 @@
 import java.io.ByteArrayOutputStream
+import java.security.MessageDigest
 
 // Функция для безопасного выполнения команд через Providers API (совместимо с Gradle 8+)
 fun getGitOutput(vararg command: String): String {
@@ -116,7 +117,7 @@ kotlin {
     }
 }
 
-// Отдельный APK для сравнения нового движка; обычная сборка не меняет версию.
+// Временно поддерживаем сборку нового комплекта до атомарной замены AAR и версии.
 val defaultMedia3Version = libs.versions.media3.get()
 val selectedMedia3Version = providers.gradleProperty("lunaMedia3Version").getOrElse(defaultMedia3Version)
 val customDecoderDir = providers.gradleProperty("lunaDecoderDir").orNull
@@ -126,8 +127,11 @@ require(selectedMedia3Version in setOf(defaultMedia3Version, "1.11.1")) {
 if (selectedMedia3Version != defaultMedia3Version) {
     require(customDecoderDir != null) { "Experimental Media3 requires matching rebuilt decoder AARs" }
 }
-if (customDecoderDir != null) {
-    val provenance = rootProject.file(customDecoderDir).resolve("sources.txt")
+val decoderNames = listOf("lib-decoder-ffmpeg-release.aar", "lib-decoder-av1-release.aar")
+val decoderDir = customDecoderDir?.let { rootProject.file(it) } ?: file("libs")
+// С новой версией проверяем и локальные AAR: старые бинарники не пройдут.
+if (customDecoderDir != null || selectedMedia3Version == "1.11.1") {
+    val provenance = decoderDir.resolve("sources.txt")
     val expectedCommit = when (selectedMedia3Version) {
         "1.9.0" -> "7cc1056f840ce226598d3b990d4a6f7cd17e2831"
         "1.11.1" -> "8c6678b657ede1e7883fc164ef73ed483c7796c3"
@@ -135,6 +139,32 @@ if (customDecoderDir != null) {
     }
     require(provenance.isFile && provenance.readLines().contains("media3=$expectedCommit")) {
         "Decoder sources.txt must match Media3 $selectedMedia3Version"
+    }
+    val lines = provenance.readLines()
+    require(lines.contains("cpu_features=d3b2440fcfc25fe8e6d0d4a85f06d68e98312f5b")) {
+        "Rebuild decoders with the corrected NEON detection"
+    }
+    require(lines.contains("codecs=vorbis opus flac alac pcm_mulaw pcm_alaw mp3 amrnb amrwb aac ac3 eac3 dca mlp truehd")) {
+        "Expected audio-only FFmpeg"
+    }
+    val checksums = decoderDir.resolve("SHA256SUMS")
+    require(checksums.isFile) { "Missing decoder checksums" }
+    for (name in decoderNames) {
+        val aar = decoderDir.resolve(name)
+        require(aar.isFile) { "Missing decoder AAR: $name" }
+        val digest = MessageDigest.getInstance("SHA-256")
+        aar.inputStream().use { input ->
+            val bytes = ByteArray(64 * 1024)
+            while (true) {
+                val count = input.read(bytes)
+                if (count < 0) break
+                digest.update(bytes, 0, count)
+            }
+        }
+        val hash = digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        require(checksums.readLines().any { it == "$hash  ./$name" || it == "$hash  $name" }) {
+            "Decoder checksum mismatch: $name"
+        }
     }
 }
 configurations.configureEach {
@@ -169,9 +199,6 @@ dependencies {
     implementation(libs.media3.exoplayer.rtsp)
     // Сборка из проверенных исходников может подменить только декодеры FFmpeg/dav1d.
     // Остальные AAR (в частности libdovi с собственным JNI) остаются неизменными.
-    val decoderNames = listOf("lib-decoder-ffmpeg-release.aar", "lib-decoder-av1-release.aar")
-    val decoderDir = providers.gradleProperty("lunaDecoderDir")
-        .map { rootProject.file(it) }.getOrElse(file("libs"))
     val decoderFiles = decoderNames.map { decoderDir.resolve(it) }
     require(decoderFiles.all { it.isFile }) { "Missing decoder AAR(s) in $decoderDir" }
     implementation(files(decoderFiles))
@@ -186,12 +213,12 @@ dependencies {
     // Для загрузки изображений
     implementation(libs.coil)
 
-    // LeakCanary 2.14 несовместим с Lifecycle в экспериментальном Media3 1.11.1.
-    // Диагностика утечек только по явному запросу разработчика, вне обычных APK.
+    // LeakCanary 2.14 несовместим с Lifecycle в Media3 1.11.1.
+    // Не подключаем его и после перехода новой версии в основную сборку.
     val enableLeakCanary = providers.gradleProperty("lunaLeakCanary").orNull == "true"
     if (enableLeakCanary) {
-        require(selectedMedia3Version == defaultMedia3Version) {
-            "LeakCanary 2.14 is not compatible with experimental Media3"
+        require(selectedMedia3Version == "1.9.0") {
+            "LeakCanary 2.14 is not compatible with Media3 $selectedMedia3Version"
         }
         debugImplementation(libs.leakcanary.android)
     }
