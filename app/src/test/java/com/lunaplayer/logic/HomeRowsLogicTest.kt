@@ -74,4 +74,20 @@ class HomeRowsLogicTest {
         assertEquals(context.getString(R.string.home_dlna_searching), rows.last().title)
         assertTrue(rows.any { it.type == LibraryRowType.DLNA_SERVER })
     }
+
+    @Test
+    fun `initial snapshot is reusable only for unchanged collapsed searching state`() {
+        assertTrue(HomeRowsLogic.canReuseInitialRows(true, true, false, emptyList(), true))
+        assertTrue(HomeRowsLogic.canReuseInitialRows(false, false, false, emptyList(), true))
+        assertFalse(HomeRowsLogic.canReuseInitialRows(null, true, false, emptyList(), true))
+        assertFalse(HomeRowsLogic.canReuseInitialRows(true, false, false, emptyList(), true))
+        assertFalse(HomeRowsLogic.canReuseInitialRows(true, true, true, emptyList(), true))
+        assertFalse(HomeRowsLogic.canReuseInitialRows(true, true, false, emptyList(), false))
+    }
+
+    @Test
+    fun `discovered servers invalidate the initial empty search snapshot`() {
+        val server = DlnaServer("Server", "http://example.org/description", "http://example.org/control")
+        assertFalse(HomeRowsLogic.canReuseInitialRows(true, true, false, listOf(server), true))
+    }
 }
