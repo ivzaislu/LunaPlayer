@@ -13,7 +13,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.view.GestureDetector
-import android.view.Gravity
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -34,7 +33,6 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.C
 import androidx.media3.common.Player
-import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -45,7 +43,7 @@ import com.lunaplayer.logic.HomeLogic
 import com.lunaplayer.model.MenuItem
 import com.lunaplayer.model.PlaybackSpeed
 import com.lunaplayer.model.ResizeMode
-import com.lunaplayer.ui.adapter.SideMenuAdapter
+import com.lunaplayer.ui.controller.PlaybackSideMenu
 import com.lunaplayer.ui.controller.PlaybackLevelDialog
 import com.lunaplayer.ui.controller.PlayerInputHandler
 import com.lunaplayer.ui.controller.PlayerTimerController
@@ -74,7 +72,6 @@ class PlayerFragment : Fragment() {
     private val speedDialog = PlaybackLevelDialog()
     private var resumeDialog: Dialog? = null
     private var groupDialog: Dialog? = null
-    private var sideMenuGeneration = 0L
     private var inPictureInPicture = false
     private var skipPreviousFocusId = View.NO_ID
     private var skipFocusPending = false
@@ -84,10 +81,7 @@ class PlayerFragment : Fragment() {
     private val viewModel: PlayerViewModel by activityViewModels()
     private val updateViewModel: UpdateViewModel by viewModels()
 
-    private var sideMenuDialog: Dialog? = null
-    private var sideMenuAdapter: SideMenuAdapter? = null
-    // Пункты, показанные в боковом меню сейчас (клики по пунктам другого меню игнорируются)
-    private var sideMenuItems: List<MenuItem> = emptyList()
+    private val sideMenu = PlaybackSideMenu()
 
     // Контроллеры
     private var _ui: PlayerUiController? = null
@@ -532,7 +526,7 @@ class PlayerFragment : Fragment() {
             return
         }
         // Если сегмент появился в диалоге, ждём возврата фокуса окна.
-        if (!button.hasWindowFocus() || sideMenuDialog?.isShowing == true ||
+        if (!button.hasWindowFocus() || sideMenu.isShowing ||
             speedDialog.isShowing || controller.isPlaylistDialogShowing) return
         if (button.hasFocus()) {
             skipFocusPending = false
@@ -562,7 +556,7 @@ class PlayerFragment : Fragment() {
         }
         // Основные клики
         ui.touchZoneTop.setOnClickListener {
-            if (sideMenuDialog?.isShowing == true) return@setOnClickListener
+            if (sideMenu.isShowing) return@setOnClickListener
 
             // В эфирном режиме верхняя зона открывает плейлист
             if (viewModel.isOverallLiveMode()) {
@@ -674,7 +668,7 @@ class PlayerFragment : Fragment() {
                 "sound" -> showSoundMenu()
                 "speed" -> showPlaybackSpeedMenu()
                 "global_settings" -> {
-                    sideMenuDialog?.dismiss()
+                    sideMenu.dismiss()
                     startActivity(Intent(requireContext(), GlobalSettingsActivity::class.java))
                 }
             }
@@ -704,7 +698,7 @@ class PlayerFragment : Fragment() {
             if (item == null) {
                 showMainMenu("sound")
             } else {
-                sideMenuDialog?.dismiss()
+                sideMenu.dismiss()
                 viewModel.setSoundLeveling(item.id == "on")
             }
         }
@@ -729,7 +723,7 @@ class PlayerFragment : Fragment() {
                     }) {
                     viewModel.selectAudioMenuItem(selected.id)
                 }
-                sideMenuDialog?.dismiss()
+                sideMenu.dismiss()
             }
         }
     }
@@ -752,7 +746,7 @@ class PlayerFragment : Fragment() {
                     viewModel.getSubtitleMenuItems(requireContext()).any {
                         it.copy(isSelected = false) == selected.copy(isSelected = false)
                     }
-                sideMenuDialog?.dismiss()
+                sideMenu.dismiss()
                 if (stillValid) {
                     if (selected.id == SUBTITLE_MENU_LOAD_FILE) openSubtitleFile()
                     else selected.id.toIntOrNull()?.let {
@@ -795,7 +789,7 @@ class PlayerFragment : Fragment() {
                 }
                 else -> {
                     selected.id.toFloatOrNull()?.let { viewModel.setPlaybackSpeed(it) }
-                    sideMenuDialog?.dismiss()
+                    sideMenu.dismiss()
                 }
             }
         }
@@ -822,26 +816,15 @@ class PlayerFragment : Fragment() {
             progress = ((current - PlaybackSpeed.CUSTOM_MIN) / PlaybackSpeed.CUSTOM_STEP).roundToInt(),
             title = { getString(R.string.playback_speed_custom_value, PlaybackSpeed.label(speedAt(it))) },
             onChange = { viewModel.setCustomPlaybackSpeed(speedAt(it)) },
-            // После закрытия возвращаемся в меню скорости (sideMenuDialog все еще открыт)
+            // После закрытия возвращаемся в меню скорости (боковое меню всё ещё открыто)
             onDismiss = {
                 if (_ui != null && !inPictureInPicture) showPlaybackSpeedMenu(SPEED_MENU_CUSTOM)
             }
         )
     }
 
-    /** Обновляет пункты открытого бокового меню (например, отметку выбранного), не теряя обработку кликов. */
-    private fun updateSideMenuItems(items: List<MenuItem>) {
-        sideMenuItems = items
-        sideMenuAdapter?.submitList(items)
-    }
+    private fun updateSideMenuItems(items: List<MenuItem>) = sideMenu.updateItems(items)
 
-    /**
-     * @param initialFocusId ID элемента для начального фокуса.
-     * Если null, фокус ставится на элемент с isSelected=true, либо на первый.
-     * @param onItemSelected Колбек выбора.
-     * Если передан MenuItem - пользователь выбрал пункт.
-     * Если передан null - пользователь закрыл меню (назад/тап мимо).
-     */
     private fun showSideMenu(
         title: String,
         items: List<MenuItem>,
@@ -850,90 +833,15 @@ class PlayerFragment : Fragment() {
         onItemSelected: (MenuItem?) -> Unit
     ) {
         if (_ui == null || inPictureInPicture || activity?.isFinishing == true) return
-        val generation = ++sideMenuGeneration
         viewModel.stopZap()
         timerController.stopControlsTimer()
         ui.hideControls()
-
-        if (sideMenuDialog == null) {
-            // Используем кастомный стиль для бокового меню
-            sideMenuDialog = Dialog(requireContext(), R.style.Theme_App_SideMenuDialog)
-            sideMenuDialog?.setContentView(R.layout.dialog_side_menu)
-            sideMenuDialog?.setCanceledOnTouchOutside(true)
-            sideMenuDialog?.window?.apply {
-                setLayout(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT)
-                setGravity(Gravity.END)
-            }
-        }
-
-        var isSelectionMade = false
-
-        sideMenuDialog?.setOnDismissListener {
-            if (generation != sideMenuGeneration || _ui == null || inPictureInPicture) return@setOnDismissListener
-            timerController.resetControlsTimer()
-            if (!isSelectionMade) {
-                onItemSelected(null)
-            } else {
-                // Очистка списка, чтобы избежать утечек и проблем с DiffUtil при следующем открытии
-                sideMenuAdapter?.submitList(emptyList())
-            }
-        }
-
-        val header = sideMenuDialog?.findViewById<TextView>(R.id.menu_header)
-        header?.text = title
-
-        val recycler = sideMenuDialog?.findViewById<RecyclerView>(R.id.menu_recycler)
-        val onItemClick: (MenuItem) -> Unit = { item ->
-            // DiffUtil применяет новый список асинхронно, а обработчик меняется сразу.
-            // Клик, пришедший в этот промежуток, относится к элементу предыдущего меню
-            // (например, "audio" из главного меню) - игнорируем его.
-            if (sideMenuItems.any { it === item }) {
-                isSelectionMade = true
-                onItemSelected(item)
-            }
-        }
-        if (sideMenuAdapter == null) {
-            sideMenuAdapter = SideMenuAdapter(onItemClick)
-            recycler?.adapter = sideMenuAdapter
-        } else {
-            sideMenuAdapter?.onItemClick = onItemClick
-        }
-        // Долгое нажатие - только в меню, которые его поддерживают (скорость)
-        sideMenuAdapter?.onItemLongClick = onItemLongClick?.let { handler ->
-            { item: MenuItem -> if (sideMenuItems.any { it === item }) handler(item) }
-        }
-
-        sideMenuItems = items
-        sideMenuAdapter?.submitList(items) {
-            recycler?.post {
-                if (generation != sideMenuGeneration || sideMenuDialog?.isShowing != true ||
-                    items.isEmpty()) return@post
-                var targetIndex = -1
-                if (initialFocusId != null) {
-                    targetIndex = items.indexOfFirst { it.id == initialFocusId }
-                }
-
-                if (targetIndex == -1) {
-                    targetIndex = items.indexOfFirst { it.isSelected }
-                }
-
-                if (targetIndex == -1) targetIndex = 0
-
-                // Скроллим и фокусируемся
-                recycler.scrollToPosition(targetIndex)
-                recycler.postDelayed({
-                    if (generation == sideMenuGeneration && sideMenuDialog?.isShowing == true &&
-                        sideMenuAdapter?.currentList?.getOrNull(targetIndex)?.id == items[targetIndex].id) {
-                        recycler.findViewHolderForAdapterPosition(targetIndex)?.itemView?.requestFocus()
-                    }
-                }, 50)
-            }
-        }
-
-        sideMenuDialog?.show()
-        val metrics = resources.displayMetrics
-        val menuWidth = (340 * metrics.density).toInt().coerceAtMost((metrics.widthPixels * 0.9f).toInt())
-        sideMenuDialog?.window?.setLayout(menuWidth, ViewGroup.LayoutParams.MATCH_PARENT)
+        sideMenu.show(
+            requireContext(), title, items, initialFocusId, onItemLongClick,
+            canDispatchDismiss = { _ui != null && !inPictureInPicture },
+            onDismiss = { timerController.resetControlsTimer() },
+            onItemSelected = onItemSelected
+        )
     }
 
     private fun applyBufferDisplayMode(mode: Int) {
@@ -1442,7 +1350,7 @@ class PlayerFragment : Fragment() {
                     viewModel.videoQualityOptions.value == options) {
                     index?.let { options.getOrNull(it) }?.let(viewModel::setVideoQuality)
                 }
-                sideMenuDialog?.dismiss()
+                sideMenu.dismiss()
             }
         }
     }
@@ -1557,19 +1465,13 @@ class PlayerFragment : Fragment() {
 
     /** При уходе с экрана закрываем окна без перехода обратно в меню или изменения позиции. */
     private fun closeAuxiliaryDialogs() {
-        sideMenuGeneration++
-        sideMenuDialog?.setOnDismissListener(null)
+        sideMenu.dismissSilently()
         resumeDialog?.setOnCancelListener(null)
         groupDialog?.dismiss()
         groupDialog = null
         resumeDialog?.dismiss()
         resumeDialog = null
         speedDialog.dismissSilently()
-        sideMenuDialog?.dismiss()
-        sideMenuDialog?.findViewById<RecyclerView>(R.id.menu_recycler)?.adapter = null
-        sideMenuDialog = null
-        sideMenuAdapter = null
-        sideMenuItems = emptyList()
     }
 
     override fun onDestroyView() {
