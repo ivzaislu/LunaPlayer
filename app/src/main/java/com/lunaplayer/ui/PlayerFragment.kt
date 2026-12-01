@@ -1132,15 +1132,20 @@ class PlayerFragment : Fragment() {
             // Обновляем метки при изменении длительности
             val current = viewModel.currentPosition.value ?: 0L
             updateTimeLabelsUI(current)
+            refreshPlaylistProgress()
         }
         viewModel.currentPosition.observe(viewLifecycleOwner) { position ->
             if (!viewModel.isUserInteracting) {
                 ui.seekBar.progress = position.toInt()
                 updateTimeLabelsUI(position)
             }
+            refreshPlaylistProgress()
         }
         viewModel.videoTitle.observe(viewLifecycleOwner) { refreshInfoPanelData() }
-        viewModel.currentWindowIndex.observe(viewLifecycleOwner) { refreshInfoPanelData() }
+        viewModel.currentWindowIndex.observe(viewLifecycleOwner) {
+            refreshInfoPanelData()
+            refreshPlaylistProgress()
+        }
         viewModel.loadingArtworkItemId.observe(viewLifecycleOwner) { refreshLoadingArtwork() }
 
         // Инфопанель при смене элемента (по настройке или в эфирном режиме)
@@ -1290,6 +1295,7 @@ class PlayerFragment : Fragment() {
             if (ui.isPlaylistDialogShowing) {
                 updatePlaylistHeader(state)
                 ui.updatePlaylistItems(state.items, viewModel.player?.currentMediaItem?.mediaId)
+                refreshPlaylistProgress()
             }
         }
 
@@ -1446,6 +1452,7 @@ class PlayerFragment : Fragment() {
             }
         )
 
+        refreshPlaylistProgress()
         val hasGroups = initialState.availableGroups.isNotEmpty()
         updatePlaylistHeader(initialState)
         // Выбор группы: клик по заголовку или Влево/Вправо в списке
@@ -1461,9 +1468,13 @@ class PlayerFragment : Fragment() {
         }
     }
 
+    private fun refreshPlaylistProgress() {
+        if (ui.isPlaylistDialogShowing) ui.updatePlaylistProgress(viewModel.playlistProgressPercent())
+    }
+
     private fun updatePlaylistHeader(state: PlaylistUiState) {
         if (state.availableGroups.isEmpty()) {
-            ui.updatePlaylistHeader(getString(R.string.playlist))
+            ui.updatePlaylistHeader("${getString(R.string.playlist)} · ${state.items.size}")
         } else {
             val groupName = state.groupName ?: getString(R.string.group_all)
             ui.updatePlaylistHeader("$groupName [${state.items.size}]")

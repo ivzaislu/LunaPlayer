@@ -109,6 +109,13 @@ internal class JustPlusReportSession(val playlist: JustPlusPlaylist) {
         active = null
     }
 
+    /** Только известный прогресс сессии для интерфейса, без отправки отчёта. */
+    fun knownProgressPercent(): Map<String, Int> = buildMap {
+        for ((id, index) in indices) {
+            progressPercent(positions[index], durations[index])?.let { put(id, it) }
+        }
+    }
+
     fun updateVoice(mediaId: String, voiceLabel: String?) {
         if (final != null) return
         val index = indices[mediaId] ?: return
@@ -164,6 +171,10 @@ internal class JustPlusReportSession(val playlist: JustPlusPlaylist) {
     }
 
     companion object {
+        fun progressPercent(positionMs: Long, durationMs: Long): Int? =
+            if (positionMs < 0 || durationMs <= 0) null
+            else (positionMs.coerceAtMost(durationMs).toDouble() / durationMs * 100).toInt().coerceIn(0, 100)
+
         const val ACTION = "com.justplus.player.result"
         private const val MAX_VISITS = 500
         private fun seconds(ms: Long): Int =

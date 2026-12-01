@@ -725,6 +725,18 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             position, duration, p.isPlaying)
     }
 
+    /** Снимок для плейлиста: читаем журнал, а текущую позицию берём прямо из Player. */
+    internal fun playlistProgressPercent(): Map<String, Int> {
+        if (isOverallLiveMode()) return emptyMap()
+        val result = justPlusReport?.knownProgressPercent()?.toMutableMap() ?: mutableMapOf()
+        val p = player ?: return result
+        val id = p.currentMediaItem?.mediaId ?: return result
+        val percent = if (p.isCurrentMediaItemLive) null
+            else JustPlusReportSession.progressPercent(p.currentPosition, p.duration)
+        if (percent == null) result.remove(id) else result[id] = percent
+        return result
+    }
+
     fun reportJustPlus(reason: String = "user", finish: Boolean = false): Intent? {
         val session = justPlusReport ?: return null
         captureJustPlusProgress(completed = reason == "completion")

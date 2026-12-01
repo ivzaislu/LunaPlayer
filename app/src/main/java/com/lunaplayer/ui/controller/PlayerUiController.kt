@@ -832,6 +832,10 @@ class PlayerUiController(private val rootView: View) {
         }
     }
 
+    fun updatePlaylistProgress(values: Map<String, Int>) {
+        playlistAdapter?.setProgressPercent(values)
+    }
+
     fun updatePlaylistHeader(text: String) {
         playlistDialog?.findViewById<TextView>(R.id.playlist_header)?.text = text
     }

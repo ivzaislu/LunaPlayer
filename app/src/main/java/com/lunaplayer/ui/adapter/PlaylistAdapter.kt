@@ -23,6 +23,17 @@ class PlaylistAdapter(
 ) : ListAdapter<MediaItem, PlaylistAdapter.ViewHolder>(MediaItemDiffCallback()) {
 
     private var playingItemUuid: String? = null
+    private var progressByUuid: Map<String, Int> = emptyMap()
+
+    fun setProgressPercent(values: Map<String, Int>) {
+        if (progressByUuid == values) return
+        val previous = progressByUuid
+        progressByUuid = values.toMap()
+        // Обновляем только строки с изменившимся процентом, не перезагружая постеры.
+        currentList.forEachIndexed { index, item ->
+            if (previous[item.uuid] != values[item.uuid]) notifyItemChanged(index, ProgressPayload)
+        }
+    }
     private var showIndexBadge: Boolean = true
     var shouldLoop: Boolean = false // Флаг зацикливания
 
@@ -74,10 +85,13 @@ class PlaylistAdapter(
     }
 
     private object PlayingStatePayload
+    private object ProgressPayload
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int, payloads: MutableList<Any>) {
-        if (payloads.isNotEmpty() && payloads.all { it === PlayingStatePayload }) {
-            holder.bindPlayingState(getItem(position).uuid == playingItemUuid)
+        if (payloads.isNotEmpty() && payloads.all { it === PlayingStatePayload || it === ProgressPayload }) {
+            val item = getItem(position)
+            holder.bindPlayingState(item.uuid == playingItemUuid)
+            holder.bindProgress(progressByUuid[item.uuid])
         } else {
             super.onBindViewHolder(holder, position, payloads)
         }
@@ -140,8 +154,12 @@ class PlaylistAdapter(
             poster.scaleType = if (fitPosters) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
             PosterCard.bind(poster, placeholder, numberBadge, PlayerArtwork.from(item).poster, item.absoluteIndex, isSingleVideo, showIndexBadge)
 
-            progress.progress = 0
-            progress.isVisible = false
+            bindProgress(progressByUuid[item.uuid])
+        }
+
+        fun bindProgress(percent: Int?) {
+            progress.progress = percent ?: 0
+            progress.isVisible = percent != null
         }
 
         fun bindPlayingState(isPlaying: Boolean) {

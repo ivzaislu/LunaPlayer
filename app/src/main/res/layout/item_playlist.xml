@@ -5,9 +5,9 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/bg_luna_side_item"
-    android:layout_marginBottom="6dp"
-    android:paddingHorizontal="16dp"
-    android:paddingVertical="8dp"
+    android:layout_marginBottom="8dp"
+    android:paddingHorizontal="12dp"
+    android:paddingVertical="10dp"
     android:focusable="true"
     android:clickable="true">
 
@@ -57,6 +57,21 @@
             android:visibility="gone"
             tools:text="10"
             tools:visibility="visible"/>
+        <!-- Реальный прогресс известной длительности поверх нижнего края постера. -->
+        <ProgressBar
+            android:id="@+id/item_progress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="5dp"
+            android:layout_gravity="bottom"
+            android:progressDrawable="@drawable/luna_timeline_track"
+            android:progressTint="#FFF39A45"
+            android:progressBackgroundTint="#B3111418"
+            android:indeterminateOnly="false"
+            android:max="100"
+            android:visibility="gone"
+            tools:visibility="visible"
+            tools:progress="45" />
     </androidx.cardview.widget.CardView>
 
     <!-- Заголовок -->
@@ -69,13 +84,12 @@
         android:duplicateParentState="true"
         android:textColor="@color/selector_settings_primary"
         android:textSize="16sp"
-        android:maxLines="2"
+        android:maxLines="3"
         android:ellipsize="end"
         app:layout_constraintStart_toEndOf="@id/item_poster_card"
         app:layout_constraintEnd_toStartOf="@id/item_playing"
         app:layout_constraintTop_toTopOf="@id/item_poster_card"
-        app:layout_constraintBottom_toTopOf="@+id/item_progress"
-        app:layout_constraintVertical_chainStyle="packed"
+        app:layout_constraintBottom_toBottomOf="@id/item_poster_card"
         tools:text="Big Buck Bunny" />
 
     <!-- Активное видео обозначается отдельно от фокуса пульта. -->
@@ -91,20 +105,5 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@id/item_poster_card"
         app:layout_constraintBottom_toBottomOf="@id/item_poster_card" />
-
-    <!-- Прогресс бар -->
-    <ProgressBar
-        android:id="@+id/item_progress"
-        style="?android:attr/progressBarStyleHorizontal"
-        android:layout_width="0dp"
-        android:layout_height="4dp"
-        android:layout_marginTop="4dp"
-        android:progressDrawable="@drawable/luna_timeline_track"
-        android:max="100"
-        app:layout_constraintStart_toStartOf="@id/item_title"
-        app:layout_constraintEnd_toEndOf="@id/item_title"
-        app:layout_constraintTop_toBottomOf="@id/item_title"
-        app:layout_constraintBottom_toBottomOf="@id/item_poster_card"
-        tools:progress="45" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

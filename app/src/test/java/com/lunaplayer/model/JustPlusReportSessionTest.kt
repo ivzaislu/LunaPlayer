@@ -26,6 +26,29 @@ class JustPlusReportSessionTest {
         report.getParcelableArrayExtra("history")!!.map { it as Bundle }
 
     @Test
+    fun `playlist progress is read only and uses UUID not URL`() {
+        val s = session()
+        assertTrue(s.knownProgressPercent().isEmpty())
+        s.record("first", null, 25000, 100000, true, 1)
+        s.leave("first", 25000, false, 2)
+        s.record("second", null, 5000, -1, true, 3)
+        assertEquals(mapOf("first" to 25), s.knownProgressPercent())
+        assertArrayEquals(longArrayOf(25000, 5000, -1), s.report(context, "interval").getLongArrayExtra("positions_ms"))
+        s.record("second", null, 100000, 100000, true, 4)
+        assertEquals(mapOf("first" to 25, "second" to 100), s.knownProgressPercent())
+    }
+
+    @Test
+    fun `playlist percentage bounds and unknown values`() {
+        assertNull(JustPlusReportSession.progressPercent(-1, 1000))
+        assertNull(JustPlusReportSession.progressPercent(0, -1))
+        assertNull(JustPlusReportSession.progressPercent(0, 0))
+        assertEquals(0, JustPlusReportSession.progressPercent(0, 1000))
+        assertEquals(50, JustPlusReportSession.progressPercent(500, 1000))
+        assertEquals(100, JustPlusReportSession.progressPercent(Long.MAX_VALUE, 1000))
+    }
+
+    @Test
     fun `automatic transition completes only the item actually played`() {
         val s = session()
         s.record("first", null, 2000, 100000, true, 10)
