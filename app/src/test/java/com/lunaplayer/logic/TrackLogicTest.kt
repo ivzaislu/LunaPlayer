@@ -30,6 +30,27 @@ class TrackLogicTest {
         TrackOption(format, nameFromMeta, 1, null, 0, isOff)
 
     @Test
+    fun `track menu separates name and technical details without losing identity`() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val track = option(audio("Original", "en", MimeTypes.AUDIO_AC3, 6), " Studio ")
+        val menu = TrackLogic.trackMenuItem(track, context, "4", true)
+        assertEquals("4", menu.id)
+        assertEquals("Studio", menu.title)
+        assertEquals("AC3 5.1 · en", menu.description)
+        assertEquals(track, menu.data)
+        assertTrue(menu.isSelected)
+    }
+
+    @Test
+    fun `track menu keeps off item free of technical description`() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val menu = TrackLogic.trackMenuItem(option(null, isOff = true), context, "0", true)
+        assertEquals(context.getString(com.lunaplayer.R.string.track_off), menu.title)
+        assertNull(menu.description)
+        assertTrue(menu.isSelected)
+    }
+
+    @Test
     fun `signature contains name, language, codec and channels`() {
         val format = audio("DUB Mosfilm", "ru", MimeTypes.AUDIO_AC3, 6)
         assertEquals("DUB Mosfilm|ru|${MimeTypes.AUDIO_AC3}|6", TrackLogic.audioTrackSignature(option(format)))

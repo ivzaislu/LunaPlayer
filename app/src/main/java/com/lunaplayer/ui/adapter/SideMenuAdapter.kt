@@ -53,7 +53,7 @@ class SideMenuAdapter(
         fun bind(item: MenuItem) {
             title.text = item.title
 
-            if (item.description != null) {
+            if (!item.description.isNullOrBlank()) {
                 description.text = item.description
                 description.isVisible = true
             } else {

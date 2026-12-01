@@ -9,6 +9,7 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.util.Util
 import com.lunaplayer.R
 import com.lunaplayer.data.SettingsRepository
+import com.lunaplayer.model.MenuItem
 import com.lunaplayer.utils.LocaleUtils
 import com.lunaplayer.viewmodel.TrackOption
 import com.lunaplayer.viewmodel.VideoQualityOption
@@ -232,7 +233,29 @@ object TrackLogic {
         return "$title$techInfoStr ($langCode)"
     }
 
-    /** Короткая подпись только для OSD; полные названия в меню дорожек не меняются. */
+    /** Представление дорожки в меню, отдельно от её идентификатора и выбора в Player. */
+    fun trackMenuItem(option: TrackOption, context: Context, id: String, selected: Boolean): MenuItem {
+        if (option.isOff) return MenuItem(id, context.getString(R.string.track_off),
+            isSelected = selected, data = option)
+        val format = option.format ?: return MenuItem(id, context.getString(R.string.track_unknown),
+            isSelected = selected, data = option)
+        val language = format.language ?: "und"
+        val title = option.nameFromMeta?.trim()?.takeIf { it.isNotEmpty() }
+            ?: format.label?.trim()?.takeIf { it.isNotEmpty() }
+            ?: if (language == "und" || language == "ext") context.getString(R.string.track_number, option.index)
+                else LocaleUtils.getFormattedLanguageName(language, context)
+        val details = listOfNotNull(
+            getTechInfo(format).takeIf { it.isNotBlank() },
+            language.takeUnless { it == "und" || it == "ext" },
+            context.getString(R.string.track_forced).takeIf {
+                format.selectionFlags and C.SELECTION_FLAG_FORCED != 0 &&
+                    option.group?.type == C.TRACK_TYPE_TEXT
+            }
+        ).joinToString(" · ").ifBlank { null }
+        return MenuItem(id, title, description = details, isSelected = selected, data = option)
+    }
+
+    /** Короткая подпись только для OSD; полные названия в других местах не меняются. */
     fun audioBadge(option: TrackOption?, output: String?): String {
         if (option == null || option.isOff) return ""
         val format = option.format ?: return ""

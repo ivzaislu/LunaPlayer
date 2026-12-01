@@ -684,6 +684,7 @@ class PlayerFragment : Fragment() {
     private fun showAudioTrackMenu() {
         val menuItems = viewModel.getAudioTrackMenuItems(requireContext())
         if (menuItems.isEmpty()) return
+        val itemId = viewModel.player?.currentMediaItem?.mediaId
         val trackCount = viewModel.audioMenuCount()
 
         showSideMenu(
@@ -693,7 +694,12 @@ class PlayerFragment : Fragment() {
             if (selected == null) {
                 showMainMenu("audio")
             } else {
-                viewModel.selectAudioMenuItem(selected.id)
+                if (itemId != null && itemId == viewModel.player?.currentMediaItem?.mediaId &&
+                    viewModel.getAudioTrackMenuItems(requireContext()).any {
+                        it.copy(isSelected = false) == selected.copy(isSelected = false)
+                    }) {
+                    viewModel.selectAudioMenuItem(selected.id)
+                }
                 sideMenuDialog?.dismiss()
             }
         }
@@ -702,7 +708,7 @@ class PlayerFragment : Fragment() {
     private fun showSubtitlesMenu() {
         val menuItems = viewModel.getSubtitleMenuItems(requireContext())
         if (menuItems.isEmpty()) return
-        // -1, потому что первый элемент - "Off"
+        val itemId = viewModel.player?.currentMediaItem?.mediaId
         // -2: пункты "Выкл" и "Загрузить из файла"
         val trackCount = (menuItems.size - 2).coerceAtLeast(0)
 
@@ -712,12 +718,18 @@ class PlayerFragment : Fragment() {
         ) { selected ->
             if (selected == null) {
                 showMainMenu("subtitles")
-            } else if (selected.id == SUBTITLE_MENU_LOAD_FILE) {
-                sideMenuDialog?.dismiss()
-                openSubtitleFile()
             } else {
-                selected.id.toIntOrNull()?.let { viewModel.selectTrackByIndex(C.TRACK_TYPE_TEXT, it, fromUser = true) }
+                val stillValid = itemId != null && itemId == viewModel.player?.currentMediaItem?.mediaId &&
+                    viewModel.getSubtitleMenuItems(requireContext()).any {
+                        it.copy(isSelected = false) == selected.copy(isSelected = false)
+                    }
                 sideMenuDialog?.dismiss()
+                if (stillValid) {
+                    if (selected.id == SUBTITLE_MENU_LOAD_FILE) openSubtitleFile()
+                    else selected.id.toIntOrNull()?.let {
+                        viewModel.selectTrackByIndex(C.TRACK_TYPE_TEXT, it, fromUser = true)
+                    }
+                }
             }
         }
     }
@@ -1501,7 +1513,14 @@ class PlayerFragment : Fragment() {
         val itemId = viewModel.player?.currentMediaItem?.mediaId
         val current = viewModel.currentQualityName.value
         val items = options.mapIndexed { index, option ->
-            MenuItem(index.toString(), option.name, isSelected = option.name == current)
+            val details = listOfNotNull(
+                if (option.width > 0 && option.height > 0) "${option.width} × ${option.height}" else null,
+                option.bitrate.takeIf { it > 0 }?.let {
+                    getString(R.string.track_video_bitrate, it / 1_000_000.0)
+                }
+            ).joinToString(" · ").ifBlank { null }
+            MenuItem(index.toString(), if (option.isAuto) getString(R.string.track_quality_auto) else option.name,
+                description = details, isSelected = option.name == current)
         }
         showSideMenu(getString(R.string.button_label_quality), items) { selected ->
             if (selected != null) {

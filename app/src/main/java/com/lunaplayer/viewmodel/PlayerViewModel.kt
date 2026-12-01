@@ -2056,11 +2056,12 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         val item = getPlayingItem()
         val voices = item?.justPlus?.voices.orEmpty()
         val external = voices.mapIndexed { index, voice ->
-            MenuItem("voice:$index", voice.label, isSelected = voice.label == item?.justPlus?.voiceLabel)
+            MenuItem("voice:$index", voice.label,
+                description = context.getString(R.string.track_external_voice),
+                isSelected = voice.label == item?.justPlus?.voiceLabel, data = voice)
         }
         val internal = audioOptions.mapIndexed { index, option ->
-            val name = TrackLogic.buildTrackLabel(option, context)
-            MenuItem(index.toString(), name, isSelected = index == currentAudioIndex)
+            TrackLogic.trackMenuItem(option, context, index.toString(), index == currentAudioIndex)
         }
         return if (voices.isNotEmpty() && audioOptions.count { !it.isOff } <= 1) external else external + internal
     }
@@ -2140,8 +2141,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     fun getSubtitleMenuItems(context: Context): List<MenuItem> {
         val tracks = subtitleOptions.mapIndexed { index, option ->
-            val name = TrackLogic.buildTrackLabel(option, context)
-            MenuItem(index.toString(), name, isSelected = index == currentSubtitleIndex)
+            TrackLogic.trackMenuItem(option, context, index.toString(), index == currentSubtitleIndex)
         }
         // Пункт загрузки субтитров из файла - в конце списка
         return tracks + MenuItem(SUBTITLE_MENU_LOAD_FILE, context.getString(R.string.subtitle_load_file))

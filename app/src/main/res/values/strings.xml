@@ -424,4 +424,9 @@
     <string name="osd_subtitle_badge">Sub: %s</string>
     <string name="pref_av1_throughput">AV1: parallel decoding (experimental)</string>
     <string name="pref_av1_throughput_desc">More frames processed in parallel by software dav1d; may increase memory use. Video quality stays unchanged.</string>
+    <string name="track_number">Track %d</string>
+    <string name="track_forced">Forced</string>
+    <string name="track_external_voice">External voice</string>
+    <string name="track_quality_auto">Auto</string>
+    <string name="track_video_bitrate">%.1f Mb/s</string>
 </resources>

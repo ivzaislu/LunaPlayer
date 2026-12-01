@@ -403,4 +403,9 @@
     <string name="osd_subtitle_badge">Суб: %s</string>
     <string name="pref_av1_throughput">AV1: паралельнае дэкадаванне (эксперымент)</string>
     <string name="pref_av1_throughput_desc">Павялічвае глыбіню апрацоўкі кадраў у праграмным dav1d. Можа павялічыць выкарыстанне памяці. Якасць відэа не змяняецца.</string>
+    <string name="track_number">Дарожка %d</string>
+    <string name="track_forced">Прымусовыя</string>
+    <string name="track_external_voice">Знешняя агучка</string>
+    <string name="track_quality_auto">Аўта</string>
+    <string name="track_video_bitrate">%.1f Мбіт/с</string>
 </resources>

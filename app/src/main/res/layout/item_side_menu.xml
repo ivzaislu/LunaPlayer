@@ -7,12 +7,12 @@
     android:orientation="horizontal"
     android:gravity="center_vertical"
     android:background="@drawable/bg_luna_side_item"
-    android:layout_marginBottom="6dp"
-    android:paddingHorizontal="16dp"
-    android:paddingVertical="12dp"
+    android:layout_marginBottom="8dp"
+    android:paddingHorizontal="14dp"
+    android:paddingVertical="10dp"
     android:focusable="true"
     android:clickable="true"
-    android:minHeight="56dp">
+    android:minHeight="60dp">
 
     <ImageView
         android:id="@+id/item_icon"
@@ -20,7 +20,7 @@
         android:layout_width="24dp"
         android:layout_height="24dp"
         android:layout_marginEnd="16dp"
-        android:contentDescription="@string/pic"
+        android:importantForAccessibility="no"
         app:tint="@color/selector_menu_item_text" />
 
     <LinearLayout
@@ -37,7 +37,8 @@
             android:layout_height="wrap_content"
             android:textColor="@color/selector_settings_primary"
             android:textSize="16sp"
-            android:maxLines="2"
+            android:textStyle="bold"
+            android:maxLines="3"
             android:ellipsize="end"
             tools:text="Audio Track 1 (Russian)" />
 
@@ -47,8 +48,10 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="@color/selector_settings_secondary"
-            android:textSize="12sp"
-            android:layout_marginTop="2dp"
+            android:textSize="13sp"
+            android:maxLines="3"
+            android:ellipsize="end"
+            android:layout_marginTop="3dp"
             android:visibility="gone"
             tools:text="AC3 5.1 384kbps" />
     </LinearLayout>
