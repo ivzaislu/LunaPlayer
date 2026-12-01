@@ -35,6 +35,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LiveData
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.C
 import androidx.media3.common.Player
@@ -105,6 +106,7 @@ class PlayerFragment : Fragment() {
     // Контроллеры
     private var _ui: PlayerUiController? = null
     private var attachedSurfacePlayer: Player? = null
+    private var startupObserverTimings: MutableMap<String, Long>? = null
     private val ui get() = _ui!!
     private lateinit var inputHandler: PlayerInputHandler
     private lateinit var timerController: PlayerTimerController
@@ -287,10 +289,18 @@ class PlayerFragment : Fragment() {
         view.requestFocus()
         view.viewTreeObserver.addOnWindowFocusChangeListener(skipWindowFocusListener)
         startupTrace("fragment.controls") { setupControls() }
+        startupObserverTimings = linkedMapOf()
         startupTrace("fragment.observers") { observeViewModel() }
         // Update checks are independent of playback and must not run inside the initial traversal.
         val owner = viewLifecycleOwner
         view.doOnPreDraw {
+            val timings = startupObserverTimings
+            startupObserverTimings = null
+            if (timings != null) {
+                val largest = timings.entries.sortedByDescending { it.value }.take(5)
+                    .joinToString(",") { "${it.key}:${it.value / 1_000_000L}" }
+                android.util.Log.i("LunaStartup", "fragment.initialObservers: totalMs=${timings.values.sum() / 1_000_000L} sources=${timings.size} topMs=$largest")
+            }
             view.post {
                 if (this.view === view && owner.lifecycle.currentState != Lifecycle.State.DESTROYED) {
                     startupTrace("fragment.updateObservers") { observeUpdates() }
@@ -1114,8 +1124,25 @@ class PlayerFragment : Fragment() {
         }
     }
 
+    /** Measure initial state delivery, not just observer registration; no timing during steady playback. */
+    private fun <T> LiveData<T>.observePlayerState(name: String, observer: (T) -> Unit) {
+        observe(viewLifecycleOwner) { value ->
+            val timings = startupObserverTimings
+            if (timings == null) {
+                observer(value)
+            } else {
+                val started = SystemClock.elapsedRealtimeNanos()
+                try {
+                    observer(value)
+                } finally {
+                    timings[name] = (timings[name] ?: 0L) + (SystemClock.elapsedRealtimeNanos() - started)
+                }
+            }
+        }
+    }
+
     private fun observeViewModel() {
-        viewModel.isPlaying.observe(viewLifecycleOwner) { isPlaying ->
+        viewModel.isPlaying.observePlayerState("isPlaying") { isPlaying ->
             if (isPlaying) scheduleSettingsWarmup()
             else cancelSettingsWarmup(discard = false)
             if (isPlaying) {
@@ -1132,7 +1159,7 @@ class PlayerFragment : Fragment() {
             resetDimTimer()
         }
         // Фатальная ошибка (плеер стоп)
-        viewModel.fatalError.observe(viewLifecycleOwner) { error ->
+        viewModel.fatalError.observePlayerState("fatalError") { error ->
             if (error != null) {
                 ui.showFatalError(error)
                 showSkipSegmentButton()
@@ -1144,7 +1171,7 @@ class PlayerFragment : Fragment() {
         }
 
         // Ошибка видео (звук идет)
-        viewModel.videoDisabledError.observe(viewLifecycleOwner) { error ->
+        viewModel.videoDisabledError.observePlayerState("videoDisabledError") { error ->
             if (error != null) {
                 ui.showVideoErrorState(error)
                 showSkipSegmentButton()
@@ -1159,12 +1186,12 @@ class PlayerFragment : Fragment() {
             }
         }
 
-        viewModel.activeSkipSegment.observe(viewLifecycleOwner) { showSkipSegmentButton() }
-        viewModel.canUndoSkip.observe(viewLifecycleOwner) { showSkipSegmentButton() }
-        viewModel.segmentMarkers.observe(viewLifecycleOwner) { markers ->
+        viewModel.activeSkipSegment.observePlayerState("activeSkipSegment") { showSkipSegmentButton() }
+        viewModel.canUndoSkip.observePlayerState("canUndoSkip") { showSkipSegmentButton() }
+        viewModel.segmentMarkers.observePlayerState("segmentMarkers") { markers ->
             ui.seekBar.setSegmentMarkers(markers, viewModel.player?.duration ?: 0L)
         }
-        viewModel.duration.observe(viewLifecycleOwner) { duration ->
+        viewModel.duration.observePlayerState("duration") { duration ->
             ui.seekBar.max = duration.toInt()
             // Если длительность стала известна после разметки, обновляем её масштаб.
             ui.seekBar.setSegmentMarkers(viewModel.segmentMarkers.value.orEmpty(), duration)
@@ -1173,22 +1200,22 @@ class PlayerFragment : Fragment() {
             updateTimeLabelsUI(current)
             refreshPlaylistProgress()
         }
-        viewModel.currentPosition.observe(viewLifecycleOwner) { position ->
+        viewModel.currentPosition.observePlayerState("currentPosition") { position ->
             if (!viewModel.isUserInteracting) {
                 ui.updateSeekProgress(position.toInt())
                 updateTimeLabelsUI(position)
             }
             refreshPlaylistProgress()
         }
-        viewModel.videoTitle.observe(viewLifecycleOwner) { refreshInfoPanelData() }
-        viewModel.currentWindowIndex.observe(viewLifecycleOwner) {
+        viewModel.videoTitle.observePlayerState("videoTitle") { refreshInfoPanelData() }
+        viewModel.currentWindowIndex.observePlayerState("currentWindowIndex") {
             refreshInfoPanelData()
             refreshPlaylistProgress()
         }
-        viewModel.loadingArtworkItemId.observe(viewLifecycleOwner) { refreshLoadingArtwork() }
+        viewModel.loadingArtworkItemId.observePlayerState("loadingArtworkItemId") { refreshLoadingArtwork() }
 
         // Инфопанель при смене элемента (по настройке или в эфирном режиме)
-        viewModel.showInfoPanelEvent.observe(viewLifecycleOwner) { event ->
+        viewModel.showInfoPanelEvent.observePlayerState("showInfoPanelEvent") { event ->
             event.getContentIfNotHandled()?.let {
                 if (!ui.controlsView.isVisible) ui.showInfoPanelOnly()
             }
@@ -1196,7 +1223,7 @@ class PlayerFragment : Fragment() {
 
         // Выбор канала Влево/Вправо в эфирном режиме
         var hadZapPreview = false
-        viewModel.zapPreviewItem.observe(viewLifecycleOwner) { item ->
+        viewModel.zapPreviewItem.observePlayerState("zapPreviewItem") { item ->
             if (item != null) {
                 hadZapPreview = true
                 val showIndex = SettingsRepository.getInstance(requireContext().applicationContext).isShowPlaylistIndexEnabled()
@@ -1209,66 +1236,66 @@ class PlayerFragment : Fragment() {
             }
         }
 
-        viewModel.hasPrevious.observe(viewLifecycleOwner) {
+        viewModel.hasPrevious.observePlayerState("hasPrevious") {
             ui.prevButton.alpha = if (it) 1.0f else 0.3f; ui.prevButton.isEnabled = it
         }
-        viewModel.hasNext.observe(viewLifecycleOwner) {
+        viewModel.hasNext.observePlayerState("hasNext") {
             ui.nextButton.alpha = if (it) 1.0f else 0.3f; ui.nextButton.isEnabled = it
         }
-        viewModel.playlistSize.observe(viewLifecycleOwner) { ui.buttonPlaylist.isVisible = it > 1 }
-        viewModel.currentQualityName.observe(viewLifecycleOwner) { ui.buttonQuality.text = it }
+        viewModel.playlistSize.observePlayerState("playlistSize") { ui.buttonPlaylist.isVisible = it > 1 }
+        viewModel.currentQualityName.observePlayerState("currentQualityName") { ui.buttonQuality.text = it }
         // Выбор качества и аудио - только если есть из чего выбирать, субтитры - если они есть
         // (загрузка субтитров из файла остается в боковом меню)
-        viewModel.trackCounts.observe(viewLifecycleOwner) { updateControlButtonsVisibility() }
+        viewModel.trackCounts.observePlayerState("trackCounts") { updateControlButtonsVisibility() }
 
-        viewModel.videoResolution.observe(viewLifecycleOwner) { updateVideoBadge() }
-        viewModel.tunnelingActive.observe(viewLifecycleOwner) { updateVideoBadge() }
-        viewModel.videoAspectRatio.observe(viewLifecycleOwner) { ui.setAspectRatio(it) }
-        viewModel.audioOutputInfo.observe(viewLifecycleOwner) { updateAudioBadge() }
-        viewModel.currentAudioTrack.observe(viewLifecycleOwner) { trackOption ->
+        viewModel.videoResolution.observePlayerState("videoResolution") { updateVideoBadge() }
+        viewModel.tunnelingActive.observePlayerState("tunnelingActive") { updateVideoBadge() }
+        viewModel.videoAspectRatio.observePlayerState("videoAspectRatio") { ui.setAspectRatio(it) }
+        viewModel.audioOutputInfo.observePlayerState("audioOutputInfo") { updateAudioBadge() }
+        viewModel.currentAudioTrack.observePlayerState("currentAudioTrack") { trackOption ->
             updateAudioBadge()
         }
-        viewModel.currentSubtitleTrack.observe(viewLifecycleOwner) { trackOption ->
+        viewModel.currentSubtitleTrack.observePlayerState("currentSubtitleTrack") { trackOption ->
             val name = TrackLogic.subtitleBadge(trackOption)
             ui.badgeSubtitle.isVisible = name.isNotEmpty()
             ui.badgeSubtitle.text = if (name.isNotEmpty()) getString(R.string.osd_subtitle_badge, name) else ""
         }
-        viewModel.playbackSpeed.observe(viewLifecycleOwner) { speed ->
+        viewModel.playbackSpeed.observePlayerState("playbackSpeed") { speed ->
             ui.buttonSpeed.text = PlaybackSpeed.label(speed)
             val pos = viewModel.currentPosition.value ?: 0L
             updateTimeLabelsUI(pos)
         }
 
-        viewModel.resizeMode.observe(viewLifecycleOwner) { mode ->
+        viewModel.resizeMode.observePlayerState("resizeMode") { mode ->
             val zoom = viewModel.zoomScale.value ?: 115
             ui.setResizeMode(mode, zoom)
         }
 
-        viewModel.zoomScale.observe(viewLifecycleOwner) { zoom ->
+        viewModel.zoomScale.observePlayerState("zoomScale") { zoom ->
             // Обновляем UI, если мы в режиме SCALE
             if (viewModel.resizeMode.value == ResizeMode.SCALE) {
                 ui.setResizeMode(ResizeMode.SCALE, zoom)
             }
         }
 
-        viewModel.isBuffering.observe(viewLifecycleOwner) { refreshLoadingArtwork() }
+        viewModel.isBuffering.observePlayerState("isBuffering") { refreshLoadingArtwork() }
 
         // Один снимок статистики содержит и процент, и остальные данные буфера.
-        viewModel.bufferStats.observe(viewLifecycleOwner) { stats ->
+        viewModel.bufferStats.observePlayerState("bufferStats") { stats ->
             if (viewModel.isBuffering.value == true) refreshLoadingArtwork()
             updateBufferDisplay(stats.percent)
         }
 
-        viewModel.bufferedPosition.observe(viewLifecycleOwner) { bufferedPos ->
+        viewModel.bufferedPosition.observePlayerState("bufferedPosition") { bufferedPos ->
             ui.updateBufferedProgress(bufferedPos.toInt())
         }
 
         // Видео всегда выводится напрямую в SurfaceView, без промежуточного GL.
-        viewModel.cues.observe(viewLifecycleOwner) { cues ->
+        viewModel.cues.observePlayerState("cues") { cues ->
             ui.subtitleView.setCues(cues)
         }
 
-        viewModel.toastMessage.observe(viewLifecycleOwner) { msg ->
+        viewModel.toastMessage.observePlayerState("toastMessage") { msg ->
             if (msg != null) {
                 Toast.makeText(requireContext().applicationContext, msg, Toast.LENGTH_LONG).show()
                 viewModel.clearToast()
@@ -1276,7 +1303,7 @@ class PlayerFragment : Fragment() {
         }
 
         // === ИНТЕГРАЦИЯ AFR ===
-        viewModel.afrTriggerEvent.observe(viewLifecycleOwner) { format ->
+        viewModel.afrTriggerEvent.observePlayerState("afrTriggerEvent") { format ->
             val settingsRepo = SettingsRepository.getInstance(requireContext().applicationContext)
 
             if (settingsRepo.isFrameRateMatchingEnabled()) {
@@ -1284,7 +1311,7 @@ class PlayerFragment : Fragment() {
                 // 1. Проверка на короткие видео (Skip Shorts)
                 val durationMs = viewModel.player?.duration ?: C.TIME_UNSET
                 if (settingsRepo.isAfrSkipShortsEnabled() && durationMs in 1..60000) {
-                    return@observe
+                    return@observePlayerState
                 }
 
                 val afrHelper = AutoFrameRateHelper.instance(requireContext())
@@ -1333,12 +1360,12 @@ class PlayerFragment : Fragment() {
             }
         }
 
-        viewModel.isLive.observe(viewLifecycleOwner) {
+        viewModel.isLive.observePlayerState("isLive") {
             val pos = viewModel.currentPosition.value ?: 0L
             updateTimeLabelsUI(pos)
         }
 
-        viewModel.playlistUiState.observe(viewLifecycleOwner) { state ->
+        viewModel.playlistUiState.observePlayerState("playlistUiState") { state ->
             if (ui.isPlaylistDialogShowing) {
                 updatePlaylistHeader(state)
                 ui.updatePlaylistItems(state.items, viewModel.player?.currentMediaItem?.mediaId)
@@ -1346,7 +1373,7 @@ class PlayerFragment : Fragment() {
             }
         }
 
-        viewModel.showResumeDialogEvent.observe(viewLifecycleOwner) { data ->
+        viewModel.showResumeDialogEvent.observePlayerState("showResumeDialogEvent") { data ->
             if (data != null && !inPictureInPicture && !isSettingsOpen) {
                 showResumeDialog(data.first, data.second)
             } else if (data == null) {
@@ -1716,6 +1743,7 @@ class PlayerFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        startupObserverTimings = null
         closeEmbeddedSettings(resume = false, apply = false)
         closeAuxiliaryDialogs()
         dimJob?.cancel()
