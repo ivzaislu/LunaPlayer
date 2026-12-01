@@ -131,7 +131,7 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun canEnterPictureInPicture(): Boolean {
         val player = viewModel.player ?: return false
-        return supportsPictureInPicture && !isFinishing && player.currentMediaItem != null &&
+        return supportsPictureInPicture && !isFinishing && playerFragment?.isSettingsOpen != true && player.currentMediaItem != null &&
             player.playerError == null && player.playbackState != Player.STATE_IDLE &&
             player.playbackState != Player.STATE_ENDED
     }
@@ -410,6 +410,7 @@ class PlayerActivity : AppCompatActivity() {
         Log.i(PIP_TAG, "onNewIntent ${describe()} intent=$intent")
         // Разворачивание окна PiP: видео то же, интент не меняем
         if (intent.getBooleanExtra(EXTRA_RESTORE_PIP, false)) return
+        playerFragment?.closeEmbeddedSettings(resume = false)
         setIntent(intent)
         // Также проверяем разрешения при новом интенте
         checkPermissionsAndHandleIntent(intent)
@@ -508,6 +509,10 @@ class PlayerActivity : AppCompatActivity() {
     @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode) {
+            return super.dispatchKeyEvent(event)
+        }
+        if (playerFragment?.isSettingsOpen == true) {
+            if (playerFragment?.handleSettingsKey(event) == true) return true
             return super.dispatchKeyEvent(event)
         }
         // Передаем событие во фрагмент для обработки.

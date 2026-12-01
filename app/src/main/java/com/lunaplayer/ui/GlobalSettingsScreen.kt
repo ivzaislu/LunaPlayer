@@ -47,7 +47,8 @@ internal class GlobalSettingsScreen(
     settingsModel: () -> GlobalSettingsViewModel,
     updateModel: () -> UpdateViewModel,
     private val onClose: () -> Unit,
-    private val onReset: () -> Unit
+    private val onReset: () -> Unit,
+    private val onLocaleChanging: () -> Unit = {}
 ) {
     private lateinit var navigation: SettingsNavigationController
     private val settingsViewModel by lazy(settingsModel)
@@ -58,6 +59,8 @@ internal class GlobalSettingsScreen(
         if (args.isEmpty()) host.getString(id) else host.getString(id, *args)
 
     private var updateDialog: Dialog? = null
+    private var choiceDialog: Dialog? = null
+    private var licensesDialog: Dialog? = null
     private val audioMixDialog = AudioMixDialogController()
 
     // UI Elements (lateinit, так как они инициализируются в bindViews)
@@ -386,7 +389,7 @@ internal class GlobalSettingsScreen(
             val keys = availableOsdButtons()
             val hidden = settingsViewModel.hiddenControlButtons.value ?: emptySet()
             val checked = BooleanArray(keys.size) { keys[it] !in hidden }
-            ChoiceDialog.showMulti(host, getString(R.string.pref_control_buttons), keys.map { getControlButtonLabel(it) }, checked) { visible ->
+            choiceDialog = ChoiceDialog.showMulti(host, getString(R.string.pref_control_buttons), keys.map { getControlButtonLabel(it) }, checked) { visible ->
                 settingsViewModel.setHiddenControlButtons((hidden - keys.toSet()) + keys.filterIndexed { i, _ -> !visible[i] })
             }
         }
@@ -973,7 +976,9 @@ internal class GlobalSettingsScreen(
 
     /** Открытые компоненты и их лицензии. Пункт открывает страницу проекта (если есть браузер). */
     private fun showLicensesDialog() {
+        licensesDialog?.dismiss()
         val dialog = Dialog(host, R.style.Theme_App_Dialog)
+        licensesDialog = dialog
         dialog.setContentView(R.layout.dialog_list_choice)
         dialog.findViewById<TextView>(R.id.dialog_title).text = getString(R.string.pref_licenses)
         val recycler = dialog.findViewById<RecyclerView>(R.id.dialog_recycler_view)
@@ -1028,7 +1033,7 @@ internal class GlobalSettingsScreen(
     }
 
     private fun showSingleChoiceDialog(title: String, items: List<String>, currentIndex: Int, onSelected: (Int) -> Unit) {
-        ChoiceDialog.show(host, title, items, currentIndex, onSelected)
+        choiceDialog = ChoiceDialog.show(host, title, items, currentIndex, onSelected)
     }
 
     private fun applyAppLocale(selectedCode: String) {
@@ -1037,6 +1042,7 @@ internal class GlobalSettingsScreen(
         } else {
             LocaleListCompat.forLanguageTags(selectedCode)
         }
+        onLocaleChanging()
         AppCompatDelegate.setApplicationLocales(appLocale)
         // UI обновится автоматически после пересоздания Activity
     }
@@ -1131,6 +1137,11 @@ internal class GlobalSettingsScreen(
         if (::navigation.isInitialized) navigation.release()
         pageInflater.release()
         audioMixDialog.dismiss()
+        choiceDialog?.dismiss()
+        licensesDialog?.dismiss()
         updateDialog?.dismiss()
+        choiceDialog = null
+        licensesDialog = null
+        updateDialog = null
     }
 }

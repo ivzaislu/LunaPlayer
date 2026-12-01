@@ -22,6 +22,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.widget.Button
+import android.widget.FrameLayout
+import androidx.appcompat.app.AppCompatActivity
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
@@ -69,6 +71,11 @@ import kotlin.math.roundToInt
 class PlayerFragment : Fragment() {
 
     private var dimJob: Job? = null
+    private var embeddedSettings: EmbeddedSettingsSession? = null
+    private var settingsWasPlaying = false
+    internal val isSettingsOpen: Boolean get() = embeddedSettings != null
+
+    internal fun handleSettingsKey(event: KeyEvent): Boolean = embeddedSettings?.handleKey(event) == true
 
     // Время первого нажатия "Назад" для подтверждения выхода
     private var lastExitBackPressMs = 0L
@@ -528,7 +535,7 @@ class PlayerFragment : Fragment() {
     private fun requestPendingSkipFocus() {
         val controller = _ui ?: return
         val button = controller.skipSegmentButton
-        if (!skipFocusPending || !button.isShown || inPictureInPicture || controller.isErrorVisible) return
+        if (isSettingsOpen || !skipFocusPending || !button.isShown || inPictureInPicture || controller.isErrorVisible) return
         if (button.isInTouchMode) {
             skipFocusPending = false
             return
@@ -678,8 +685,27 @@ class PlayerFragment : Fragment() {
     /** Переход без смены запрошенного режима экрана AFR и без старых колбэков меню. */
     private fun openGlobalSettings(focusItemId: Int = 0) {
         val host = activity ?: return
-        if (_ui == null || inPictureInPicture || host.isFinishing) return
+        if (_ui == null || inPictureInPicture || host.isFinishing || isSettingsOpen || ui.isInitialLoading) return
         val startedAt = SystemClock.elapsedRealtime()
+        val repo = SettingsRepository.getInstance(host.applicationContext)
+        val playerRoot = view as? ViewGroup
+        val container = playerRoot?.parent as? FrameLayout
+        // Initial rollout: preserve existing behavior for AFR, direct HDMI output and update entry.
+        if (host is AppCompatActivity && host.isLunaTv() && focusItemId == 0 &&
+            !repo.isFrameRateMatchingEnabled() && !viewModel.isDirectAudioOutput &&
+            playerRoot != null && container != null) {
+            startupTrace("settings.openEmbedded") {
+                timerController.stopControlsTimer()
+                sideMenu.dismissSilently()
+                ui.hideControls(keepSkipFocus = false)
+                viewModel.stopZap()
+                viewModel.saveCurrentSettings()
+                settingsWasPlaying = viewModel.player?.playWhenReady == true
+                showEmbeddedSettings(host, playerRoot, container, startedAt, 0)
+                viewModel.player?.pause()
+            }
+            return
+        }
         val intent = Intent(host, GlobalSettingsActivity::class.java).apply {
             putExtra(IntentUtils.EXTRA_SETTINGS_OPENED_AT, startedAt)
             if (focusItemId != 0) putExtra("FOCUS_ITEM_ID", focusItemId)
@@ -695,6 +721,52 @@ class PlayerFragment : Fragment() {
             ui.hideControls()
             startActivity(intent)
         }
+    }
+
+    private fun showEmbeddedSettings(
+        host: AppCompatActivity,
+        playerRoot: ViewGroup,
+        container: FrameLayout,
+        openedAt: Long,
+        focusItemId: Int
+    ) {
+        val session = EmbeddedSettingsSession(
+            host = host,
+            parentOwner = viewLifecycleOwner,
+            playerRoot = playerRoot,
+            container = container,
+            onClose = { closeEmbeddedSettings() },
+            onReset = {
+                // Reset requires fresh settings models, but must not resume the movie between screens.
+                embeddedSettings?.release()
+                embeddedSettings = null
+                showEmbeddedSettings(host, playerRoot, container, SystemClock.elapsedRealtime(), R.id.item_reset_settings)
+            },
+            onLocaleChanging = { closeEmbeddedSettings() }
+        )
+        embeddedSettings = session
+        dimJob?.cancel()
+        ui.animateDimming(0f)
+        session.show(openedAt, focusItemId)
+    }
+
+    internal fun closeEmbeddedSettings(resume: Boolean = true, apply: Boolean = true) {
+        val session = embeddedSettings ?: return
+        embeddedSettings = null
+        session.release()
+        val wasPlaying = settingsWasPlaying
+        settingsWasPlaying = false
+        if (_ui == null || !apply) return
+        val startedAt = SystemClock.elapsedRealtime()
+        applyCurrentSettings()
+        viewModel.resumePlayWhenReady = resume && wasPlaying
+        if (resume && wasPlaying && viewLifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
+            viewModel.player?.play()
+        }
+        view?.requestFocus()
+        resetDimTimer()
+        requestPendingSkipFocus()
+        android.util.Log.i("LunaSettings", "embeddedClosed: applyMs=${SystemClock.elapsedRealtime() - startedAt}")
     }
 
     private fun showSegmentsMenu(focusId: String? = null) {
@@ -876,7 +948,7 @@ class PlayerFragment : Fragment() {
 
     private fun resetDimTimer() {
         dimJob?.cancel()
-        if (inPictureInPicture) return
+        if (inPictureInPicture || isSettingsOpen) return
         ui.animateDimming(0f) // Сразу осветляем экран при любой активности
 
         // Затемняем только при паузе пользователем. Во время буферизации,
@@ -1155,7 +1227,7 @@ class PlayerFragment : Fragment() {
         }
 
         viewModel.showResumeDialogEvent.observe(viewLifecycleOwner) { data ->
-            if (data != null && !inPictureInPicture) {
+            if (data != null && !inPictureInPicture && !isSettingsOpen) {
                 showResumeDialog(data.first, data.second)
             } else if (data == null) {
                 resumeDialog?.dismiss()
@@ -1404,6 +1476,11 @@ class PlayerFragment : Fragment() {
     private fun setupBackPressedHandler() {
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                val settings = embeddedSettings
+                if (settings != null) {
+                    if (!settings.handleBack()) closeEmbeddedSettings()
+                    return
+                }
                 if (ui.controlsView.isVisible) {
                     ui.hideControls()
                 } else if (shouldAskExitConfirmation()) {
@@ -1419,8 +1496,12 @@ class PlayerFragment : Fragment() {
     }
 
     override fun onResume() {
-        val startedAt = SystemClock.elapsedRealtime()
         super.onResume()
+        if (!isSettingsOpen) applyCurrentSettings()
+    }
+
+    private fun applyCurrentSettings() {
+        val startedAt = SystemClock.elapsedRealtime()
         // Обновляем настройку свайпа при возврате на экран
         val settingsRepo = SettingsRepository.getInstance(requireContext().applicationContext)
         swipeAction = settingsRepo.getHorizontalSwipeAction()
@@ -1450,7 +1531,7 @@ class PlayerFragment : Fragment() {
                 viewModel.stoppedInBackground = false
                 viewModel.player?.prepare()
             }
-            if (viewModel.resumePlayWhenReady) {
+            if (viewModel.resumePlayWhenReady && !isSettingsOpen) {
                 viewModel.player?.play()
             }
         }
@@ -1507,6 +1588,7 @@ class PlayerFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        closeEmbeddedSettings(resume = false, apply = false)
         closeAuxiliaryDialogs()
         dimJob?.cancel()
         dimJob = null
