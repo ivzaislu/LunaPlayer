@@ -91,4 +91,26 @@ class IntentUtilsTest {
         val (items, _) = IntentUtils.parseIntent(context, intent)
         assertEquals(listOf("first.mp4", "second.mp4", "third.mp4"), items.map { it.title })
     }
+    @Test
+    fun `legacy parser preserves media list and selected position`() {
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(videos[1], "video/*")
+            putExtra("video_list", videos)
+            putExtra("video_list.name", arrayOf("One", "Two", "Three"))
+            putExtra("position", 12000L)
+        }
+        val (publicItems, publicIndex) = IntentUtils.parseIntent(context, intent)
+        val (legacyItems, legacyIndex) = IntentUtils.parseLegacyIntent(context, intent)
+        assertEquals(publicIndex, legacyIndex)
+        assertEquals(publicItems.map { it.uri }, legacyItems.map { it.uri })
+        assertEquals(publicItems.map { it.title }, legacyItems.map { it.title })
+        assertEquals(publicItems.map { it.startPositionMs }, legacyItems.map { it.startPositionMs })
+    }
+
+    @Test
+    fun `legacy parser preserves empty intent`() {
+        val (items, index) = IntentUtils.parseLegacyIntent(context, Intent(Intent.ACTION_VIEW))
+        assertEquals(0, index)
+        assertEquals(emptyList<Any>(), items)
+    }
 }
