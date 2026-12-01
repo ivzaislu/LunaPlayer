@@ -59,6 +59,9 @@ jobs:
           python3 -B scripts/audit_identity.py | tee /tmp/luna-identity-audit.md
           cat /tmp/luna-identity-audit.md >> "$GITHUB_STEP_SUMMARY"
 
+      - name: APK audit tests
+        run: python3 -B -m unittest discover -s scripts -p test_audit_apk.py
+
       - name: Unit tests
         run: ./gradlew testDebugUnitTest --stacktrace
 
@@ -70,12 +73,47 @@ jobs:
           path: app/build/reports/tests/
 
       - name: Build debug APK
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/dev/chatgpt')
         run: ./gradlew assembleDebug --stacktrace
 
+      - name: Verify packaged manifest and native libraries
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/dev/chatgpt')
+        shell: bash
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          test -f "$APK"
+          SDK="$ANDROID_HOME"
+          ANALYZER="$(command -v apkanalyzer || true)"
+          if [ -z "$ANALYZER" ]; then
+            ANALYZER="$(find "$SDK/cmdline-tools" -type f -name apkanalyzer | sort -V | tail -1)"
+          fi
+          SIGNER="$(find "$SDK/build-tools" -type f -name apksigner | sort -V | tail -1)"
+          test -x "$ANALYZER"
+          test -x "$SIGNER"
+          mkdir -p app/build/reports/luna-apk
+          "$ANALYZER" manifest print "$APK" > app/build/reports/luna-apk/AndroidManifest.xml
+          "$SIGNER" verify --print-certs "$APK" > app/build/reports/luna-apk/signature.txt
+          sha256sum "$APK" > app/build/reports/luna-apk/SHA256SUMS
+          python3 -B scripts/audit_apk.py --apk "$APK" --manifest app/build/reports/luna-apk/AndroidManifest.xml | tee app/build/reports/luna-apk/audit.md
+          cat app/build/reports/luna-apk/audit.md >> "$GITHUB_STEP_SUMMARY"
+          cat app/build/reports/luna-apk/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload APK verification reports
+        if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/dev/chatgpt'))
+        uses: actions/upload-artifact@v4
+        with:
+          name: luna-apk-verification
+          path: |
+            app/build/reports/luna-apk/
+            app/build/outputs/logs/manifest-merger-debug-report.txt
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Upload debug APK
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/dev/chatgpt')
         uses: actions/upload-artifact@v4
         with:
           name: luna-player-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
