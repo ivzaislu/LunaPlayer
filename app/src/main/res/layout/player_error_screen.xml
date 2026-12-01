@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/error_screen"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_scrim_overlay"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:visibility="gone"
+    tools:visibility="visible">
+
+    <ImageView
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:contentDescription="@string/error"
+        android:src="@drawable/ic_luna_error"
+        android:tint="@color/luna_dashboard_primary" />
+
+    <TextView
+        android:id="@+id/error_text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:gravity="center"
+        android:paddingHorizontal="32dp"
+        android:text="@string/playback_error"
+        android:textColor="@color/luna_dashboard_primary"
+        android:textSize="20sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/error_details"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:layout_marginHorizontal="24dp"
+
+        android:background="@drawable/bg_luna_source_dialog"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="12dp"
+
+        android:gravity="center"
+        android:text="ExoPlaybackException: ERROR_CODE_DECODER_INIT_FAILED"
+        android:textColor="@color/luna_dashboard_secondary"
+        android:textSize="13sp"
+        android:fontFamily="monospace"
+
+        android:maxWidth="600dp"
+
+        android:maxLines="10"
+        android:ellipsize="end"
+
+        tools:ignore="HardcodedText" />
+
+    <!-- Подсказка, что делать (для известных причин ошибки) -->
+    <TextView
+        android:id="@+id/error_hint"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:layout_marginHorizontal="24dp"
+        android:gravity="center"
+        android:maxWidth="600dp"
+        android:textColor="@color/luna_dashboard_primary"
+        android:textSize="14sp"
+        android:visibility="gone"
+        tools:visibility="visible"
+        tools:text="@string/error_hint_content_source" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/press_back_exit"
+        android:textColor="@color/luna_dashboard_secondary"
+        android:textSize="14sp" />
+</LinearLayout>

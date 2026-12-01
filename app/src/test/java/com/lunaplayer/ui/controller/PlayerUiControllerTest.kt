@@ -13,6 +13,20 @@ import org.robolectric.RuntimeEnvironment
 @RunWith(RobolectricTestRunner::class)
 class PlayerUiControllerTest {
     @Test
+    fun `normal playback does not inflate error or touch overlays`() {
+        val context = ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.AppTheme)
+        val root = LayoutInflater.from(context).inflate(R.layout.player_fragment, null, false)
+        val ui = PlayerUiController(root)
+        ui.hideError()
+        ui.hideControls()
+        ui.showControls()
+        ui.releaseArtwork()
+        for (id in listOf(R.id.error_screen, R.id.gesture_indicator_container, R.id.rewind_overlay, R.id.ffwd_overlay)) {
+            assertNull(root.findViewById<android.view.View>(id))
+        }
+    }
+
+    @Test
     fun `hidden playback panel renders latest progress on first show`() {
         val context = ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.AppTheme)
         val root = LayoutInflater.from(context).inflate(R.layout.player_fragment, null, false)

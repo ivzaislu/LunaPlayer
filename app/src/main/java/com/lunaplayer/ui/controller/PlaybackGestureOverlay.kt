@@ -27,15 +27,24 @@ internal class PlaybackGestureOverlay(
     val seekDeltaText: TextView = rootView.findViewById(R.id.seek_delta)
     val seekTargetText: TextView = rootView.findViewById(R.id.seek_target_time)
 
-    private val gestureContainer: View = rootView.findViewById(R.id.gesture_indicator_container)
-    private val gestureIcon: ImageView = rootView.findViewById(R.id.gesture_icon)
-    private val gestureProgress: ProgressBar = rootView.findViewById(R.id.gesture_progress)
-    private val gestureText: TextView = rootView.findViewById(R.id.gesture_text)
+    // Touch-only indicators must not be constructed when a video is opened on TV.
+    private fun inflateIndicator(stubId: Int, viewId: Int): View =
+        rootView.findViewById<View>(viewId)
+            ?: requireNotNull(rootView.findViewById<ViewStub>(stubId)).inflate()
 
-    private val rewindOverlay: View = rootView.findViewById(R.id.rewind_overlay)
-    private val ffwdOverlay: View = rootView.findViewById(R.id.ffwd_overlay)
-    private val rewindText: TextView = rootView.findViewById(R.id.rewind_text)
-    private val ffwdText: TextView = rootView.findViewById(R.id.ffwd_text)
+    private val gestureContainer: View by lazy { inflateIndicator(R.id.gesture_indicator_container_stub, R.id.gesture_indicator_container) }
+    private val gestureIcon: ImageView by lazy { rootView.findViewById(R.id.gesture_icon) }
+    private val gestureProgress: ProgressBar by lazy { rootView.findViewById(R.id.gesture_progress) }
+    private val gestureText: TextView by lazy { rootView.findViewById(R.id.gesture_text) }
+
+    private val rewindOverlay: View by lazy { inflateIndicator(R.id.rewind_overlay_stub, R.id.rewind_overlay) }
+    private val ffwdOverlay: View by lazy { inflateIndicator(R.id.ffwd_overlay_stub, R.id.ffwd_overlay) }
+    private val rewindText: TextView by lazy { rootView.findViewById(R.id.rewind_text) }
+    private val ffwdText: TextView by lazy { rootView.findViewById(R.id.ffwd_text) }
+
+    private fun hideIndicator(id: Int) {
+        rootView.findViewById<View>(id)?.isVisible = false
+    }
 
     // Never inflate full-screen swipe layers during normal TV playback or cleanup.
     private val swipeLayers = lazy {
@@ -56,9 +65,9 @@ internal class PlaybackGestureOverlay(
     private val boundSwipeCards = mutableMapOf<View, String?>()
     private val hideHandler = Handler(Looper.getMainLooper())
     private val hideGestureRunnable = Runnable {
-        gestureContainer.isVisible = false
-        rewindOverlay.isVisible = false
-        ffwdOverlay.isVisible = false
+        hideIndicator(R.id.gesture_indicator_container)
+        hideIndicator(R.id.rewind_overlay)
+        hideIndicator(R.id.ffwd_overlay)
     }
 
     private val timeFormatSeconds = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
@@ -109,10 +118,10 @@ internal class PlaybackGestureOverlay(
 
         if (forward) {
             ffwdOverlay.isVisible = true
-            rewindOverlay.isVisible = false
+            hideIndicator(R.id.rewind_overlay)
             ffwdText.text = "+${seconds}"
         } else {
-            ffwdOverlay.isVisible = false
+            hideIndicator(R.id.ffwd_overlay)
             rewindOverlay.isVisible = true
             rewindText.text = "-${seconds}"
         }
@@ -248,7 +257,10 @@ internal class PlaybackGestureOverlay(
     /** В PiP скрываем индикаторы и отменяем отложенные действия шторки. */
     fun hideImmediately() {
         hideHandler.removeCallbacks(hideGestureRunnable)
-        val layers = listOf(seekOverlay, gestureContainer, rewindOverlay, ffwdOverlay) +
+        val layers = listOfNotNull(seekOverlay,
+            rootView.findViewById<View>(R.id.gesture_indicator_container),
+            rootView.findViewById<View>(R.id.rewind_overlay),
+            rootView.findViewById<View>(R.id.ffwd_overlay)) +
             if (swipeLayers.isInitialized()) listOf(overlayPrev, overlayNext) else emptyList()
         layers.forEach {
             it.animate().withEndAction(null).cancel()

@@ -138,47 +138,12 @@
     <!-- === ЭЛЕМЕНТЫ ДЛЯ ЖЕСТОВ === -->
 
     <!-- Индикатор Громкости/Яркости (Центр) -->
-    <LinearLayout
-        android:id="@+id/gesture_indicator_container"
+    <ViewStub
+        android:id="@+id/gesture_indicator_container_stub"
+        android:layout="@layout/player_gesture_indicator"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:background="@drawable/bg_luna_player_glass"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:padding="16dp"
-        android:visibility="gone"
-        tools:visibility="visible">
-
-        <ImageView
-            android:id="@+id/gesture_icon"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:src="@drawable/ic_luna_gesture_volume"
-            app:tint="@color/luna_dashboard_accent"
-            android:contentDescription="@null"/>
-
-        <ProgressBar
-            android:id="@+id/gesture_progress"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="144dp"
-            android:layout_height="5dp"
-            android:layout_marginTop="8dp"
-            android:max="100"
-            android:progress="50"
-            android:progressDrawable="@drawable/luna_timeline_track"/>
-
-        <TextView
-            android:id="@+id/gesture_text"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:fontFeatureSettings="tnum"
-            android:textColor="@color/luna_dashboard_accent"
-            android:textSize="22sp"
-            android:textStyle="bold"
-            tools:text="50%" />
-    </LinearLayout>
+        android:layout_gravity="center" />
 
     <!-- Полноэкранные панели жестов создаются только при первом свайпе. -->
     <ViewStub
@@ -189,142 +154,29 @@
 
     <!-- Индикаторы перемотки (Двойной тап) -->
     <!-- Левый (Перемотка назад) -->
-    <LinearLayout
-        android:id="@+id/rewind_overlay"
+    <ViewStub
+        android:id="@+id/rewind_overlay_stub"
+        android:layout="@layout/player_rewind_indicator"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="start|center_vertical"
-        android:layout_marginStart="16dp"
-        android:background="@drawable/bg_luna_player_glass"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:paddingHorizontal="20dp"
-        android:paddingVertical="16dp"
-        android:visibility="gone">
-
-        <ImageView
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:src="@drawable/ic_luna_player_rewind"
-            app:tint="@color/luna_dashboard_accent"
-            android:contentDescription="@null"/>
-        <TextView
-            android:id="@+id/rewind_text"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="-15s"
-            android:textColor="@color/luna_dashboard_primary"
-            android:textStyle="bold"
-            android:textSize="16sp"/>
-    </LinearLayout>
+        android:layout_marginStart="16dp" />
 
     <!-- Правый (Перемотка вперед) -->
-    <LinearLayout
-        android:id="@+id/ffwd_overlay"
+    <ViewStub
+        android:id="@+id/ffwd_overlay_stub"
+        android:layout="@layout/player_forward_indicator"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="end|center_vertical"
-        android:layout_marginEnd="16dp"
-        android:background="@drawable/bg_luna_player_glass"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:paddingHorizontal="20dp"
-        android:paddingVertical="16dp"
-        android:visibility="gone">
-
-        <ImageView
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:src="@drawable/ic_luna_player_forward"
-            app:tint="@color/luna_dashboard_accent"
-            android:contentDescription="@null"/>
-        <TextView
-            android:id="@+id/ffwd_text"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="+15s"
-            android:textColor="@color/luna_dashboard_primary"
-            android:textStyle="bold"
-            android:textSize="16sp"/>
-    </LinearLayout>
+        android:layout_marginEnd="16dp" />
 
     <!-- Экран ошибки -->
-    <LinearLayout
-        android:id="@+id/error_screen"
+    <ViewStub
+        android:id="@+id/error_screen_stub"
+        android:layout="@layout/player_error_screen"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@color/bg_scrim_overlay"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:visibility="gone"
-        tools:visibility="visible">
-
-        <ImageView
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:contentDescription="@string/error"
-            android:src="@drawable/ic_luna_error"
-            android:tint="@color/luna_dashboard_primary" />
-
-        <TextView
-            android:id="@+id/error_text"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:gravity="center"
-            android:paddingHorizontal="32dp"
-            android:text="@string/playback_error"
-            android:textColor="@color/luna_dashboard_primary"
-            android:textSize="20sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/error_details"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:layout_marginHorizontal="24dp"
-
-            android:background="@drawable/bg_luna_source_dialog"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="12dp"
-
-            android:gravity="center"
-            android:text="ExoPlaybackException: ERROR_CODE_DECODER_INIT_FAILED"
-            android:textColor="@color/luna_dashboard_secondary"
-            android:textSize="13sp"
-            android:fontFamily="monospace"
-
-            android:maxWidth="600dp"
-
-            android:maxLines="10"
-            android:ellipsize="end"
-
-            tools:ignore="HardcodedText" />
-
-        <!-- Подсказка, что делать (для известных причин ошибки) -->
-        <TextView
-            android:id="@+id/error_hint"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:layout_marginHorizontal="24dp"
-            android:gravity="center"
-            android:maxWidth="600dp"
-            android:textColor="@color/luna_dashboard_primary"
-            android:textSize="14sp"
-            android:visibility="gone"
-            tools:visibility="visible"
-            tools:text="@string/error_hint_content_source" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/press_back_exit"
-            android:textColor="@color/luna_dashboard_secondary"
-            android:textSize="14sp" />
-    </LinearLayout>
+        android:layout_height="match_parent" />
 
     <LinearLayout
         android:id="@+id/seek_overlay"

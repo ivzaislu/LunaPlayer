@@ -8,6 +8,7 @@ import android.view.Gravity
 import android.view.SurfaceView
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewStub
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.ProgressBar
@@ -228,10 +229,14 @@ class PlayerUiController(private val rootView: View) {
     private var playlistAdapter: PlaylistAdapter? = null
     private var playlistGeneration = 0L
 
-    val errorScreen: View = rootView.findViewById(R.id.error_screen)
-    val errorText: TextView = rootView.findViewById(R.id.error_text)
-    val errorDetails: TextView = rootView.findViewById(R.id.error_details)
-    val errorHint: TextView = rootView.findViewById(R.id.error_hint)
+    private val errorScreen: View by lazy {
+        rootView.findViewById<View>(R.id.error_screen)
+            ?: requireNotNull(rootView.findViewById<ViewStub>(R.id.error_screen_stub)).inflate()
+    }
+    private val errorText: TextView by lazy { errorScreen.findViewById(R.id.error_text) }
+    private val errorDetails: TextView by lazy { errorScreen.findViewById(R.id.error_details) }
+    private val errorHint: TextView by lazy { errorScreen.findViewById(R.id.error_hint) }
+    val isErrorVisible: Boolean get() = rootView.findViewById<View>(R.id.error_screen)?.isVisible == true
 
     val buttonUpdate: TextView = controlsView.findViewById(R.id.button_update)
 
@@ -382,7 +387,7 @@ class PlayerUiController(private val rootView: View) {
     }
 
     fun hideError() {
-        errorScreen.isVisible = false
+        rootView.findViewById<View>(R.id.error_screen)?.isVisible = false
     }
 
     // Подсказка для известных причин: файл не отдало приложение-источник (content://)
@@ -718,7 +723,7 @@ class PlayerUiController(private val rootView: View) {
 
     /** Процент — заполнение буфера, а не доля загруженного фильма. */
     internal fun updateBufferingState(isBuffering: Boolean, percent: Int?, artwork: PlayerArtwork?) {
-        val visible = isBuffering && !inPictureInPicture && !errorScreen.isVisible
+        val visible = isBuffering && !inPictureInPicture && !isErrorVisible
         val initial = visible && artwork != null
         bindLoadingArtwork(if (initial) artwork?.background else null)
         bindInitialLoadingInfo(if (initial) artwork else null)

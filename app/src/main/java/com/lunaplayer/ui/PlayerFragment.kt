@@ -495,7 +495,7 @@ class PlayerFragment : Fragment() {
     private fun showSkipSegmentButton() {
         val button = ui.skipSegmentButton
         val undo = viewModel.canUndoSkip.value == true
-        val visible = (viewModel.activeSkipSegment.value != null || undo) && !inPictureInPicture && !ui.errorScreen.isVisible
+        val visible = (viewModel.activeSkipSegment.value != null || undo) && !inPictureInPicture && !ui.isErrorVisible
         if (!visible) {
             val hadFocus = button.hasFocus()
             button.isVisible = false
@@ -527,7 +527,7 @@ class PlayerFragment : Fragment() {
     private fun requestPendingSkipFocus() {
         val controller = _ui ?: return
         val button = controller.skipSegmentButton
-        if (!skipFocusPending || !button.isShown || inPictureInPicture || controller.errorScreen.isVisible) return
+        if (!skipFocusPending || !button.isShown || inPictureInPicture || controller.isErrorVisible) return
         if (button.isInTouchMode) {
             skipFocusPending = false
             return
