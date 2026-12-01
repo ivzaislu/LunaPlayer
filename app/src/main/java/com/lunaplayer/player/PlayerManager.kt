@@ -1,6 +1,7 @@
 package com.lunaplayer.player
 
 import android.annotation.SuppressLint
+import com.lunaplayer.utils.startupTrace
 import android.content.Context
 import android.hardware.display.DisplayManager
 import android.media.audiofx.LoudnessEnhancer
@@ -348,7 +349,7 @@ class PlayerManager(
             MediaCodecSelector.DEFAULT
         }
 
-        val trackSelector = DefaultTrackSelector(appContext)
+        val trackSelector = startupTrace("engine.trackSelector") { DefaultTrackSelector(appContext) }
         val parametersBuilder = trackSelector.buildUponParameters()
             .setAllowInvalidateSelectionsOnRendererCapabilitiesChange(true)
             .setTunnelingEnabled(settingsRepo.isTunnelingEnabled())
@@ -541,7 +542,7 @@ class PlayerManager(
         bufferAllocator = loadControl.bufferAllocator
 
         // Build Player
-        val player = ExoPlayer.Builder(appContext, renderersFactory)
+        val player = startupTrace("engine.build") { ExoPlayer.Builder(appContext, renderersFactory)
             .setTrackSelector(trackSelector)
             .setLoadControl(loadControl)
             .setMediaSourceFactory(
@@ -549,7 +550,7 @@ class PlayerManager(
                     .setDataSourceFactory(createParsingDataSourceFactory())
                     .setLoadErrorHandlingPolicy(loadErrorHandlingPolicy)
             )
-            .build()
+            .build() }
 
         // Audio Attributes
         val audioAttributes = AudioAttributes.Builder()
@@ -598,9 +599,11 @@ class PlayerManager(
                         onStopRequested?.invoke() ?: super.stop()
                     }
                 }
-                mediaSession = MediaSession.Builder(appContext, sessionPlayer)
-                    .setId("luna-player-${sessionCounter.incrementAndGet()}")
-                    .build()
+                mediaSession = startupTrace("engine.mediaSession") {
+                    MediaSession.Builder(appContext, sessionPlayer)
+                        .setId("luna-player-${sessionCounter.incrementAndGet()}")
+                        .build()
+                }
             } catch (e: Exception) {
                 e.printStackTrace()
             }

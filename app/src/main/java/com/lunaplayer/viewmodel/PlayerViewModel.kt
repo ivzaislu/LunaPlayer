@@ -1,6 +1,7 @@
 package com.lunaplayer.viewmodel
 
 import android.app.Application
+import com.lunaplayer.utils.startupTrace
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -918,7 +919,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     init {
-        playerManager = PlayerManager(application, playerListener)
+        playerManager = startupTrace("model.manager") { PlayerManager(application, playerListener) }
 
         // Подписываемся на создание нового плеера
         playerManager.onPlayerCreated = { newPlayer ->
@@ -949,7 +950,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         playerManager.onStopRequested = { _closeRequested.value = Event(Unit) }
 
         // Инициализируем плеер сразу
-        playerManager.initializePlayer()
+        startupTrace("model.initializePlayer") { playerManager.initializePlayer() }
 
         if (repository.isRememberZoomEnabled()) {
             val savedModeOrd = repository.getGlobalResizeMode()

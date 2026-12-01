@@ -248,7 +248,7 @@ class PlayerInputHandler(
 
         // Обновляем UI (но не плеер!)
         viewModel.isUserInteracting = true
-        ui.seekBar.progress = target.toInt()
+        ui.updateSeekProgress(target.toInt())
         ui.updateTimeLabels(target, duration, speed, isLive, liveOffset)
         ui.showSeekOverlay(pendingSeekDelta, target, isLive, liveOffset)
 

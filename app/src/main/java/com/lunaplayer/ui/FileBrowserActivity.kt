@@ -1,6 +1,7 @@
 package com.lunaplayer.ui
 
 import android.Manifest
+import com.lunaplayer.utils.startupTrace
 import android.app.Dialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -120,9 +121,9 @@ class FileBrowserActivity : AppCompatActivity() {
             finish()
             return
         }
-        setContentView(R.layout.activity_file_browser)
-        repository = SettingsRepository.getInstance(this)
-        dlnaClient = DlnaClient(this)
+        startupTrace("home.inflate") { setContentView(R.layout.activity_file_browser) }
+        repository = startupTrace("home.repository") { SettingsRepository.getInstance(this) }
+        dlnaClient = startupTrace("home.dlnaClient") { DlnaClient(this) }
         SmbConnections.init(this)
 
         header = findViewById(R.id.files_header)

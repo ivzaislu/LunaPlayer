@@ -1,6 +1,7 @@
 package com.lunaplayer.ui
 
 import android.Manifest
+import com.lunaplayer.utils.startupTrace
 import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.app.PictureInPictureParams
@@ -207,9 +208,19 @@ class PlayerActivity : AppCompatActivity() {
         SettingsRepository.getInstance(applicationContext).isAutoPipEnabled() &&
             canEnterPictureInPicture() && viewModel.player?.playWhenReady == true
 
+    override fun onStart() {
+        startupTrace("activity.start") { super.onStart() }
+    }
+
     override fun onResume() {
-        super.onResume()
-        updatePictureInPictureParams()
+        startupTrace("activity.resume") {
+            super.onResume()
+            updatePictureInPictureParams()
+        }
+    }
+
+    override fun onPostResume() {
+        startupTrace("activity.postResume") { super.onPostResume() }
     }
 
     override fun onStop() {
@@ -315,13 +326,15 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         if (savedInstanceState == null) {
-            checkPermissionsAndHandleIntent(intent)
+            startupTrace("intent.load") { checkPermissionsAndHandleIntent(intent) }
 
             val fragment = PlayerFragment.newInstance()
             playerFragment = fragment
-            supportFragmentManager.beginTransaction()
-                .replace(R.id.container, fragment)
-                .commitNow()
+            startupTrace("fragment.commit") {
+                supportFragmentManager.beginTransaction()
+                    .replace(R.id.container, fragment)
+                    .commitNow()
+            }
         } else {
             playerFragment =
                 supportFragmentManager.findFragmentById(R.id.container) as? PlayerFragment

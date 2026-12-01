@@ -1,6 +1,7 @@
 package com.lunaplayer.ui
 
 import android.annotation.SuppressLint
+import com.lunaplayer.utils.startupTrace
 import android.app.Dialog
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -135,9 +136,9 @@ class PlayerFragment : Fragment() {
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        val view = inflater.inflate(R.layout.player_fragment, container, false)
+        val view = startupTrace("fragment.inflate") { inflater.inflate(R.layout.player_fragment, container, false) }
 
-        _ui = PlayerUiController(view)
+        _ui = startupTrace("fragment.controller") { PlayerUiController(view) }
 
         timerController = PlayerTimerController(
             scope = viewLifecycleOwner.lifecycleScope,
@@ -267,12 +268,12 @@ class PlayerFragment : Fragment() {
 
         view.requestFocus()
         view.viewTreeObserver.addOnWindowFocusChangeListener(skipWindowFocusListener)
-        setupControls()
-        observeViewModel()
+        startupTrace("fragment.controls") { setupControls() }
+        startupTrace("fragment.observers") { observeViewModel() }
         setupBackPressedHandler()
         timerController.startClock()
 
-        viewModel.player?.let(::attachSurfaceToPlayer)
+        startupTrace("fragment.surface") { viewModel.player?.let(::attachSurfaceToPlayer) }
 
         // Подписываемся на событие пересоздания плеера
         viewModel.playerRecreatedEvent.observe(viewLifecycleOwner) { newPlayer ->
@@ -1151,7 +1152,7 @@ class PlayerFragment : Fragment() {
         }
     }
 
-    private fun refreshLoadingArtwork() {
+    private fun refreshLoadingArtwork() = startupTrace("osd.loadingArtwork") {
         val player = viewModel.player
         val buffering = player?.playbackState == Player.STATE_BUFFERING &&
             viewModel.fatalError.value == null && viewModel.videoDisabledError.value == null
@@ -1165,7 +1166,7 @@ class PlayerFragment : Fragment() {
         ui.updateBufferingState(buffering, percent, artwork)
     }
 
-    private fun refreshInfoPanelData() {
+    private fun refreshInfoPanelData() = startupTrace("osd.info") {
         val item = viewModel.getPlayingItem()
         ui.bindInfoArtwork(item, viewModel.videoTitle.value)
         viewModel.player?.let { p ->
@@ -1423,7 +1424,7 @@ class PlayerFragment : Fragment() {
         android.util.Log.i("LunaStartup", "fragmentResume: uiMs=${uiReadyAt - startedAt} settingsMs=${SystemClock.elapsedRealtime() - uiReadyAt}")
     }
 
-    override fun onStart() {
+    override fun onStart() = startupTrace("fragment.start") {
         super.onStart()
         // Возобновляем, только если видео играло при уходе с экрана (или это новый плейлист).
         // Пауза снимается в onStop, а не в onPause, чтобы видео продолжало играть в PiP.
