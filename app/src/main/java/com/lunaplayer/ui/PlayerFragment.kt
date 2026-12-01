@@ -391,7 +391,7 @@ class PlayerFragment : Fragment() {
             ui.showSeekOverlay(totalDelta, swipeSeekCurrentPosition, isLive, liveOffset)
 
             // Визуально двигаем сикбар
-            ui.seekBar.progress = swipeSeekCurrentPosition.toInt()
+            ui.updateSeekProgress(swipeSeekCurrentPosition.toInt())
             updateTimeLabelsUI(swipeSeekCurrentPosition)
         }
         else if (swipeAction == SettingsRepository.SWIPE_PLAYLIST || swipeAction == SettingsRepository.SWIPE_EXIT_NEXT) {
@@ -978,7 +978,7 @@ class PlayerFragment : Fragment() {
         }
         viewModel.currentPosition.observe(viewLifecycleOwner) { position ->
             if (!viewModel.isUserInteracting) {
-                ui.seekBar.progress = position.toInt()
+                ui.updateSeekProgress(position.toInt())
                 updateTimeLabelsUI(position)
             }
             refreshPlaylistProgress()
@@ -1063,7 +1063,7 @@ class PlayerFragment : Fragment() {
         }
 
         viewModel.bufferedPosition.observe(viewLifecycleOwner) { bufferedPos ->
-            ui.seekBar.secondaryProgress = bufferedPos.toInt()
+            ui.updateBufferedProgress(bufferedPos.toInt())
         }
 
         // Видео всегда выводится напрямую в SurfaceView, без промежуточного GL.

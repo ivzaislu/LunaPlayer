@@ -15,10 +15,13 @@ import com.lunaplayer.model.SmbServer
 import com.lunaplayer.model.SubtitleStyle
 import com.lunaplayer.player.NetworkBufferLoadControl
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class SettingsRepository private constructor(context: Context) {
 
-    private val db = AppDatabase.getDatabase(context)
+    // Reading preferences must not initialize Room. Its first use also belongs on IO.
+    private val db by lazy { AppDatabase.getDatabase(context.applicationContext) }
     private val prefs: SharedPreferences =
         context.getSharedPreferences("global_prefs", Context.MODE_PRIVATE)
     internal val titleDubMemory = TitleDubMemory(prefs)
@@ -131,15 +134,15 @@ class SettingsRepository private constructor(context: Context) {
         }
     }
 
-    suspend fun getVideoSettings(uri: String): VideoSettings? {
-        return db.videoSettingsDao().getSettings(uri)
+    suspend fun getVideoSettings(uri: String): VideoSettings? = withContext(Dispatchers.IO) {
+        db.videoSettingsDao().getSettings(uri)
     }
 
-    suspend fun saveVideoSettings(settings: VideoSettings) {
+    suspend fun saveVideoSettings(settings: VideoSettings) = withContext(Dispatchers.IO) {
         db.videoSettingsDao().saveSettings(settings)
     }
 
-    suspend fun cleanupOldSettings() {
+    suspend fun cleanupOldSettings() = withContext(Dispatchers.IO) {
         db.videoSettingsDao().deleteOldSettings(System.currentTimeMillis() - 2592000000L)
     }
 

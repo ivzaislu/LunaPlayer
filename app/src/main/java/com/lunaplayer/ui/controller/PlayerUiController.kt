@@ -82,14 +82,22 @@ class PlayerUiController(private val rootView: View) {
     private val videoLogo: ImageView = topInfoPanel.findViewById(R.id.video_logo)
     private val loadingArtwork: ImageView = rootView.findViewById(R.id.loading_artwork)
     private var currentArtwork: PlayerArtwork? = null
+    private var pendingArtwork: PlayerArtwork? = null
     private var loadingArtworkUri: android.net.Uri? = null
     private data class PosterKey(val uri: android.net.Uri?, val index: Int, val size: Int, val showIndex: Boolean)
     private var posterKey: PosterKey? = null
+    private var pendingPoster: PosterKey? = null
 
     fun bindInfoArtwork(item: MediaItem?, fallbackTitle: String? = null) {
         val artwork = item?.let { PlayerArtwork.from(it) }?.let {
             if (item.justPlus == null && fallbackTitle != null) it.copy(title = fallbackTitle) else it
         } ?: PlayerArtwork(fallbackTitle, null, null, null, null)
+        pendingArtwork = artwork
+        if (topInfoPanel.isVisible) renderInfoArtwork()
+    }
+
+    private fun renderInfoArtwork() {
+        val artwork = pendingArtwork ?: return
         if (artwork == currentArtwork) return
         currentArtwork = artwork
         videoLogo.dispose()
@@ -172,8 +180,10 @@ class PlayerUiController(private val rootView: View) {
         playlistOnDismiss = null
         controlsView.removeOnLayoutChangeListener(controlsLayoutListener)
         currentArtwork = null
+        pendingArtwork = null
         loadingArtworkUri = null
         posterKey = null
+        pendingPoster = null
         videoLogo.dispose()
         videoLogo.setImageDrawable(null)
         loadingArtwork.dispose()
@@ -302,6 +312,7 @@ class PlayerUiController(private val rootView: View) {
         if (inPictureInPicture) return
         hideHandler.removeCallbacks(hideInfoPanelRunnable)
         topInfoPanel.isVisible = true
+        refreshVisibleTimeLabels()
         updateClockVisibility()
         bindInfoArtwork(item)
         loadPoster(PlayerArtwork.from(item).poster, item.absoluteIndex, playlistSize, showIndex)
@@ -313,6 +324,9 @@ class PlayerUiController(private val rootView: View) {
     fun showInfoPanelOnly() {
         if (inPictureInPicture) return
         topInfoPanel.isVisible = true
+        renderInfoArtwork()
+        renderPoster()
+        refreshVisibleTimeLabels()
         updateClockVisibility()
         hideHandler.removeCallbacks(hideInfoPanelRunnable)
         if (!controlsView.isVisible) {
@@ -418,7 +432,28 @@ class PlayerUiController(private val rootView: View) {
      * @param isLive Флаг прямого эфира
      * @param liveOffsetMs Смещение прямого эфира
      */
+    private data class TimeLabelInput(
+        val currentMs: Long, val durationMs: Long, val speed: Float, val isLive: Boolean, val liveOffsetMs: Long
+    )
+    private var pendingTimeLabels: TimeLabelInput? = null
+
+    private fun refreshVisibleTimeLabels() {
+        pendingTimeLabels?.let { renderTimeLabels(it.currentMs, it.durationMs, it.speed, it.isLive, it.liveOffsetMs) }
+    }
+
     fun updateTimeLabels(
+        currentMs: Long,
+        durationMs: Long,
+        speed: Float,
+        isLive: Boolean,
+        liveOffsetMs: Long
+    ) {
+        // Keep latest state, but do not format or rewrite hidden text every playback tick.
+        pendingTimeLabels = TimeLabelInput(currentMs, durationMs, speed, isLive, liveOffsetMs)
+        if (controlsView.isVisible || topInfoPanel.isVisible) refreshVisibleTimeLabels()
+    }
+
+    private fun renderTimeLabels(
         currentMs: Long,
         durationMs: Long,
         speed: Float,
@@ -531,6 +566,12 @@ class PlayerUiController(private val rootView: View) {
         controlsView.visibility = View.VISIBLE
         positionInitialLoader()
         topInfoPanel.visibility = View.VISIBLE
+        renderInfoArtwork()
+        renderPoster()
+        refreshVisibleTimeLabels()
+        pendingSeekProgress?.let { seekBar.progress = it }
+        pendingBufferedProgress?.let { seekBar.secondaryProgress = it }
+        refreshVisibleBufferLabel()
         updateClockVisibility() // Скрываем одиночные часы, т.к. показана панель
 
         if (focusOnSeekBar) seekBar.requestFocus() else playPauseButton.requestFocus()
@@ -551,10 +592,15 @@ class PlayerUiController(private val rootView: View) {
     }
 
     fun loadPoster(uri: android.net.Uri?, playlistIndex: Int, playlistSize: Int, showIndex: Boolean) {
-        val key = PosterKey(uri, playlistIndex, playlistSize, showIndex)
+        pendingPoster = PosterKey(uri, playlistIndex, playlistSize, showIndex)
+        if (topInfoPanel.isVisible) renderPoster()
+    }
+
+    private fun renderPoster() {
+        val key = pendingPoster ?: return
         if (posterKey == key) return
         posterKey = key
-        PosterCard.bind(videoPoster, posterPlaceholderText, posterNumberBadge, uri, playlistIndex, playlistSize <= 1, showIndex)
+        PosterCard.bind(videoPoster, posterPlaceholderText, posterNumberBadge, key.uri, key.index, key.size <= 1, key.showIndex)
     }
 
     // Колбэки текущего показа плейлиста (диалог переиспользуется между показами)
@@ -700,7 +746,30 @@ class PlayerUiController(private val rootView: View) {
     /**
      * Сетевая статистика над полосой перемотки (режим BUFFER_DISPLAY_PANEL).
      */
+    private var pendingSeekProgress: Int? = null
+    private var pendingBufferedProgress: Int? = null
+
+    fun updateSeekProgress(progress: Int) {
+        pendingSeekProgress = progress
+        if (controlsView.isVisible) seekBar.progress = progress
+    }
+
+    fun updateBufferedProgress(progress: Int) {
+        pendingBufferedProgress = progress
+        if (controlsView.isVisible) seekBar.secondaryProgress = progress
+    }
+
+    private data class BufferLabelInput(val percent: Int, val displayMode: Int, val stats: com.lunaplayer.player.BufferStats?)
+    private var pendingBufferLabel: BufferLabelInput? = null
+
     fun updateBufferDisplay(percent: Int, displayMode: Int, stats: com.lunaplayer.player.BufferStats?) {
+        pendingBufferLabel = BufferLabelInput(percent, displayMode, stats)
+        if (controlsView.isVisible) refreshVisibleBufferLabel()
+    }
+
+    private fun refreshVisibleBufferLabel() {
+        val input = pendingBufferLabel ?: return
+        val (percent, displayMode, stats) = input
         if (displayMode == SettingsRepository.BUFFER_DISPLAY_PANEL) {
             bufferingValueTextView.isVisible = true
             val key = BufferLabelKey((stats?.aheadMs ?: 0L) / 1000L, percent, stats?.bandwidthBps, stats?.videoBitrateBps)
