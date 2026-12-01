@@ -3,7 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_scrim_overlay"
+    android:background="@drawable/bg_luna_dashboard_screen"
     android:baselineAligned="false"
     android:orientation="horizontal"
     android:padding="32dp"
@@ -15,7 +15,7 @@
         android:layout_height="match_parent"
         android:layout_weight="1.2"
         android:orientation="vertical"
-        android:background="@drawable/bg_player_panel"
+        android:background="@drawable/bg_luna_dashboard_hero"
         android:padding="16dp">
 
         <TextView
@@ -23,8 +23,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/error_logs"
-            android:textColor="@color/tv_white"
-            android:textSize="20sp"
+            android:textColor="@color/luna_dashboard_primary"
+            android:textSize="24sp"
             android:textStyle="bold"
             android:layout_marginBottom="16dp"/>
 
@@ -32,7 +32,7 @@
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_log_focusable"
+            android:background="@drawable/bg_luna_dialog_readable"
             android:padding="8dp"
             android:focusable="true"
             android:nextFocusRight="@+id/btnUpload"
@@ -43,7 +43,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:fontFamily="monospace"
-                android:textColor="@color/text_secondary"
+                android:textColor="@color/luna_dashboard_secondary"
                 android:textSize="12sp"
                 android:textIsSelectable="false" />
         </ScrollView>
@@ -63,11 +63,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/close"
-            android:background="@drawable/bg_crash_btn_secondary"
-            android:textColor="@color/selector_settings_secondary"
-            android:padding="16dp"
             android:focusable="true"
-            android:nextFocusDown="@+id/btnUpload"/>
+            android:nextFocusDown="@+id/btnUpload"
+            style="@style/LunaDialogButton"/>
 
         <Button
             android:id="@+id/btnUpload"
@@ -75,14 +73,13 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:text="@string/error_log_upload"
-            android:background="@drawable/bg_crash_btn_primary"
-            android:textColor="@color/selector_settings_primary"
-            android:padding="16dp"
             android:focusable="true"
-            android:nextFocusUp="@+id/btnClose"/>
+            android:nextFocusUp="@+id/btnClose"
+            style="@style/LunaDialogPrimaryButton"/>
 
         <ProgressBar
             android:id="@+id/uploadProgress"
+            android:indeterminateTint="@color/luna_dashboard_accent"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
@@ -94,7 +91,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:background="@drawable/bg_log_link"
+            android:background="@drawable/bg_luna_dashboard_action"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center_horizontal"
@@ -107,7 +104,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:duplicateParentState="true"
-                android:textColor="@color/selector_settings_primary"
+                android:textColor="@color/luna_dashboard_primary"
                 android:textSize="18sp"
                 android:textStyle="bold" />
 

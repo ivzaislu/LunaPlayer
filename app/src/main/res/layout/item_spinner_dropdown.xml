@@ -6,8 +6,8 @@
     android:minHeight="48dp"
     android:gravity="center_vertical"
     android:paddingHorizontal="16dp"
-    android:background="@drawable/bg_selector_dropdown_item"
-    android:textColor="@color/selector_menu_item_text"
+    android:background="@drawable/bg_luna_dashboard_option"
+    android:textColor="@color/selector_luna_player_control"
     android:textSize="16sp"
     android:ellipsize="end"
     android:maxLines="1" />

@@ -4,15 +4,15 @@
     android:layout_height="wrap_content"
     android:background="@drawable/bg_luna_source_dialog"
     android:orientation="vertical"
-    android:padding="24dp">
+    android:padding="20dp">
 
     <TextView
         android:id="@+id/resume_title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/resume_dialog_title"
-        android:textColor="@color/tv_white"
-        android:textSize="20sp"
+        android:textColor="@color/luna_dashboard_primary"
+        android:textSize="24sp"
         android:textStyle="bold" />
 
     <TextView
@@ -20,7 +20,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:textColor="@color/text_secondary"
+        android:textColor="@color/luna_dashboard_secondary"
         android:textSize="16sp"
         android:lineSpacingExtra="4dp" />
 
@@ -44,28 +44,18 @@
 
         <Button
             android:id="@+id/btn_start_over"
-            style="?android:attr/buttonBarButtonStyle"
+            style="@style/LunaDialogButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_luna_osd_pill"
-            android:text="@string/resume_button_start_over"
-            android:textColor="@color/selector_settings_primary"
-            android:paddingHorizontal="12dp"
-            android:textAllCaps="false"
-            android:minHeight="48dp" />
+            android:text="@string/resume_button_start_over" />
 
         <Button
             android:id="@+id/btn_resume"
-            style="?android:attr/buttonBarButtonStyle"
+            style="@style/LunaDialogPrimaryButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:background="@drawable/bg_luna_osd_pill"
             android:text="@string/resume_button_resume"
-            android:textColor="@color/selector_settings_primary"
-            android:paddingHorizontal="12dp"
-            android:textAllCaps="false"
-            android:minHeight="48dp"
             android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>

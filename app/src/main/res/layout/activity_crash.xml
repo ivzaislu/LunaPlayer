@@ -3,7 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_app"
+    android:background="@drawable/bg_luna_dashboard_screen"
     android:fillViewport="true"
     android:padding="32dp"
     android:scrollbarStyle="outsideOverlay"
@@ -19,7 +19,7 @@
             android:layout_width="80dp"
             android:layout_height="80dp"
             android:contentDescription="@string/error"
-            android:src="@drawable/ic_error_outline"
+            android:src="@drawable/ic_luna_error"
             android:tint="@color/error_red"
             tools:ignore="UseAppTint" />
 
@@ -28,7 +28,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             android:text="@string/error_oh_oh"
-            android:textColor="@color/tv_white"
+            android:textColor="@color/luna_dashboard_primary"
             android:textSize="24sp"
             android:textStyle="bold" />
 
@@ -38,39 +38,35 @@
             android:layout_marginTop="16dp"
             android:gravity="center"
             android:text="@string/error_oh_oh_desc"
-            android:textColor="@color/text_secondary"
+            android:textColor="@color/luna_dashboard_secondary"
             android:textSize="16sp" />
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="48dp"
+            android:layout_marginTop="28dp"
             android:orientation="horizontal">
 
             <Button
                 android:id="@+id/btRestartApp"
-                style="?android:attr/buttonBarButtonStyle"
-                android:layout_width="wrap_content"
+                style="@style/LunaDialogPrimaryButton"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_crash_btn_primary"
                 android:text="@string/app_restart"
-                android:textColor="@color/selector_settings_primary"
-                android:padding="16dp"
                 android:focusable="true"
-                android:nextFocusRight="@+id/btShowErrorLogs" />
+                android:nextFocusRight="@+id/btShowErrorLogs"
+                android:layout_weight="1" />
 
             <Button
                 android:id="@+id/btShowErrorLogs"
-                style="?android:attr/buttonBarButtonStyle"
-                android:layout_width="wrap_content"
+                style="@style/LunaDialogButton"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="16dp"
-                android:background="@drawable/bg_crash_btn_secondary"
                 android:text="@string/show_logs"
-                android:textColor="@color/selector_settings_secondary"
-                android:padding="16dp"
                 android:focusable="true"
-                android:nextFocusLeft="@+id/btRestartApp" />
+                android:nextFocusLeft="@+id/btRestartApp"
+                android:layout_weight="1" />
         </LinearLayout>
 
     </LinearLayout>

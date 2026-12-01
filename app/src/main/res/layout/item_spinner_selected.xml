@@ -6,5 +6,5 @@
     android:duplicateParentState="true"
     android:ellipsize="end"
     android:maxLines="1"
-    android:textColor="@color/selector_menu_item_text"
+    android:textColor="@color/selector_luna_player_control"
     android:textSize="16sp" />
