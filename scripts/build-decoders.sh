@@ -40,7 +40,7 @@ clone_at() {
 
 ffmpeg_sha=c41ff724ede7da657762d61097e26fac296c53bf
 dav1d_sha=42b2b24fb8819f1ed3643aa9cf2a62f03868e3aa
-cpu_sha=ba4bffa86cbb5456bdb34426ad22b9551278e2c0
+cpu_sha=d3b2440fcfc25fe8e6d0d4a85f06d68e98312f5b # cpu_features v0.10.1: modern Clang NEON detection
 media="$tmp/media"
 clone_at https://github.com/androidx/media.git "$media_sha" "$media"
 ff="$media/libraries/decoder_ffmpeg/src/main"
@@ -48,6 +48,45 @@ av1="$media/libraries/decoder_av1/src/main"
 clone_at https://github.com/FFmpeg/FFmpeg.git "$ffmpeg_sha" "$ff/jni/ffmpeg"
 clone_at https://github.com/videolan/dav1d.git "$dav1d_sha" "$av1/jni/dav1d"
 clone_at https://github.com/google/cpu_features.git "$cpu_sha" "$av1/jni/cpu_features"
+
+# Проверяем реальный результат определения NEON тем же NDK, которым
+# собирается JNI. Старый cpu_features искал __ARM_NEON__ вместо __ARM_NEON,
+# из-за чего ARM64 декодер мог завершиться kJniStatusNeonNotSupported.
+toolchain="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
+check_neon() {
+    local compiler="$1" expected="$2"
+    shift 2
+    "$toolchain/$compiler" "$@" -std=c++17 \
+        -I"$av1/jni/cpu_features/include" -DEXPECT_NEON="$expected" \
+        -x c++ -fsyntax-only - <<'CPP'
+#include "cpu_features_macros.h"
+#if !defined(CPU_FEATURES_ARCH_ANY_ARM)
+#error Expected ARM target
+#endif
+#if !defined(CPU_FEATURES_COMPILED_ANY_ARM_NEON) || CPU_FEATURES_COMPILED_ANY_ARM_NEON != EXPECT_NEON
+#error Unexpected NEON capability detection
+#endif
+CPP
+}
+check_neon aarch64-linux-android21-clang++ 1
+check_neon armv7a-linux-androideabi21-clang++ 1 -mfpu=neon
+check_neon armv7a-linux-androideabi21-clang++ 0 -mfpu=vfpv3-d16
+
+# Дополнительно проверяем макросы именно в translation unit JNI, чтобы
+# настройки CMake не могли незаметно испортить ARM64 сборку.
+python3 - "$av1/jni/dav1d_jni.cc" <<'PY'
+import pathlib, sys
+p = pathlib.Path(sys.argv[1])
+s = p.read_text()
+needle = '#include "cpu_features_macros.h"  // NOLINT'
+assert s.count(needle) == 1, "Unexpected dav1d JNI source"
+p.write_text(s.replace(needle, needle + """
+#if defined(CPU_FEATURES_ARCH_AARCH64) && !CPU_FEATURES_COMPILED_ANY_ARM_NEON
+#error ARM64 JNI must have NEON enabled
+#endif
+"""))
+PY
+echo "NEON compile-time checks passed (ARM64, ARMv7 NEON and non-NEON)"
 
 # Preserve the existing audio formats, and compile common video codecs into
 # libavcodec. The native video renderer is a separate integration task.
