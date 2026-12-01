@@ -7,6 +7,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.view.Gravity
+import android.view.LayoutInflater
 import android.view.SurfaceView
 import android.view.View
 import android.view.ViewGroup
@@ -46,6 +47,11 @@ import java.util.Locale
 import kotlin.math.abs
 
 class PlayerUiController(private val rootView: View) {
+
+    init {
+        // Also supports directly inflated layouts in tests and non-Activity hosts.
+        StartupOsdInflater.install(rootView, LayoutInflater.from(rootView.context), null)
+    }
 
     // Surfaces & Containers
     val aspectRatioFrame: AspectRatioFrameLayout = rootView.findViewById(R.id.aspect_ratio_frame)

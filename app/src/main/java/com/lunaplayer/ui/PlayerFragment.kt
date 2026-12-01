@@ -57,6 +57,7 @@ import com.lunaplayer.ui.controller.PlayerUiController
 import com.lunaplayer.ui.controller.SettingsNavigationController
 import com.lunaplayer.ui.controller.SettingsPageInflater
 import com.lunaplayer.ui.controller.SettingsWarmupPolicy
+import com.lunaplayer.ui.controller.StartupOsdInflater
 import com.lunaplayer.utils.IntentUtils
 import com.lunaplayer.utils.isLunaTv
 import com.lunaplayer.utils.afr.AfrFormatItem
@@ -150,7 +151,11 @@ class PlayerFragment : Fragment() {
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        val view = startupTrace("fragment.inflate") { inflater.inflate(R.layout.player_fragment, container, false) }
+        val view = startupTrace("fragment.inflate") {
+            val root = inflater.inflate(R.layout.player_fragment, container, false)
+            StartupOsdInflater.install(root, inflater, (activity as? PlayerActivity)?.takeStartupOsd())
+            root
+        }
 
         _ui = startupTrace("fragment.controller") { PlayerUiController(view) }
 

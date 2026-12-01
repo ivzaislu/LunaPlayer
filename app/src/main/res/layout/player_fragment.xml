@@ -196,29 +196,12 @@
         android:background="@color/transparent"
         tools:ignore="KeyboardInaccessibleWidget" />
 
-    <!-- Панель управления  верхняя (Инфо) -->
-    <include
-        android:id="@+id/top_info_panel"
-        layout="@layout/layout_top_info_panel"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="top"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginTop="16dp"
-        android:visibility="gone"
-        tools:visibility="visible"/>
-
-    <!-- Панель управления  нижняя (Элементы управления) -->
-    <include
-        android:id="@+id/playback_controls"
-        layout="@layout/playback_controls"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginBottom="16dp"
-        android:visibility="gone"
-        tools:visibility="visible"/>
+    <!-- Detached OSD panels are inserted here before controller binding. -->
+    <View
+        android:id="@+id/player_osd_placeholder"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone" />
 
     <!-- Фиксированная позиция над OSD, не зависит от его видимости. -->
     <TextView

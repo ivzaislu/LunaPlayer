@@ -18,6 +18,36 @@ import org.robolectric.RuntimeEnvironment
 @RunWith(RobolectricTestRunner::class)
 class PlayerUiControllerTest {
     @Test
+    fun `prepared OSD panels keep original parents positions and layout parameters`() {
+        val context = ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.AppTheme)
+        val inflater = LayoutInflater.from(context)
+        val root = inflater.inflate(R.layout.player_fragment, null, false) as android.view.ViewGroup
+        val prepared = inflater.inflate(R.layout.player_osd_panels, null, false) as android.view.ViewGroup
+        val top = prepared.findViewById<android.view.View>(R.id.top_info_panel)
+        val controls = prepared.findViewById<android.view.View>(R.id.playback_controls)
+        val marker = root.findViewById<android.view.View>(R.id.player_osd_placeholder)
+        val index = root.indexOfChild(marker)
+        val topParams = top.layoutParams
+        val controlsParams = controls.layoutParams
+        StartupOsdInflater.install(root, inflater, prepared)
+        assertSame(top, root.getChildAt(index))
+        assertSame(controls, root.getChildAt(index + 1))
+        assertSame(root, top.parent)
+        assertSame(topParams, top.layoutParams)
+        assertSame(controlsParams, controls.layoutParams)
+        assertFalse(top.isVisible)
+        assertFalse(controls.isVisible)
+        val ui = PlayerUiController(root)
+        try {
+            assertSame(top, ui.topInfoPanel)
+            assertSame(controls, ui.controlsView)
+            assertEquals(0, prepared.childCount)
+        } finally {
+            ui.releaseArtwork()
+        }
+    }
+
+    @Test
     fun `normal playback does not inflate error or touch overlays`() {
         val context = ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.AppTheme)
         val root = LayoutInflater.from(context).inflate(R.layout.player_fragment, null, false)

@@ -22,6 +22,7 @@ import android.util.Log
 import android.util.Rational
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -39,6 +40,7 @@ import com.lunaplayer.BuildConfig
 import com.lunaplayer.R
 import com.lunaplayer.data.SettingsRepository
 import com.lunaplayer.model.JustPlusReportSession
+import com.lunaplayer.ui.controller.StartupOsdInflater
 import com.lunaplayer.utils.IntentUtils
 import com.lunaplayer.utils.isLunaTv
 import com.lunaplayer.viewmodel.PlayerViewModel
@@ -82,6 +84,13 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private var playerFragment: PlayerFragment? = null
+    private var startupOsdInflater: StartupOsdInflater? = null
+
+    internal fun takeStartupOsd(): ViewGroup? {
+        val pending = startupOsdInflater
+        startupOsdInflater = null
+        return pending?.take()
+    }
     private val viewModel: PlayerViewModel by viewModels()
     private var shouldReturnResult = false
     // Служебный запуск (иконка лаунчера, разворачивание PiP): сразу закрывается, плеер не создается
@@ -316,6 +325,11 @@ class PlayerActivity : AppCompatActivity() {
         // Скрываем системные панели
         hideSystemUI()
         val layoutReadyAt = SystemClock.elapsedRealtime()
+        // The OSD is still hidden during initial buffering. Prepare its detached layout
+        // while the main thread builds the engine and resolves the incoming playlist.
+        if (savedInstanceState == null && isLunaTv()) {
+            startupOsdInflater = StartupOsdInflater(this)
+        }
         val model = viewModel
         val modelReadyAt = SystemClock.elapsedRealtime()
 
@@ -383,6 +397,8 @@ class PlayerActivity : AppCompatActivity() {
     override fun onDestroy() {
         Log.i(PIP_TAG, "onDestroy ${describe()} finishing=$isFinishing")
         window.decorView.removeCallbacks(publishSessionAfterDraw)
+        startupOsdInflater?.release()
+        startupOsdInflater = null
         if (pipActivity?.get() === this) pipActivity = null
         if (pipReceiverRegistered) {
             unregisterReceiver(pipControlReceiver)
