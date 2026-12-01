@@ -2,6 +2,9 @@ package com.lunaplayer.utils
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -112,5 +115,60 @@ class IntentUtilsTest {
         val (items, index) = IntentUtils.parseLegacyIntent(context, Intent(Intent.ACTION_VIEW))
         assertEquals(0, index)
         assertEquals(emptyList<Any>(), items)
+    }
+
+    @Test
+    fun `shared root artwork preserves per-item override and invalid artwork fallback`() {
+        val root = Bundle().apply {
+            putString("title", "Series")
+            putString("logo", "https://example.com/logo.png")
+            putString("background", "https://example.com/bg.jpg")
+            putParcelableArray("items", arrayOf(
+                Bundle().apply { putString("uri", videos[0].toString()) },
+                Bundle().apply {
+                    putString("uri", videos[1].toString())
+                    putString("title", "Override")
+                    putString("logo", "https://example.com/episode.png")
+                    putString("background", "file:///private.jpg")
+                },
+                Bundle().apply { putString("uri", videos[2].toString()) }
+            ))
+        }
+        val playlist = requireNotNull(IntentUtils.parseJustPlusPlaylist(
+            Intent(Intent.ACTION_VIEW).putExtra("playlist", root)))
+        val items = playlist.items.map { requireNotNull(it.justPlus) }
+        assertEquals(listOf("Series", "Override", "Series"), items.map { it.seriesTitle })
+        assertEquals(listOf("https://example.com/logo.png", "https://example.com/episode.png",
+            "https://example.com/logo.png"), items.map { it.logo.toString() })
+        assertTrue(items.all { it.background.toString() == "https://example.com/bg.jpg" })
+    }
+
+    @Test
+    fun `absent track preferences are empty but supplied invalid keys still warn`() {
+        val root = Bundle().apply {
+            putParcelableArray("items", arrayOf(
+                Bundle().apply { putString("uri", videos[0].toString()) },
+                Bundle().apply {
+                    putString("uri", videos[1].toString())
+                    putString("audio_index", "invalid")
+                    putString("subtitle_label", null)
+                },
+                Bundle().apply {
+                    putString("uri", videos[2].toString())
+                    putInt("audio_index", 2)
+                    putStringArray("subtitle_languages", emptyArray<String>())
+                }
+            ))
+        }
+        val playlist = requireNotNull(IntentUtils.parseJustPlusPlaylist(
+            Intent(Intent.ACTION_VIEW).putExtra("playlist", root)))
+        assertEquals(com.lunaplayer.model.JustPlusTrackPreferences(), playlist.trackPreferences)
+        assertEquals(com.lunaplayer.model.JustPlusTrackPreferences(),
+            playlist.items[0].justPlus?.trackPreferences)
+        assertNull(playlist.items[1].justPlus?.trackPreferences?.audio?.index)
+        assertTrue(playlist.warnings.any { it.contains("items[1].audio_index") })
+        assertTrue(playlist.warnings.any { it.contains("items[1].subtitle_label") })
+        assertEquals(2, playlist.items[2].justPlus?.trackPreferences?.audio?.index)
+        assertEquals(emptyList<String>(), playlist.items[2].justPlus?.trackPreferences?.subtitle?.languages)
     }
 }
