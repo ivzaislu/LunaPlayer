@@ -1,0 +1,79 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from audit_identity import audit, LOCALES, BRIDGE, FACADE, CPP
+
+
+class IdentityAuditTest(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.write('app/build.gradle.kts', 'namespace = "com.lunaplayer"\napplicationId = "com.justplus.player.luna"\n')
+        self.write('settings.gradle.kts', 'rootProject.name = "Luna Player"\n')
+        self.write('app/src/main/AndroidManifest.xml', '''
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-feature android:glEsVersion="0x00020000" android:required="true"/>
+    <application android:name="com.lunaplayer.App" android:label="@string/app_name">
+        <activity android:name="com.lunaplayer.ui.PlayerActivity" android:exported="true" android:supportsPictureInPicture="true">
+            <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
+        </activity>
+        <activity android:name="com.lunaplayer.ui.FileBrowserActivity" android:exported="true">
+            <intent-filter><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+            <intent-filter><category android:name="android.intent.category.LEANBACK_LAUNCHER"/></intent-filter>
+        </activity>
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="&#36;{applicationId}.provider"/>
+    </application>
+</manifest>''')
+        for locale in LOCALES:
+            self.write(f'app/src/main/res/{locale}/strings.xml', '<resources><string name="app_name">Luna Player</string></resources>')
+        self.write('app/src/main/res/layout/player_fragment.xml', '<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"><SurfaceView android:id="@+id/surface_view_standard"/></FrameLayout>')
+        self.write(BRIDGE, 'package top.rootu.dddplayer.player\nnativeConvertDv7RpuToDv81\nnativeIsConversionPathReady\n')
+        self.write(FACADE, 'import top.rootu.dddplayer.player.DoviBridge as NativeBridge\n')
+        self.write(CPP, 'Java_top_rootu_dddplayer_player_DoviBridge_nativeConvertDv7RpuToDv81\nJava_top_rootu_dddplayer_player_DoviBridge_nativeIsConversionPathReady\n')
+
+    def write(self, path, text):
+        target = self.root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding='utf-8')
+
+    def run_audit(self):
+        return audit(self.root, sorted(str(p.relative_to(self.root)) for p in self.root.rglob('*') if p.is_file()))
+
+    def test_baseline_allows_jni_and_reports_gl(self):
+        self.write('README.md', 'Derived from DDD Video Player (GPLv3)')
+        result = self.run_audit()
+        self.assertEqual([], result['errors'])
+        self.assertTrue(any(p == BRIDGE for p, _ in result['legacy']))
+        self.assertTrue(any(p == 'README.md' for p, _ in result['legacy']))
+        self.assertTrue(any(p.endswith('AndroidManifest.xml') for p, _ in result['graphics']))
+
+    def test_old_application_id_and_localized_label_fail(self):
+        self.write('app/build.gradle.kts', 'namespace = "com.lunaplayer"\napplicationId = "top.rootu.dddplayer"\n')
+        self.write('app/src/main/res/values-ru/strings.xml', '<resources><string name="app_name">DDDPlayer</string></resources>')
+        errors = self.run_audit()['errors']
+        self.assertIn('Unexpected applicationId', errors)
+        self.assertIn('Unexpected app name: values-ru', errors)
+
+    def test_extra_legacy_import_fails(self):
+        path = 'app/src/main/java/com/lunaplayer/Old.kt'
+        self.write(path, 'package com.lunaplayer\nimport top.rootu.dddplayer.player.DoviBridge\n')
+        self.assertIn(f'Unexpected legacy namespace declaration: {path}', self.run_audit()['errors'])
+
+    def test_surface_and_jni_mismatch_fail(self):
+        self.write('app/src/main/res/layout/player_fragment.xml', '<TextureView xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/surface_view_standard"/>')
+        self.write(CPP, '')
+        errors = self.run_audit()['errors']
+        self.assertIn('Direct video surface changed', errors)
+        self.assertIn('JNI symbol mismatch: nativeConvertDv7RpuToDv81', errors)
+
+    def test_missing_justplus_filter_fails(self):
+        path = 'app/src/main/AndroidManifest.xml'
+        content = (self.root / path).read_text(encoding='utf-8')
+        self.write(path, content.replace('android.intent.action.VIEW', 'android.intent.action.MAIN'))
+        self.assertIn('Missing URI-free Just+ VIEW entry point', self.run_audit()['errors'])
+
+
+if __name__ == '__main__':
+    unittest.main()
