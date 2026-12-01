@@ -16,6 +16,7 @@ import android.graphics.Rect
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.Log
 import android.util.Rational
 import android.view.KeyEvent
@@ -27,6 +28,7 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
+import androidx.core.view.doOnPreDraw
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -250,6 +252,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val createdAt = SystemClock.elapsedRealtime()
         super.onCreate(savedInstanceState)
         Log.i(PIP_TAG, "onCreate ${describe()} restored=${savedInstanceState != null} intent=$intent")
 
@@ -292,8 +295,11 @@ class PlayerActivity : AppCompatActivity() {
 
         // Скрываем системные панели
         hideSystemUI()
+        val layoutReadyAt = SystemClock.elapsedRealtime()
+        val model = viewModel
+        val modelReadyAt = SystemClock.elapsedRealtime()
 
-        viewModel.closeRequested.observe(this) { event ->
+        model.closeRequested.observe(this) { event ->
             if (event.getContentIfNotHandled() == null) return@observe
             // В окне PiP закрываем и его задачу, иначе просто выходим из плеера
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode) closeFromPictureInPicture(-1)
@@ -319,6 +325,7 @@ class PlayerActivity : AppCompatActivity() {
             playerFragment =
                 supportFragmentManager.findFragmentById(R.id.container) as? PlayerFragment
         }
+        val fragmentReadyAt = SystemClock.elapsedRealtime()
         viewModel.playerRecreatedEvent.observe(this) { player ->
             pipPlayer?.removeListener(pipListener)
             pipPlayer = player
@@ -332,11 +339,16 @@ class PlayerActivity : AppCompatActivity() {
                 this, pipControlReceiver, IntentFilter(ACTION_PIP_PLAY_PAUSE), ContextCompat.RECEIVER_NOT_EXPORTED
             )
             pipReceiverRegistered = true
-        }
-        findViewById<View>(R.id.aspect_ratio_frame)?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            onVideoLayoutChanged()
+            findViewById<View>(R.id.aspect_ratio_frame)?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                onVideoLayoutChanged()
+            }
         }
         updatePictureInPictureParams()
+        val setupReadyAt = SystemClock.elapsedRealtime()
+        window.decorView.doOnPreDraw {
+            val now = SystemClock.elapsedRealtime()
+            Log.i("LunaStartup", "player firstPreDraw: totalMs=${now - createdAt} shellMs=${layoutReadyAt - createdAt} modelMs=${modelReadyAt - layoutReadyAt} contentMs=${fragmentReadyAt - modelReadyAt} setupMs=${setupReadyAt - fragmentReadyAt} preDrawMs=${now - setupReadyAt}")
+        }
     }
 
     override fun onDestroy() {
