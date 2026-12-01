@@ -47,6 +47,32 @@ class SettingsNavigationControllerTest {
     }
 
     @Test
+    fun `embedded navigation only uses its own container`() {
+        val lifecycle = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+        val activity = lifecycle.get()
+        val host = android.widget.FrameLayout(activity)
+        // Simulate a player containing unrelated views outside the dashboard.
+        val outside = LinearLayout(activity).apply { id = R.id.settings_categories }
+        host.addView(outside)
+        val dashboard = activity.layoutInflater.inflate(R.layout.activity_global_settings, host, false)
+        host.addView(dashboard)
+        activity.setContentView(host)
+        val navigation = SettingsNavigationController(activity, root = dashboard, openedAt = 0L)
+        try {
+            navigation.setup(null)
+            val rail = dashboard.findViewById<LinearLayout>(R.id.settings_categories)
+            assertEquals(0, outside.childCount)
+            assertEquals(8, rail.childCount)
+            rail.getChildAt(3).performClick()
+            assertEquals(View.VISIBLE, dashboard.findViewById<View>(R.id.section_audio).visibility)
+            assertEquals(View.GONE, dashboard.findViewById<View>(R.id.section_playback).visibility)
+        } finally {
+            navigation.release()
+            lifecycle.pause().stop().destroy()
+        }
+    }
+
+    @Test
     fun `all categories are present and click switches only the visible page`() {
         withScreen(null) { activity, navigation ->
             val rail = activity.findViewById<LinearLayout>(R.id.settings_categories)
