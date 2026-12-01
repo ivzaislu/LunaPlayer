@@ -5,6 +5,14 @@ import androidx.media3.common.MimeTypes
 /** Тип адаптивного потока (HLS/DASH/SmoothStreaming) по ответу сервера. */
 object StreamTypeLogic {
 
+    /** No URL canonicalization is needed until a response or probe actually supplies a type. */
+    internal inline fun resolvedType(
+        types: Map<String, String>, url: String, canonicalize: (String) -> String?
+    ): String? {
+        if (types.isEmpty()) return null
+        return types[url] ?: canonicalize(url)?.let { types[it] }
+    }
+
     /**
      * @param contentType заголовок Content-Type (может быть с параметрами: "; charset=utf-8")
      * @param urlPath путь финального URL (после редиректов) - запасной вариант, если Content-Type не помог
