@@ -811,10 +811,6 @@ class PlayerManager(
     }
 
     private fun buildMediaSources(exoItems: List<Media3MediaItem>): List<MediaSource> {
-        // false disables implicit CEA-608 when the multivariant playlist has no captions declaration.
-        // Chunkless preparation is a separate HlsMediaSource.Factory setting.
-        val hlsExtractorFactory = DefaultHlsExtractorFactory(tsExtractorFlags, false)
-
         // Метаданные и заголовки принадлежат конкретному элементу, включая предзагрузку.
         return exoItems.map { exoItem ->
             val headers = headersByMediaId[exoItem.mediaId].orEmpty()
@@ -826,7 +822,10 @@ class PlayerManager(
 
             if (isHls) {
                 HlsMediaSource.Factory(createParsingDataSourceFactory(headers, exoItem.mediaId))
-                    .setExtractorFactory(hlsExtractorFactory)
+                    // Extractor factories are mutable; don't share one between playlist items.
+                    .setExtractorFactory(DefaultHlsExtractorFactory(tsExtractorFlags, false))
+                    .setAllowChunklessPreparation(true)
+                    .setPlaylistParserFactory(HlsStartupPlaylistParserFactory())
                     .setLoadErrorHandlingPolicy(loadErrorHandlingPolicy)
                     .createMediaSource(exoItem)
             } else {
