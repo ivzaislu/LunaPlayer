@@ -67,7 +67,7 @@ class SideMenuAdapter(
                 icon.isVisible = false
             }
 
-            // Галочка обозначает активную дорожку, белый фон — фокус пульта.
+            // Галочка обозначает активную дорожку, янтарный контур — фокус пульта.
             itemView.isSelected = false
             selected.isVisible = item.isSelected
             itemView.isActivated = item.isSelected

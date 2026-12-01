@@ -447,4 +447,8 @@
     <string name="luna_sub_preview_dark">深色</string>
     <string name="luna_sub_preview_light">浅色</string>
     <string name="luna_home_description">您的视频、播放列表和网络来源</string>
+    <string name="luna_osd_previous">上一个视频</string>
+    <string name="luna_osd_rewind">快退</string>
+    <string name="luna_osd_forward">快进</string>
+    <string name="luna_osd_next">下一个视频</string>
 </resources>

@@ -3,7 +3,7 @@
     <item android:id="@android:id/background">
         <shape>
             <size android:height="5dp" />
-            <solid android:color="#665C6168" />
+            <solid android:color="#6647566B" />
             <corners android:radius="2.5dp" />
         </shape>
     </item>
@@ -11,7 +11,7 @@
         <clip android:clipOrientation="horizontal" android:gravity="left">
             <shape>
                 <size android:height="5dp" />
-                <solid android:color="#FF9CA1A8" />
+                <solid android:color="#FF8595AF" />
                 <corners android:radius="2.5dp" />
             </shape>
         </clip>
@@ -20,7 +20,7 @@
         <clip android:clipOrientation="horizontal" android:gravity="left">
             <shape>
                 <size android:height="5dp" />
-                <solid android:color="#FFF39A45" />
+                <solid android:color="#FFFFB86A" />
                 <corners android:radius="2.5dp" />
             </shape>
         </clip>

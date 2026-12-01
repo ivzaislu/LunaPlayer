@@ -15,12 +15,12 @@
         android:layout_height="wrap_content"
         android:layout_gravity="start"
         android:layout_marginBottom="6dp"
-        android:background="@drawable/bg_luna_osd_info"
+        android:background="@drawable/bg_luna_player_info"
         android:paddingStart="10dp"
         android:paddingEnd="10dp"
         android:paddingTop="5dp"
         android:paddingBottom="5dp"
-        android:textColor="@color/tv_white"
+        android:textColor="@color/luna_dashboard_primary"
         android:textSize="12sp"
         android:maxLines="1"
         android:ellipsize="end"
@@ -32,7 +32,7 @@
         android:id="@+id/player_controls_root"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_luna_osd_panel"
+        android:background="@drawable/bg_luna_player_glass"
         android:paddingStart="12dp"
         android:paddingEnd="12dp"
         android:paddingTop="6dp"
@@ -45,7 +45,8 @@
             android:id="@+id/time_current"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/tv_white"
+            android:fontFeatureSettings="tnum"
+            android:textColor="@color/luna_dashboard_accent"
             android:textSize="13sp"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="@id/seek_bar"
@@ -56,7 +57,8 @@
             android:id="@+id/time_duration"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/tv_white"
+            android:fontFeatureSettings="tnum"
+            android:textColor="@color/luna_dashboard_primary"
             android:textSize="13sp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="@id/seek_bar"
@@ -73,7 +75,7 @@
             android:maxHeight="5dp"
             android:minHeight="5dp"
             android:progressDrawable="@drawable/luna_timeline_track"
-            android:thumbTint="@color/tv_white"
+            android:thumbTint="@color/luna_dashboard_accent"
             android:splitTrack="false"
             android:nextFocusDown="@id/button_play_pause"
             app:layout_constraintTop_toTopOf="parent"
@@ -113,70 +115,65 @@
                         android:id="@+id/button_prev"
                         style="@style/PlayerSecondaryControlButton"
                         android:layout_marginEnd="3dp"
-                        android:contentDescription="Prev"
-                        android:src="@drawable/ic_skip_previous"
-                        android:background="@drawable/bg_luna_osd_button"
-                        app:tint="@color/selector_menu_item_text"
+                        android:contentDescription="@string/luna_osd_previous"
+                        android:src="@drawable/ic_luna_player_previous"
+                        android:background="@drawable/bg_luna_player_control"
+                        app:tint="@color/selector_luna_player_control"
                         android:padding="9dp"
-                        android:nextFocusUp="@id/seek_bar"
-                        tools:ignore="HardcodedText" />
+                        android:nextFocusUp="@id/seek_bar" />
 
                     <!-- Rewind -->
                     <ImageButton
                         android:id="@+id/button_rewind"
                         style="@style/PlayerSecondaryControlButton"
                         android:layout_marginEnd="3dp"
-                        android:contentDescription="Rewind"
-                        android:src="@drawable/ic_fast_rewind"
-                        android:background="@drawable/bg_luna_osd_button"
-                        app:tint="@color/selector_menu_item_text"
+                        android:contentDescription="@string/luna_osd_rewind"
+                        android:src="@drawable/ic_luna_player_rewind"
+                        android:background="@drawable/bg_luna_player_control"
+                        app:tint="@color/selector_luna_player_control"
                         android:layout_marginHorizontal="2dp"
                         android:padding="9dp"
-                        android:nextFocusUp="@id/seek_bar"
-                        tools:ignore="HardcodedText" />
+                        android:nextFocusUp="@id/seek_bar" />
 
                     <!-- Play/Pause -->
                     <ImageButton
                         android:id="@+id/button_play_pause"
                         style="@style/PlayerControlButton"
-                        android:contentDescription="Play/Pause"
-                        android:src="@drawable/ic_play_arrow"
-                        android:background="@drawable/bg_luna_osd_button"
-                        app:tint="@color/selector_menu_item_text"
+                        android:contentDescription="@string/pip_action_play"
+                        android:src="@drawable/ic_luna_player_play"
+                        android:background="@drawable/bg_luna_player_primary"
+                        app:tint="#101622"
                         android:layout_marginHorizontal="4dp"
                         android:scaleType="fitCenter"
                         android:padding="10dp"
                         android:minWidth="48dp"
                         android:minHeight="48dp"
-                        android:nextFocusUp="@id/seek_bar"
-                        tools:ignore="HardcodedText" />
+                        android:nextFocusUp="@id/seek_bar" />
 
                     <!-- Forward -->
                     <ImageButton
                         android:id="@+id/button_ffwd"
                         style="@style/PlayerSecondaryControlButton"
                         android:layout_marginEnd="3dp"
-                        android:contentDescription="Forward"
-                        android:src="@drawable/ic_fast_forward"
-                        android:background="@drawable/bg_luna_osd_button"
-                        app:tint="@color/selector_menu_item_text"
+                        android:contentDescription="@string/luna_osd_forward"
+                        android:src="@drawable/ic_luna_player_forward"
+                        android:background="@drawable/bg_luna_player_control"
+                        app:tint="@color/selector_luna_player_control"
                         android:layout_marginHorizontal="2dp"
                         android:padding="9dp"
-                        android:nextFocusUp="@id/seek_bar"
-                        tools:ignore="HardcodedText" />
+                        android:nextFocusUp="@id/seek_bar" />
 
                     <!-- Next -->
                     <ImageButton
                         android:id="@+id/button_next"
                         style="@style/PlayerSecondaryControlButton"
                         android:layout_marginEnd="3dp"
-                        android:contentDescription="Next"
-                        android:src="@drawable/ic_skip_next"
-                        android:background="@drawable/bg_luna_osd_button"
-                        app:tint="@color/selector_menu_item_text"
+                        android:contentDescription="@string/luna_osd_next"
+                        android:src="@drawable/ic_luna_player_next"
+                        android:background="@drawable/bg_luna_player_control"
+                        app:tint="@color/selector_luna_player_control"
                         android:padding="9dp"
-                        android:nextFocusUp="@id/seek_bar"
-                        tools:ignore="HardcodedText" />
+                        android:nextFocusUp="@id/seek_bar" />
 
                 </LinearLayout>
 
@@ -200,9 +197,10 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="1.00x"
-                        android:textColor="@color/selector_menu_item_text"
+                        tools:ignore="HardcodedText"
+                        android:textColor="@color/selector_luna_player_control"
                         android:textStyle="bold"
-                        android:background="@drawable/bg_luna_osd_pill"
+                        android:background="@drawable/bg_luna_player_chip"
                         android:paddingHorizontal="8dp"
                         android:minHeight="40dp"
                         android:gravity="center"
@@ -210,17 +208,16 @@
                         android:focusable="true"
                         android:clickable="true"
                         android:layout_marginEnd="4dp"
-                        android:nextFocusUp="@id/seek_bar"
-                        tools:ignore="HardcodedText" />
+                        android:nextFocusUp="@id/seek_bar" />
 
                     <ImageButton
                         android:id="@+id/button_pip"
                         style="@style/PlayerSecondaryControlButton"
                         android:layout_marginEnd="3dp"
                         android:contentDescription="@string/picture_in_picture"
-                        android:src="@drawable/ic_picture_in_picture"
-                        android:background="@drawable/bg_luna_osd_button"
-                        app:tint="@color/selector_menu_item_text"
+                        android:src="@drawable/ic_luna_player_pip"
+                        android:background="@drawable/bg_luna_player_control"
+                        app:tint="@color/selector_luna_player_control"
                         android:padding="8dp"
                         android:visibility="gone"
                         android:nextFocusUp="@id/seek_bar" />
@@ -231,9 +228,10 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="1080p"
-                        android:textColor="@color/selector_menu_item_text"
+                        tools:ignore="HardcodedText"
+                        android:textColor="@color/selector_luna_player_control"
                         android:textStyle="bold"
-                        android:background="@drawable/bg_luna_osd_pill"
+                        android:background="@drawable/bg_luna_player_chip"
                         android:paddingHorizontal="8dp"
                         android:minHeight="40dp"
                         android:gravity="center"
@@ -241,58 +239,53 @@
                         android:focusable="true"
                         android:clickable="true"
                         android:layout_marginEnd="4dp"
-                        android:nextFocusUp="@id/seek_bar"
-                        tools:ignore="HardcodedText" />
+                        android:nextFocusUp="@id/seek_bar" />
 
                     <!-- Playlist -->
                     <ImageButton
                         android:id="@+id/button_playlist"
                         style="@style/PlayerSecondaryControlButton"
                         android:layout_marginEnd="3dp"
-                        android:contentDescription="Playlist"
-                        android:src="@drawable/ic_playlist_play"
-                        android:background="@drawable/bg_luna_osd_button"
-                        app:tint="@color/selector_menu_item_text"
+                        android:contentDescription="@string/playlist"
+                        android:src="@drawable/ic_luna_library_playlist"
+                        android:background="@drawable/bg_luna_player_control"
+                        app:tint="@color/selector_luna_player_control"
                         android:padding="8dp"
-                        android:nextFocusUp="@id/seek_bar"
-                        tools:ignore="HardcodedText" />
+                        android:nextFocusUp="@id/seek_bar" />
 
                     <ImageButton
                         android:id="@+id/button_audio"
                         style="@style/PlayerSecondaryControlButton"
                         android:layout_marginEnd="3dp"
-                        android:contentDescription="Audio track"
-                        android:src="@drawable/ic_audio_track"
-                        android:background="@drawable/bg_luna_osd_button"
-                        app:tint="@color/selector_menu_item_text"
+                        android:contentDescription="@string/button_label_audio"
+                        android:src="@drawable/ic_luna_audio"
+                        android:background="@drawable/bg_luna_player_control"
+                        app:tint="@color/selector_luna_player_control"
                         android:padding="8dp"
-                        android:nextFocusUp="@id/seek_bar"
-                        tools:ignore="HardcodedText" />
+                        android:nextFocusUp="@id/seek_bar" />
 
                     <ImageButton
                         android:id="@+id/button_subs"
                         style="@style/PlayerSecondaryControlButton"
                         android:layout_marginEnd="3dp"
-                        android:contentDescription="Subtitles"
-                        android:src="@drawable/ic_subtitles"
-                        android:background="@drawable/bg_luna_osd_button"
-                        app:tint="@color/selector_menu_item_text"
+                        android:contentDescription="@string/button_label_subtitles"
+                        android:src="@drawable/ic_luna_subtitles"
+                        android:background="@drawable/bg_luna_player_control"
+                        app:tint="@color/selector_luna_player_control"
                         android:padding="8dp"
-                        android:nextFocusUp="@id/seek_bar"
-                        tools:ignore="HardcodedText" />
+                        android:nextFocusUp="@id/seek_bar" />
 
                     <!-- Settings -->
                     <ImageButton
                         android:id="@+id/button_settings"
                         style="@style/PlayerSecondaryControlButton"
                         android:layout_marginEnd="3dp"
-                        android:contentDescription="Settings"
-                        android:src="@drawable/ic_settings"
-                        android:background="@drawable/bg_luna_osd_button"
-                        app:tint="@color/selector_menu_item_text"
+                        android:contentDescription="@string/Settings"
+                        android:src="@drawable/ic_luna_library_settings"
+                        android:background="@drawable/bg_luna_player_control"
+                        app:tint="@color/selector_luna_player_control"
                         android:padding="8dp"
-                        android:nextFocusUp="@id/seek_bar"
-                        tools:ignore="HardcodedText" />
+                        android:nextFocusUp="@id/seek_bar" />
 
                     <TextView
                         android:id="@+id/button_update"
@@ -302,9 +295,9 @@
                         android:paddingHorizontal="16dp"
                         android:paddingVertical="6dp"
                         android:text="@string/update_btn"
-                        android:textColor="@color/selector_menu_item_text"
+                        android:textColor="@color/selector_luna_player_control"
                         android:textStyle="bold"
-                        android:background="@drawable/bg_luna_osd_pill"
+                        android:background="@drawable/bg_luna_player_chip"
                         android:textSize="14sp"
                         android:visibility="gone"
                         android:focusable="true"

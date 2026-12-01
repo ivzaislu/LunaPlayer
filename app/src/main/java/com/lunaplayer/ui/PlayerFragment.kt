@@ -1065,7 +1065,8 @@ class PlayerFragment : Fragment() {
                     ui.hideError()
                 }
             }
-            ui.playPauseButton.setImageResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play_arrow)
+            ui.playPauseButton.setImageResource(if (isPlaying) R.drawable.ic_luna_player_pause else R.drawable.ic_luna_player_play)
+            ui.playPauseButton.contentDescription = getString(if (isPlaying) R.string.pip_action_pause else R.string.pip_action_play)
 
             // Сбрасываем таймер затемнения при снятии/постановке на паузу
             resetDimTimer()

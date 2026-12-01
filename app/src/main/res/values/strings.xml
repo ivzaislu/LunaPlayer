@@ -456,4 +456,8 @@
     <string name="luna_sub_preview_dark">Dark</string>
     <string name="luna_sub_preview_light">Light</string>
     <string name="luna_home_description">Your media, playlists and network sources</string>
+    <string name="luna_osd_previous">Previous video</string>
+    <string name="luna_osd_rewind">Rewind</string>
+    <string name="luna_osd_forward">Fast forward</string>
+    <string name="luna_osd_next">Next video</string>
 </resources>

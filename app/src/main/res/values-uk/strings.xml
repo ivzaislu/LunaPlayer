@@ -435,4 +435,8 @@
     <string name="luna_sub_preview_dark">Темний</string>
     <string name="luna_sub_preview_light">Світлий</string>
     <string name="luna_home_description">Ваші відео, списки відтворення та мережеві джерела</string>
+    <string name="luna_osd_previous">Попереднє відео</string>
+    <string name="luna_osd_rewind">Перемотування назад</string>
+    <string name="luna_osd_forward">Перемотування вперед</string>
+    <string name="luna_osd_next">Наступне відео</string>
 </resources>

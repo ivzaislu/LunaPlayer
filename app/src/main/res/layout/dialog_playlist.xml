@@ -4,7 +4,7 @@
     android:layout_width="450dp"
     android:layout_height="match_parent"
     android:layout_gravity="end"
-    android:background="@drawable/bg_luna_side_panel"
+    android:background="@drawable/bg_luna_player_menu_panel"
     android:padding="12dp">
 
     <TextView
@@ -17,7 +17,7 @@
         android:maxLines="2"
         android:ellipsize="end"
         android:text="@string/playlist"
-        android:textColor="@color/tv_white"
+        android:textColor="@color/luna_dashboard_primary"
         android:textSize="22sp"
         android:textStyle="bold"
         app:layout_constraintTop_toTopOf="parent" />
