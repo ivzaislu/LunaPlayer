@@ -73,7 +73,7 @@ class PlayerFragment : Fragment() {
     private var dimJob: Job? = null
     private var embeddedSettings: EmbeddedSettingsSession? = null
     private var settingsWasPlaying = false
-    internal val isSettingsOpen: Boolean get() = embeddedSettings != null
+    internal val isSettingsOpen: Boolean get() = embeddedSettings?.isShowing == true
 
     internal fun handleSettingsKey(event: KeyEvent): Boolean = embeddedSettings?.handleKey(event) == true
 
@@ -706,6 +706,9 @@ class PlayerFragment : Fragment() {
             }
             return
         }
+        // A standalone screen has independent models and may change locale or reset preferences.
+        embeddedSettings?.release()
+        embeddedSettings = null
         val intent = Intent(host, GlobalSettingsActivity::class.java).apply {
             putExtra(IntentUtils.EXTRA_SETTINGS_OPENED_AT, startedAt)
             if (focusItemId != 0) putExtra("FOCUS_ITEM_ID", focusItemId)
@@ -730,7 +733,7 @@ class PlayerFragment : Fragment() {
         openedAt: Long,
         focusItemId: Int
     ) {
-        val session = EmbeddedSettingsSession(
+        val session = embeddedSettings ?: EmbeddedSettingsSession(
             host = host,
             parentOwner = viewLifecycleOwner,
             playerRoot = playerRoot,
@@ -742,7 +745,7 @@ class PlayerFragment : Fragment() {
                 embeddedSettings = null
                 showEmbeddedSettings(host, playerRoot, container, SystemClock.elapsedRealtime(), R.id.item_reset_settings)
             },
-            onLocaleChanging = { closeEmbeddedSettings() }
+            onLocaleChanging = { closeEmbeddedSettings(retain = false) }
         )
         embeddedSettings = session
         dimJob?.cancel()
@@ -750,10 +753,16 @@ class PlayerFragment : Fragment() {
         session.show(openedAt, focusItemId)
     }
 
-    internal fun closeEmbeddedSettings(resume: Boolean = true, apply: Boolean = true) {
+    internal fun closeEmbeddedSettings(resume: Boolean = true, apply: Boolean = true, retain: Boolean = true) {
         val session = embeddedSettings ?: return
-        embeddedSettings = null
-        session.release()
+        val wasShowing = session.isShowing
+        if (retain && resume && apply && session.canRetain) {
+            session.hide()
+        } else {
+            embeddedSettings = null
+            session.release()
+        }
+        if (!wasShowing) return
         val wasPlaying = settingsWasPlaying
         settingsWasPlaying = false
         if (_ui == null || !apply) return
@@ -1477,7 +1486,7 @@ class PlayerFragment : Fragment() {
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 val settings = embeddedSettings
-                if (settings != null) {
+                if (settings?.isShowing == true) {
                     if (!settings.handleBack()) closeEmbeddedSettings()
                     return
                 }
@@ -1543,6 +1552,11 @@ class PlayerFragment : Fragment() {
     }
 
     override fun onStop() {
+        // Retain a visible dashboard for child activities; drop unused pages when the player leaves foreground.
+        if (!isSettingsOpen) {
+            embeddedSettings?.release()
+            embeddedSettings = null
+        }
         viewModel.player?.let { player ->
             viewModel.resumePlayWhenReady = player.playWhenReady
             player.pause()

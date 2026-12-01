@@ -33,6 +33,25 @@ class GlobalSettingsViewModelTest {
     }
 
     @Test
+    fun `reopen refreshes used settings without initializing unopened pages`() {
+        val app = RuntimeEnvironment.getApplication()
+        val repository = SettingsRepository.getInstance(app)
+        val oldSpeed = repository.getDefaultPlaybackSpeed()
+        try {
+            repository.setDefaultPlaybackSpeed(1.0f)
+            val model = GlobalSettingsViewModel(app)
+            assertEquals(0, model.refreshInitializedValues())
+            val speed = model.defaultPlaybackSpeed
+            repository.setDefaultPlaybackSpeed(1.5f)
+            assertEquals(1, model.refreshInitializedValues())
+            assertSame(speed, model.defaultPlaybackSpeed)
+            assertEquals(1.5f, speed.value ?: 0f, 0.001f)
+        } finally {
+            repository.setDefaultPlaybackSpeed(oldSpeed)
+        }
+    }
+
+    @Test
     fun `setting an unopened preference keeps its persisted value and observer state`() {
         val app = RuntimeEnvironment.getApplication()
         val repository = SettingsRepository.getInstance(app)

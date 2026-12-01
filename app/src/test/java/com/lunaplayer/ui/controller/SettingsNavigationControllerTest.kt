@@ -73,6 +73,34 @@ class SettingsNavigationControllerTest {
     }
 
     @Test
+    fun `hidden dashboard ignores navigation and reopens without rebinding pages`() {
+        val lifecycle = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+        val activity = lifecycle.get()
+        activity.setContentView(R.layout.activity_global_settings)
+        val created = mutableListOf<Int>()
+        val navigation = SettingsNavigationController(activity) { created.add(it) }
+        try {
+            navigation.setup(null)
+            val rail = activity.findViewById<LinearLayout>(R.id.settings_categories)
+            val playback = activity.findViewById<View>(R.id.section_playback)
+            rail.getChildAt(3).performClick()
+            val audio = activity.findViewById<View>(R.id.section_audio)
+            navigation.suspendPresentation()
+            rail.getChildAt(7).performClick()
+            assertNull(activity.findViewById<View>(R.id.section_app))
+            navigation.resumePresentation(100L, 0) {}
+            assertSame(playback, activity.findViewById<View>(R.id.section_playback))
+            assertEquals(View.VISIBLE, playback.visibility)
+            rail.getChildAt(3).performClick()
+            assertSame(audio, activity.findViewById<View>(R.id.section_audio))
+            assertEquals(listOf(R.id.section_playback, R.id.section_audio), created)
+        } finally {
+            navigation.release()
+            lifecycle.pause().stop().destroy()
+        }
+    }
+
+    @Test
     fun `all categories are present and click switches only the visible page`() {
         withScreen(null) { activity, navigation ->
             val rail = activity.findViewById<LinearLayout>(R.id.settings_categories)

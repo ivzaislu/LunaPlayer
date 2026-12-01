@@ -18,96 +18,115 @@ import com.lunaplayer.model.AudioTrackStat
 class GlobalSettingsViewModel(application: Application) : AndroidViewModel(application) {
     val repository = SettingsRepository.getInstance(application)
 
+    private val initializedReaders = mutableListOf<() -> Unit>()
+
+    // Keep lazy initialization and observer identity, but allow a retained screen to
+    // refresh only values it has actually used after playback or another screen changed them.
+    private fun <T> refreshable(read: () -> T): Lazy<MutableLiveData<T>> = lazy {
+        val data = MutableLiveData(read())
+        initializedReaders.add {
+            val current = read()
+            if (data.value != current) data.value = current
+        }
+        data
+    }
+
+    internal fun refreshInitializedValues(): Int {
+        val readers = initializedReaders.toList()
+        readers.forEach { it() }
+        return readers.size
+    }
+
     // Initialize values only when the corresponding page or dialog uses them.
     // In particular, opening Playback must not parse audio-track history or initialize video/network settings.
     // Keep the same LiveData instance for all subsequent observations and writes.
     // --- Playback Settings ---
-    private val _isAutoPipEnabled by lazy { MutableLiveData(repository.isAutoPipEnabled()) }
+    private val _isAutoPipEnabled by refreshable { repository.isAutoPipEnabled() }
     val isAutoPipEnabled: LiveData<Boolean> get() = _isAutoPipEnabled
 
-    private val _videoDecoderPriority by lazy { MutableLiveData(repository.getVideoDecoderPriority()) }
+    private val _videoDecoderPriority by refreshable { repository.getVideoDecoderPriority() }
     val videoDecoderPriority: LiveData<Int> get() = _videoDecoderPriority
-    private val _av1ThroughputEnabled by lazy { MutableLiveData(repository.isAv1ThroughputEnabled()) }
+    private val _av1ThroughputEnabled by refreshable { repository.isAv1ThroughputEnabled() }
     val av1ThroughputEnabled: LiveData<Boolean> get() = _av1ThroughputEnabled
-    private val _audioDecoderPriority by lazy { MutableLiveData(repository.getAudioDecoderPriority()) }
+    private val _audioDecoderPriority by refreshable { repository.getAudioDecoderPriority() }
     val audioDecoderPriority: LiveData<Int> get() = _audioDecoderPriority
 
-    private val _isTunnelingEnabled by lazy { MutableLiveData(repository.isTunnelingEnabled()) }
+    private val _isTunnelingEnabled by refreshable { repository.isTunnelingEnabled() }
     val isTunnelingEnabled: LiveData<Boolean> get() = _isTunnelingEnabled
 
-    private val _isHdr10PlusEnabled by lazy { MutableLiveData(repository.isHdr10PlusEnabled()) }
+    private val _isHdr10PlusEnabled by refreshable { repository.isHdr10PlusEnabled() }
     val isHdr10PlusEnabled: LiveData<Boolean> get() = _isHdr10PlusEnabled
-    private val _isHdAudioIecEnabled by lazy { MutableLiveData(repository.isHdAudioIecEnabled()) }
+    private val _isHdAudioIecEnabled by refreshable { repository.isHdAudioIecEnabled() }
     val isHdAudioIecEnabled: LiveData<Boolean> get() = _isHdAudioIecEnabled
 
-    private val _dvMode by lazy { MutableLiveData(repository.getDvMode()) }
+    private val _dvMode by refreshable { repository.getDvMode() }
     val dvMode: LiveData<Int> get() = _dvMode
 
-    private val _isFrameRateMatchingEnabled by lazy { MutableLiveData(repository.isFrameRateMatchingEnabled()) }
+    private val _isFrameRateMatchingEnabled by refreshable { repository.isFrameRateMatchingEnabled() }
     val isFrameRateMatchingEnabled: LiveData<Boolean> get() = _isFrameRateMatchingEnabled
 
-    private val _isAfrResolutionSwitchEnabled by lazy { MutableLiveData(repository.isAfrResolutionSwitchEnabled()) }
+    private val _isAfrResolutionSwitchEnabled by refreshable { repository.isAfrResolutionSwitchEnabled() }
     val isAfrResolutionSwitchEnabled: LiveData<Boolean> get() = _isAfrResolutionSwitchEnabled
 
-    private val _isAfrFpsCorrectionEnabled by lazy { MutableLiveData(repository.isAfrFpsCorrectionEnabled()) }
+    private val _isAfrFpsCorrectionEnabled by refreshable { repository.isAfrFpsCorrectionEnabled() }
     val isAfrFpsCorrectionEnabled: LiveData<Boolean> get() = _isAfrFpsCorrectionEnabled
 
-    private val _isAfrDoubleRefreshRateEnabled by lazy { MutableLiveData(repository.isAfrDoubleRefreshRateEnabled()) }
+    private val _isAfrDoubleRefreshRateEnabled by refreshable { repository.isAfrDoubleRefreshRateEnabled() }
     val isAfrDoubleRefreshRateEnabled: LiveData<Boolean> get() = _isAfrDoubleRefreshRateEnabled
 
-    private val _isAfrSkip24RateEnabled by lazy { MutableLiveData(repository.isAfrSkip24RateEnabled()) }
+    private val _isAfrSkip24RateEnabled by refreshable { repository.isAfrSkip24RateEnabled() }
     val isAfrSkip24RateEnabled: LiveData<Boolean> get() = _isAfrSkip24RateEnabled
 
-    private val _afrPauseMs by lazy { MutableLiveData(repository.getAfrPauseMs()) }
+    private val _afrPauseMs by refreshable { repository.getAfrPauseMs() }
     val afrPauseMs: LiveData<Int> get() = _afrPauseMs
 
-    private val _isAfrSkipShortsEnabled by lazy { MutableLiveData(repository.isAfrSkipShortsEnabled()) }
+    private val _isAfrSkipShortsEnabled by refreshable { repository.isAfrSkipShortsEnabled() }
     val isAfrSkipShortsEnabled: LiveData<Boolean> get() = _isAfrSkipShortsEnabled
 
-    private val _isSkipSilenceEnabled by lazy { MutableLiveData(repository.isSkipSilenceEnabled()) }
+    private val _isSkipSilenceEnabled by refreshable { repository.isSkipSilenceEnabled() }
     val isSkipSilenceEnabled: LiveData<Boolean> get() = _isSkipSilenceEnabled
 
-    private val _loudnessBoost by lazy { MutableLiveData(repository.getLoudnessBoost()) }
+    private val _loudnessBoost by refreshable { repository.getLoudnessBoost() }
     val loudnessBoost: LiveData<Int> get() = _loudnessBoost
 
     // --- Audio Mix Settings ---
-    private val _isStereoDownmixEnabled by lazy { MutableLiveData(repository.isStereoDownmixEnabled()) }
+    private val _isStereoDownmixEnabled by refreshable { repository.isStereoDownmixEnabled() }
     val isStereoDownmixEnabled: LiveData<Boolean> get() = _isStereoDownmixEnabled
 
-    private val _mixPresetId by lazy { MutableLiveData(repository.getMixPreset()) }
+    private val _mixPresetId by refreshable { repository.getMixPreset() }
     val mixPresetId: LiveData<Int> get() = _mixPresetId
 
     // Custom Mix Params (для диалога)
-    private val _mixParams by lazy { MutableLiveData(AudioMixerLogic.getParamsForPreset(AudioMixerLogic.MixPreset.CUSTOM, repository)) }
+    private val _mixParams by refreshable { AudioMixerLogic.getParamsForPreset(AudioMixerLogic.MixPreset.CUSTOM, repository) }
     val mixParams: LiveData<AudioMixerLogic.MixParams> get() = _mixParams
 
     // --- Language Settings ---
-    private val _preferredAudioLang by lazy { MutableLiveData(repository.getPreferredAudioLang()) }
+    private val _preferredAudioLang by refreshable { repository.getPreferredAudioLang() }
     val preferredAudioLang: LiveData<String> get() = _preferredAudioLang
 
-    private val _preferredSubLang by lazy { MutableLiveData(repository.getPreferredSubLang()) }
+    private val _preferredSubLang by refreshable { repository.getPreferredSubLang() }
     val preferredSubLang: LiveData<String> get() = _preferredSubLang
 
-    private val _appLanguage by lazy { MutableLiveData(repository.getAppLanguage()) }
+    private val _appLanguage by refreshable { repository.getAppLanguage() }
     val appLanguage: LiveData<String> get() = _appLanguage
 
     // --- UI Settings ---
-    private val _pauseDimLevel by lazy { MutableLiveData(repository.getPauseDimLevel()) }
+    private val _pauseDimLevel by refreshable { repository.getPauseDimLevel() }
     val pauseDimLevel: LiveData<Int> get() = _pauseDimLevel
 
-    private val _isRememberZoomEnabled by lazy { MutableLiveData(repository.isRememberZoomEnabled()) }
+    private val _isRememberZoomEnabled by refreshable { repository.isRememberZoomEnabled() }
     val isRememberZoomEnabled: LiveData<Boolean> get() = _isRememberZoomEnabled
 
-    private val _isShowPlaylistIndexEnabled by lazy { MutableLiveData(repository.isShowPlaylistIndexEnabled()) }
+    private val _isShowPlaylistIndexEnabled by refreshable { repository.isShowPlaylistIndexEnabled() }
     val isShowPlaylistIndexEnabled: LiveData<Boolean> get() = _isShowPlaylistIndexEnabled
 
-    private val _isConfirmExitEnabled by lazy { MutableLiveData(repository.isConfirmExitEnabled()) }
+    private val _isConfirmExitEnabled by refreshable { repository.isConfirmExitEnabled() }
     val isConfirmExitEnabled: LiveData<Boolean> get() = _isConfirmExitEnabled
 
-    private val _clockTransparency by lazy { MutableLiveData(repository.getClockTransparency()) }
+    private val _clockTransparency by refreshable { repository.getClockTransparency() }
     val clockTransparency: LiveData<Int> get() = _clockTransparency
 
-    private val _onlineSegmentSearch by lazy { MutableLiveData(repository.isOnlineSegmentSearchEnabled()) }
+    private val _onlineSegmentSearch by refreshable { repository.isOnlineSegmentSearchEnabled() }
     val onlineSegmentSearch: LiveData<Boolean> get() = _onlineSegmentSearch
 
     fun setOnlineSegmentSearch(enabled: Boolean) {
@@ -115,9 +134,9 @@ class GlobalSettingsViewModel(application: Application) : AndroidViewModel(appli
         _onlineSegmentSearch.value = enabled
     }
 
-    private val _introSkipMode by lazy { MutableLiveData(repository.getSegmentSkipMode(false)) }
+    private val _introSkipMode by refreshable { repository.getSegmentSkipMode(false) }
     val introSkipMode: LiveData<Int> get() = _introSkipMode
-    private val _creditsSkipMode by lazy { MutableLiveData(repository.getSegmentSkipMode(true)) }
+    private val _creditsSkipMode by refreshable { repository.getSegmentSkipMode(true) }
     val creditsSkipMode: LiveData<Int> get() = _creditsSkipMode
 
     fun setSegmentSkipMode(credits: Boolean, mode: Int) {
@@ -125,35 +144,35 @@ class GlobalSettingsViewModel(application: Application) : AndroidViewModel(appli
         (if (credits) _creditsSkipMode else _introSkipMode).value = repository.getSegmentSkipMode(credits)
     }
 
-    private val _resumeModeAction by lazy { MutableLiveData(repository.getResumeMode()) }
+    private val _resumeModeAction by refreshable { repository.getResumeMode() }
     val resumeModeAction: LiveData<Int> get() = _resumeModeAction
 
-    private val _externalPositionMode by lazy { MutableLiveData(repository.getExternalPositionMode()) }
+    private val _externalPositionMode by refreshable { repository.getExternalPositionMode() }
     val externalPositionMode: LiveData<Int> get() = _externalPositionMode
 
-    private val _upButtonAction by lazy { MutableLiveData(repository.getUpButtonAction()) }
+    private val _upButtonAction by refreshable { repository.getUpButtonAction() }
     val upButtonAction: LiveData<Int> get() = _upButtonAction
 
-    private val _okButtonAction by lazy { MutableLiveData(repository.getOkButtonAction()) }
+    private val _okButtonAction by refreshable { repository.getOkButtonAction() }
     val okButtonAction: LiveData<Int> get() = _okButtonAction
 
-    private val _defaultPlaybackSpeed by lazy { MutableLiveData(repository.getDefaultPlaybackSpeed()) }
+    private val _defaultPlaybackSpeed by refreshable { repository.getDefaultPlaybackSpeed() }
     val defaultPlaybackSpeed: LiveData<Float> get() = _defaultPlaybackSpeed
 
-    private val _horizontalSwipeAction by lazy { MutableLiveData(repository.getHorizontalSwipeAction()) }
+    private val _horizontalSwipeAction by refreshable { repository.getHorizontalSwipeAction() }
     val horizontalSwipeAction: LiveData<Int> get() = _horizontalSwipeAction
 
-    private val _isBackButtonEnabled by lazy { MutableLiveData(repository.isBackButtonEnabled()) }
+    private val _isBackButtonEnabled by refreshable { repository.isBackButtonEnabled() }
     val isBackButtonEnabled: LiveData<Boolean> get() = _isBackButtonEnabled
 
-    private val _hiddenControlButtons by lazy { MutableLiveData(repository.getHiddenControlButtons()) }
+    private val _hiddenControlButtons by refreshable { repository.getHiddenControlButtons() }
     val hiddenControlButtons: LiveData<Set<String>> get() = _hiddenControlButtons
 
     // --- Playlist Settings ---
-    private val _isLiveModeEnabled by lazy { MutableLiveData(repository.isLiveModeEnabled()) }
+    private val _isLiveModeEnabled by refreshable { repository.isLiveModeEnabled() }
     val isLiveModeEnabled: LiveData<Boolean> get() = _isLiveModeEnabled
 
-    private val _isShowInfoOnTrackChange by lazy { MutableLiveData(repository.isShowInfoOnTrackChange()) }
+    private val _isShowInfoOnTrackChange by refreshable { repository.isShowInfoOnTrackChange() }
     val isShowInfoOnTrackChange: LiveData<Boolean> get() = _isShowInfoOnTrackChange
 
     fun toggleLiveMode(enabled: Boolean) {
@@ -161,7 +180,7 @@ class GlobalSettingsViewModel(application: Application) : AndroidViewModel(appli
         _isLiveModeEnabled.value = enabled
     }
 
-    private val _subtitleAutoMode by lazy { MutableLiveData(repository.getSubtitleAutoMode()) }
+    private val _subtitleAutoMode by refreshable { repository.getSubtitleAutoMode() }
     val subtitleAutoMode: LiveData<Int> get() = _subtitleAutoMode
 
     fun setSubtitleAutoMode(mode: Int) {
@@ -169,7 +188,7 @@ class GlobalSettingsViewModel(application: Application) : AndroidViewModel(appli
         _subtitleAutoMode.value = mode
     }
 
-    private val _audioTrackMemoryMode by lazy { MutableLiveData(repository.getAudioTrackMemoryMode()) }
+    private val _audioTrackMemoryMode by refreshable { repository.getAudioTrackMemoryMode() }
     val audioTrackMemoryMode: LiveData<Int> get() = _audioTrackMemoryMode
 
     fun setAudioTrackMemoryMode(mode: Int) {
@@ -178,7 +197,7 @@ class GlobalSettingsViewModel(application: Application) : AndroidViewModel(appli
     }
 
     // Список приоритетов аудиодорожек (наиболее используемые)
-    private val _audioTrackStats by lazy { MutableLiveData(repository.getAudioTrackStats()) }
+    private val _audioTrackStats by refreshable { repository.getAudioTrackStats() }
     val audioTrackStats: LiveData<List<AudioTrackStat>> get() = _audioTrackStats
 
     fun moveAudioTrackStat(from: Int, to: Int) {
@@ -197,9 +216,9 @@ class GlobalSettingsViewModel(application: Application) : AndroidViewModel(appli
     }
 
     // --- Buffer Settings ---
-    private val _bufferDisplayMode by lazy { MutableLiveData(repository.getBufferDisplayMode()) }
+    private val _bufferDisplayMode by refreshable { repository.getBufferDisplayMode() }
     val bufferDisplayMode: LiveData<Int> get() = _bufferDisplayMode
-    private val _targetBufferMB by lazy { MutableLiveData(repository.getTargetBufferCorrectMB()) }
+    private val _targetBufferMB by refreshable { repository.getTargetBufferCorrectMB() }
     val targetBufferMB: LiveData<Int> get() = _targetBufferMB
     val targetBufferOptions by lazy { repository.getTargetBufferOptions() }
 
@@ -385,7 +404,7 @@ class GlobalSettingsViewModel(application: Application) : AndroidViewModel(appli
         _okButtonAction.value = action
     }
 
-    private val _isVolumeBrightnessGestures by lazy { MutableLiveData(repository.isVolumeBrightnessGesturesEnabled()) }
+    private val _isVolumeBrightnessGestures by refreshable { repository.isVolumeBrightnessGesturesEnabled() }
     val isVolumeBrightnessGestures: LiveData<Boolean> get() = _isVolumeBrightnessGestures
 
     fun toggleVolumeBrightnessGestures(enabled: Boolean) {

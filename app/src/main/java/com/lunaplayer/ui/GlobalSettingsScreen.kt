@@ -51,8 +51,15 @@ internal class GlobalSettingsScreen(
     private val onLocaleChanging: () -> Unit = {}
 ) {
     private lateinit var navigation: SettingsNavigationController
-    private val settingsViewModel by lazy(settingsModel)
-    private val updateViewModel by lazy(updateModel)
+    private val settingsModelDelegate = lazy(settingsModel)
+    private val settingsViewModel by settingsModelDelegate
+    private val updateModelDelegate = lazy(updateModel)
+    private val updateViewModel by updateModelDelegate
+
+    // The updater may launch an installer. Preserve the old close/cancel lifecycle
+    // if a configured updater has been opened instead of retaining its model hidden.
+    val canRetain: Boolean
+        get() = !updateModelDelegate.isInitialized() || !updateViewModel.isUpdateChannelConfigured
 
     private fun <T : View> findViewById(id: Int): T = requireNotNull(root.findViewById<T>(id))
     private fun getString(id: Int, vararg args: Any): String =
@@ -196,14 +203,29 @@ internal class GlobalSettingsScreen(
             onPageCreated = ::bindPage
         )
         navigation.setup(savedInstanceState, focusItemId)
-        navigation.handleInitialFocus(focusItemId) { itemId ->
-            if (itemId == R.id.item_update && updateViewModel.isUpdateChannelConfigured) {
-                val info = updateViewModel.updateInfo.value
-                if (info != null) showUpdateDialog(info)
-                else updateViewModel.forceCheckUpdates()
-            }
-        }
+        navigation.handleInitialFocus(focusItemId, ::onInitialFocus)
         navigation.startTrackingFocus()
+    }
+
+    private fun onInitialFocus(itemId: Int) {
+        if (itemId == R.id.item_update && updateViewModel.isUpdateChannelConfigured) {
+            val info = updateViewModel.updateInfo.value
+            if (info != null) showUpdateDialog(info)
+            else updateViewModel.forceCheckUpdates()
+        }
+    }
+
+    fun refreshValues() {
+        if (settingsModelDelegate.isInitialized()) settingsViewModel.refreshInitializedValues()
+    }
+
+    fun reopen(openedAt: Long, focusItemId: Int) {
+        navigation.resumePresentation(openedAt, focusItemId, ::onInitialFocus)
+    }
+
+    fun hide() {
+        if (::navigation.isInitialized) navigation.suspendPresentation()
+        dismissDialogs()
     }
 
     fun saveState(outState: Bundle) {
@@ -1136,6 +1158,10 @@ internal class GlobalSettingsScreen(
     fun release() {
         if (::navigation.isInitialized) navigation.release()
         pageInflater.release()
+        dismissDialogs()
+    }
+
+    private fun dismissDialogs() {
         audioMixDialog.dismiss()
         choiceDialog?.dismiss()
         licensesDialog?.dismiss()

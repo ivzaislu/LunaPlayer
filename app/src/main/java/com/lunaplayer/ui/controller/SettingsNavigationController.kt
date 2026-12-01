@@ -25,7 +25,7 @@ internal class SettingsNavigationController(
     private val activity: ComponentActivity,
     private val inflatePage: ((Int, ViewGroup, (ViewGroup) -> Unit) -> Unit)? = null,
     private val root: View = activity.window.decorView,
-    private val openedAt: Long = activity.intent?.getLongExtra(IntentUtils.EXTRA_SETTINGS_OPENED_AT, 0L) ?: 0L,
+    private var openedAt: Long = activity.intent?.getLongExtra(IntentUtils.EXTRA_SETTINGS_OPENED_AT, 0L) ?: 0L,
     private val onPageCreated: (Int) -> Unit = {}
 ) {
     // Категория настроек: секция в разметке, название и иконка в списке слева
@@ -50,9 +50,11 @@ internal class SettingsNavigationController(
     private val categoryDescription: TextView = root.findViewById(R.id.settings_category_description)
     private val categoryIcon: ImageView = root.findViewById(R.id.settings_category_icon)
     private var released = false
+    private var active = true
+    private var presentationGeneration = 0L
     private var focusObserver: ViewTreeObserver? = null
     private val focusListener = ViewTreeObserver.OnGlobalFocusChangeListener { _, newFocus ->
-        if (!released && isInSettingsContent(newFocus)) lastFocusedInCategory[selectedCategory] = newFocus
+        if (!released && active && isInSettingsContent(newFocus)) lastFocusedInCategory[selectedCategory] = newFocus
     }
 
     fun setup(savedInstanceState: Bundle?, focusItemId: Int = 0) {
@@ -60,10 +62,47 @@ internal class SettingsNavigationController(
     }
 
     fun startTrackingFocus() {
-        if (released || focusObserver != null) return
+        if (released || !active || focusObserver != null) return
         focusObserver = root.viewTreeObserver.also {
             it.addOnGlobalFocusChangeListener(focusListener)
         }
+    }
+
+    /** Keep attached pages, but stop navigation, focus callbacks and speculative preloads. */
+    fun suspendPresentation() {
+        if (released || !active) return
+        active = false
+        presentationGeneration++
+        pendingRightIndex = null
+        pendingInitialFocus = null
+        focusBeforeClose = null
+        lastFocusedInCategory.clear()
+        stopTrackingFocus()
+    }
+
+    /** Reopen on the normal entry category; do not bind or inflate a cached page again. */
+    fun resumePresentation(requestedAt: Long, focusItemId: Int, onFocused: (Int) -> Unit) {
+        if (released || active) return
+        active = true
+        presentationGeneration++
+        openedAt = requestedAt
+        firstPagePresented = false
+        val index = initialCategory(null, focusItemId)
+        if (selectedCategory == index) {
+            selectedAt = requestedAt
+            scrollView.scrollTo(0, 0)
+            showSelectedPage()
+        } else {
+            selectCategory(index, requestedAt)
+        }
+        handleInitialFocus(focusItemId, onFocused)
+        startTrackingFocus()
+    }
+
+    private fun stopTrackingFocus() {
+        focusObserver?.takeIf { it.isAlive }?.removeOnGlobalFocusChangeListener(focusListener)
+        root.viewTreeObserver.takeIf { it.isAlive }?.removeOnGlobalFocusChangeListener(focusListener)
+        focusObserver = null
     }
 
     fun saveState(outState: Bundle) {
@@ -73,7 +112,7 @@ internal class SettingsNavigationController(
 
     /** true, если возвращаемся к списку категорий; иначе Activity закрывает настройки. */
     fun handleBack(): Boolean {
-        if (!isInSettingsContent(root.findFocus())) return false
+        if (!active || released || !isInSettingsContent(root.findFocus())) return false
         categoryViews[selectedCategory].requestFocus()
         return true
     }
@@ -104,7 +143,7 @@ internal class SettingsNavigationController(
     }
 
     private fun selectCategory(index: Int, requestedAt: Long = SystemClock.elapsedRealtime()) {
-        if (released || index == selectedCategory) return
+        if (released || !active || index == selectedCategory) return
         selectedCategory = index
         selectedAt = requestedAt
         pendingRightIndex = null
@@ -123,7 +162,7 @@ internal class SettingsNavigationController(
 
     /** At most one inflation is in flight. A newer selection always wins over a preload. */
     private fun showSelectedPage() {
-        if (released || selectedCategory !in categories.indices) return
+        if (released || !active || selectedCategory !in categories.indices) return
         val index = selectedCategory
         val existing = loadedPages[index]
         if (existing != null) {
@@ -150,7 +189,7 @@ internal class SettingsNavigationController(
     }
 
     private fun requestPage(index: Int) {
-        if (released || inflatingIndex != null || index in loadedPages || index in preparedPages) return
+        if (released || !active || inflatingIndex != null || index in loadedPages || index in preparedPages) return
         inflatingIndex = index
         val category = categories[index]
         val startedAt = SystemClock.elapsedRealtime()
@@ -160,7 +199,7 @@ internal class SettingsNavigationController(
                 preparedPages[index] = page
                 Log.i("LunaSettings", "pageInflated: section=${category.sectionId} elapsedMs=${SystemClock.elapsedRealtime() - startedAt} asyncRequested=${inflatePage != null}")
                 // Never attach or bind an unselected page. A late result cannot replace the active page.
-                if (selectedCategory == index || selectedCategory !in loadedPages) showSelectedPage()
+                if (active && (selectedCategory == index || selectedCategory !in loadedPages)) showSelectedPage()
             }
         }
         val async = inflatePage
@@ -170,7 +209,7 @@ internal class SettingsNavigationController(
 
     /** Keep one likely next page ready without binding it or measuring hidden views. */
     private fun preloadNeighbor(index: Int) {
-        if (inflatePage == null || inflatingIndex != null || released) return
+        if (inflatePage == null || inflatingIndex != null || released || !active) return
         // Discard detached pages that are no longer adjacent to limit memory use on TV boxes.
         preparedPages.keys.retainAll(setOf(index - 1, index + 1))
         val neighbor = listOf(index + 1, index - 1).firstOrNull {
@@ -182,8 +221,9 @@ internal class SettingsNavigationController(
     /** Shell firstPreDraw is not the same as a fully usable settings page. */
     private fun logPageReady(index: Int, page: View, cached: Boolean) {
         val requestedAt = selectedAt
+        val generation = presentationGeneration
         page.doOnPreDraw {
-            if (!released && selectedCategory == index && selectedAt == requestedAt && page.isShown) {
+            if (!released && active && presentationGeneration == generation && selectedCategory == index && selectedAt == requestedAt && page.isShown) {
                 val now = SystemClock.elapsedRealtime()
                 Log.i("LunaSettings", "pageReady: section=${categories[index].sectionId} selectionMs=${now - requestedAt} cached=$cached")
                 if (!firstPagePresented) {
@@ -193,7 +233,7 @@ internal class SettingsNavigationController(
                 }
                 // Neighbor work must not compete with the first selected page's measure/draw.
                 page.post {
-                    if (!released && selectedCategory == index && selectedAt == requestedAt) preloadNeighbor(index)
+                    if (!released && active && presentationGeneration == generation && selectedCategory == index && selectedAt == requestedAt) preloadNeighbor(index)
                 }
             }
         }
@@ -263,6 +303,7 @@ internal class SettingsNavigationController(
     }
 
     fun handleKey(event: KeyEvent): Boolean {
+        if (released || !active) return false
         if (event.action == KeyEvent.ACTION_DOWN) {
             val focused = root.findFocus()
             when (event.keyCode) {
@@ -304,6 +345,7 @@ internal class SettingsNavigationController(
     }
 
     fun handleInitialFocus(focusItemId: Int, onFocused: (Int) -> Unit) {
+        if (released || !active) return
         val categoryIndex = categories.indexOfFirst { focusItemId in it.focusIds }
         if (categoryIndex >= 0) selectCategory(categoryIndex)
         if (categoryIndex >= 0 && categoryIndex !in loadedPages) {
@@ -316,16 +358,17 @@ internal class SettingsNavigationController(
 
     private fun focusInitialItem(focusItemId: Int, onFocused: (Int) -> Unit) {
         val index = selectedCategory
+        val generation = presentationGeneration
         val viewToFocus = if (focusItemId != 0) root.findViewById<View>(focusItemId) else null
         if (viewToFocus != null) {
             viewToFocus.post {
-                if (released || selectedCategory != index) return@post
+                if (released || !active || presentationGeneration != generation || selectedCategory != index) return@post
                 if (!viewToFocus.requestFocus()) categoryViews[index].requestFocus()
                 onFocused(focusItemId)
             }
         } else {
             categoryViews[index].post {
-                if (!released && selectedCategory == index) categoryViews[index].requestFocus()
+                if (!released && active && presentationGeneration == generation && selectedCategory == index) categoryViews[index].requestFocus()
             }
         }
     }
@@ -334,10 +377,7 @@ internal class SettingsNavigationController(
     fun release() {
         if (released) return
         released = true
-        focusObserver?.takeIf { it.isAlive }?.removeOnGlobalFocusChangeListener(focusListener)
-        // После присоединения View прежний ViewTreeObserver может уже быть заменён.
-        root.viewTreeObserver.takeIf { it.isAlive }?.removeOnGlobalFocusChangeListener(focusListener)
-        focusObserver = null
+        stopTrackingFocus()
         categoryViews.forEach {
             it.onFocusChangeListener = null
             it.setOnClickListener(null)

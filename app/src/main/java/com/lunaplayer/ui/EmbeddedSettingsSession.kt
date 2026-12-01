@@ -40,27 +40,40 @@ internal class EmbeddedSettingsSession(
     private var dashboard: View? = null
     private var screen: GlobalSettingsScreen? = null
     private var released = false
-    private val previousFocusability = playerRoot.descendantFocusability
-    private val previousFocusable = playerRoot.isFocusable
-    private val previousFocusableInTouchMode = playerRoot.isFocusableInTouchMode
-    private val previousAccessibility = playerRoot.importantForAccessibility
+    var isShowing: Boolean = false
+        private set
+    val canRetain: Boolean get() = screen?.canRetain == true
+    private var presentationGeneration = 0L
+    private var previousFocusability = playerRoot.descendantFocusability
+    private var previousFocusable = playerRoot.isFocusable
+    private var previousFocusableInTouchMode = playerRoot.isFocusableInTouchMode
+    private var previousAccessibility = playerRoot.importantForAccessibility
     private val parentObserver = LifecycleEventObserver { _, event ->
         if (event == Lifecycle.Event.ON_DESTROY) release()
-        else if (!released) registry.currentState = parentOwner.lifecycle.currentState
+        else if (!released && isShowing) registry.currentState = parentOwner.lifecycle.currentState
     }
 
     fun show(openedAt: Long, focusItemId: Int) {
-        check(!released && dashboard == null)
+        check(!released && !isShowing)
+        isShowing = true
+        val generation = ++presentationGeneration
+        blockPlayerFocus()
+        val cached = dashboard
+        if (cached != null) {
+            screen?.refreshValues()
+            cached.visibility = View.VISIBLE
+            cached.bringToFront()
+            cached.requestFocus()
+            registry.currentState = parentOwner.lifecycle.currentState
+            screen?.reopen(openedAt, focusItemId)
+            logPresentation(cached, openedAt, generation, reused = true)
+            return
+        }
         registry.currentState = Lifecycle.State.CREATED
         val inflater = SettingsPageInflater(host)
         inflater.prepareFirst(SettingsNavigationController.initialPageLayout(null, focusItemId))
         val root = host.layoutInflater.inflate(R.layout.activity_global_settings, container, false)
         dashboard = root
-        // Block background focus/touch without changing the visibility of the video surface.
-        playerRoot.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
-        playerRoot.isFocusableInTouchMode = false
-        playerRoot.isFocusable = false
-        playerRoot.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         root.isClickable = true
         root.isFocusableInTouchMode = true
         root.isSaveFromParentEnabled = false
@@ -76,16 +89,50 @@ internal class EmbeddedSettingsSession(
             onClose = onClose, onReset = onReset, onLocaleChanging = onLocaleChanging
         ).also { it.setup(null, focusItemId) }
         parentOwner.lifecycle.addObserver(parentObserver)
+        logPresentation(root, openedAt, generation, reused = false)
+    }
+
+    private fun logPresentation(root: View, openedAt: Long, generation: Long, reused: Boolean) {
         root.doOnPreDraw {
-            if (!released) Log.i("LunaSettings", "embeddedFirstPreDraw: launchMs=${SystemClock.elapsedRealtime() - openedAt}")
+            if (!released && isShowing && presentationGeneration == generation) {
+                Log.i("LunaSettings", "embeddedFirstPreDraw: launchMs=${SystemClock.elapsedRealtime() - openedAt} reused=$reused")
+            }
         }
     }
 
-    fun handleBack(): Boolean = screen?.handleBack() == true
-    fun handleKey(event: KeyEvent): Boolean = screen?.handleKey(event) == true
+    private fun blockPlayerFocus() {
+        previousFocusability = playerRoot.descendantFocusability
+        previousFocusable = playerRoot.isFocusable
+        previousFocusableInTouchMode = playerRoot.isFocusableInTouchMode
+        previousAccessibility = playerRoot.importantForAccessibility
+        // Never change the visibility of the player's SurfaceView.
+        playerRoot.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        playerRoot.isFocusableInTouchMode = false
+        playerRoot.isFocusable = false
+        playerRoot.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+    }
+
+    fun handleBack(): Boolean = isShowing && screen?.handleBack() == true
+    fun handleKey(event: KeyEvent): Boolean = isShowing && screen?.handleKey(event) == true
+
+    fun hide() {
+        if (released || !isShowing) return
+        isShowing = false
+        presentationGeneration++
+        if (registry.currentState.isAtLeast(Lifecycle.State.CREATED)) {
+            registry.currentState = Lifecycle.State.CREATED
+        }
+        screen?.hide()
+        dashboard?.visibility = View.GONE
+        playerRoot.descendantFocusability = previousFocusability
+        playerRoot.isFocusableInTouchMode = previousFocusableInTouchMode
+        playerRoot.isFocusable = previousFocusable
+        playerRoot.importantForAccessibility = previousAccessibility
+    }
 
     fun release() {
         if (released) return
+        hide()
         released = true
         parentOwner.lifecycle.removeObserver(parentObserver)
         registry.currentState = Lifecycle.State.DESTROYED
@@ -94,9 +141,5 @@ internal class EmbeddedSettingsSession(
         dashboard?.let { container.removeView(it) }
         dashboard = null
         viewModelStore.clear()
-        playerRoot.descendantFocusability = previousFocusability
-        playerRoot.isFocusableInTouchMode = previousFocusableInTouchMode
-        playerRoot.isFocusable = previousFocusable
-        playerRoot.importantForAccessibility = previousAccessibility
     }
 }
