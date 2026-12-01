@@ -75,7 +75,10 @@ internal class EmbeddedSettingsSession(
             it.prepareFirst(SettingsNavigationController.initialPageLayout(null, focusItemId))
         }
         Log.i("LunaSettings", "embeddedWarmup: requested=${preparedInflater != null} ready=${preparedInflater?.hasPreparedFirst == true}")
-        val root = host.layoutInflater.inflate(R.layout.activity_global_settings, container, false)
+        val shellStartedAt = SystemClock.elapsedRealtime()
+        val preparedShell = inflater.takePreparedShell()
+        val root = preparedShell ?: host.layoutInflater.inflate(R.layout.activity_global_settings, container, false)
+        Log.i("LunaSettings", "embeddedShell: reused=${preparedShell != null} inflateMs=${SystemClock.elapsedRealtime() - shellStartedAt}")
         dashboard = root
         root.isClickable = true
         root.isFocusableInTouchMode = true
