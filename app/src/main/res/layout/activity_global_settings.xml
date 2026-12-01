@@ -60,6 +60,7 @@
         android:layout_height="0dp"
         android:layout_marginStart="20dp"
         android:layout_marginTop="16dp"
+        android:layout_marginBottom="16dp"
         android:clipToPadding="false"
         android:padding="8dp"
         android:background="@drawable/bg_luna_settings_column"
@@ -112,7 +113,8 @@
         android:layout_marginTop="8dp"
         android:layout_marginEnd="24dp"
         android:clipToPadding="false"
-        android:paddingBottom="32dp"
+        android:paddingBottom="24dp"
+        android:scrollbars="vertical"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@id/settings_divider"
@@ -133,11 +135,10 @@
                 <!-- Resume Mode -->
                 <LinearLayout
                     android:id="@+id/item_resume_mode"
-                    style="@style/LunaSettingsItemContainer">
+                    style="@style/LunaSettingsValueContainer">
                     <LinearLayout
-                        android:layout_width="0dp"
+                        style="@style/LunaSettingsValueLabel"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:duplicateParentState="true"
                         android:orientation="vertical">
                         <TextView
@@ -149,17 +150,16 @@
                     </LinearLayout>
                     <TextView
                         android:id="@+id/text_resume_mode_value"
-                        style="@style/SettingsItemValue"
+                        style="@style/LunaSettingsValue"
                         tools:text="Спрашивать" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/item_skip_intro_mode"
-                    style="@style/LunaSettingsItemContainer">
+                    style="@style/LunaSettingsValueContainer">
                     <LinearLayout
-                        android:layout_width="0dp"
+                        style="@style/LunaSettingsValueLabel"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:duplicateParentState="true"
                         android:orientation="vertical">
                         <TextView
@@ -171,16 +171,15 @@
                     </LinearLayout>
                     <TextView
                         android:id="@+id/text_skip_intro_mode"
-                        style="@style/SettingsItemValue" />
+                        style="@style/LunaSettingsValue" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/item_skip_credits_mode"
-                    style="@style/LunaSettingsItemContainer">
+                    style="@style/LunaSettingsValueContainer">
                     <LinearLayout
-                        android:layout_width="0dp"
+                        style="@style/LunaSettingsValueLabel"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:duplicateParentState="true"
                         android:orientation="vertical">
                         <TextView
@@ -192,7 +191,7 @@
                     </LinearLayout>
                     <TextView
                         android:id="@+id/text_skip_credits_mode"
-                        style="@style/SettingsItemValue" />
+                        style="@style/LunaSettingsValue" />
                 </LinearLayout>
 
 
@@ -200,11 +199,10 @@
                 <!-- External position (intent) -->
                 <LinearLayout
                     android:id="@+id/item_external_position"
-                    style="@style/LunaSettingsItemContainer">
+                    style="@style/LunaSettingsValueContainer">
                     <LinearLayout
-                        android:layout_width="0dp"
+                        style="@style/LunaSettingsValueLabel"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:duplicateParentState="true"
                         android:orientation="vertical">
                         <TextView
@@ -216,18 +214,18 @@
                     </LinearLayout>
                     <TextView
                         android:id="@+id/text_external_position_value"
-                        style="@style/SettingsItemValue"
+                        style="@style/LunaSettingsValue"
                         tools:text="Применять сразу" />
                 </LinearLayout>
 
                 <!-- Live Mode -->
                 <!-- Скорость по умолчанию -->
-                <LinearLayout android:id="@+id/item_default_speed" style="@style/LunaSettingsItemContainer">
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:duplicateParentState="true">
+                <LinearLayout android:id="@+id/item_default_speed" style="@style/LunaSettingsValueContainer">
+                    <LinearLayout style="@style/LunaSettingsValueLabel" android:layout_height="wrap_content" android:orientation="vertical" android:duplicateParentState="true">
                         <TextView style="@style/SettingsItemTitle" android:text="@string/pref_default_speed" />
                         <TextView style="@style/SettingsItemDesc" android:text="@string/pref_default_speed_desc" />
                     </LinearLayout>
-                    <TextView android:id="@+id/text_default_speed_value" style="@style/SettingsItemValue" tools:text="1.00x" />
+                    <TextView android:id="@+id/text_default_speed_value" style="@style/LunaSettingsValue" tools:text="1.00x" />
                 </LinearLayout>
 
                 <LinearLayout android:id="@+id/item_live_mode" style="@style/LunaSettingsItemContainer">
@@ -276,11 +274,10 @@
                 <!-- Show Clock -->
                 <LinearLayout
                     android:id="@+id/item_show_clock"
-                    style="@style/LunaSettingsItemContainer">
+                    style="@style/LunaSettingsValueContainer">
                     <LinearLayout
-                        android:layout_width="0dp"
+                        style="@style/LunaSettingsValueLabel"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:duplicateParentState="true"
                         android:orientation="vertical">
                         <TextView
@@ -292,17 +289,17 @@
                     </LinearLayout>
                     <TextView
                         android:id="@+id/text_show_clock_value"
-                        style="@style/SettingsItemValue"
+                        style="@style/LunaSettingsValue"
                         tools:text="60%" />
                 </LinearLayout>
 
                 <!-- Отображение буфера -->
-                <LinearLayout android:id="@+id/item_buffer_display" style="@style/LunaSettingsItemContainer">
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:duplicateParentState="true">
+                <LinearLayout android:id="@+id/item_buffer_display" style="@style/LunaSettingsValueContainer">
+                    <LinearLayout style="@style/LunaSettingsValueLabel" android:layout_height="wrap_content" android:orientation="vertical" android:duplicateParentState="true">
                         <TextView style="@style/SettingsItemTitle" android:text="@string/pref_buffer_display" />
                         <TextView style="@style/SettingsItemDesc" android:text="@string/pref_buffer_display_desc" />
                     </LinearLayout>
-                    <TextView android:id="@+id/text_buffer_display_value" style="@style/SettingsItemValue" tools:text="Выкл" />
+                    <TextView android:id="@+id/text_buffer_display_value" style="@style/LunaSettingsValue" tools:text="Выкл" />
                 </LinearLayout>
 
                 <!-- Info Panel on track change -->
@@ -315,12 +312,12 @@
                 </LinearLayout>
 
                 <!-- Видимые кнопки нижней панели -->
-                <LinearLayout android:id="@+id/item_control_buttons" style="@style/LunaSettingsItemContainer">
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:duplicateParentState="true">
+                <LinearLayout android:id="@+id/item_control_buttons" style="@style/LunaSettingsValueContainer">
+                    <LinearLayout style="@style/LunaSettingsValueLabel" android:layout_height="wrap_content" android:orientation="vertical" android:duplicateParentState="true">
                         <TextView style="@style/SettingsItemTitle" android:text="@string/pref_control_buttons" />
                         <TextView style="@style/SettingsItemDesc" android:text="@string/pref_control_buttons_desc" />
                     </LinearLayout>
-                    <TextView android:id="@+id/text_control_buttons_value" style="@style/SettingsItemValue" tools:text="6/6" />
+                    <TextView android:id="@+id/text_control_buttons_value" style="@style/LunaSettingsValue" tools:text="6/6" />
                 </LinearLayout>
 
                 <!-- Show Playlist Index -->
@@ -351,11 +348,10 @@
                 <!-- Затемнение на паузе -->
                 <LinearLayout
                     android:id="@+id/item_pause_dim"
-                    style="@style/LunaSettingsItemContainer">
+                    style="@style/LunaSettingsValueContainer">
                     <LinearLayout
-                        android:layout_width="0dp"
+                        style="@style/LunaSettingsValueLabel"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:duplicateParentState="true"
                         android:orientation="vertical">
                         <TextView
@@ -367,7 +363,7 @@
                     </LinearLayout>
                     <TextView
                         android:id="@+id/text_pause_dim_value"
-                        style="@style/SettingsItemValue"
+                        style="@style/LunaSettingsValue"
                         tools:text="60%" />
                 </LinearLayout>
 
@@ -407,12 +403,11 @@
                 <!-- Декодер видео (встроенный AV1) -->
                 <LinearLayout
                     android:id="@+id/item_decoder"
-                    style="@style/LunaSettingsItemContainer">
+                    style="@style/LunaSettingsValueContainer">
 
                     <LinearLayout
-                        android:layout_width="0dp"
+                        style="@style/LunaSettingsValueLabel"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:duplicateParentState="true"
                         android:orientation="vertical">
 
@@ -428,7 +423,7 @@
 
                     <TextView
                         android:id="@+id/text_decoder_value"
-                        style="@style/SettingsItemValue"
+                        style="@style/LunaSettingsValue"
                         tools:text="HW+SW" />
                 </LinearLayout>
 
@@ -443,12 +438,11 @@
                 <!-- Dolby Vision -->
                 <LinearLayout
                     android:id="@+id/item_dv"
-                    style="@style/LunaSettingsItemContainer">
+                    style="@style/LunaSettingsValueContainer">
 
                     <LinearLayout
-                        android:layout_width="0dp"
+                        style="@style/LunaSettingsValueLabel"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:duplicateParentState="true"
                         android:orientation="vertical">
 
@@ -463,7 +457,7 @@
 
                     <TextView
                         android:id="@+id/text_dv_value"
-                        style="@style/SettingsItemValue"
+                        style="@style/LunaSettingsValue"
                         tools:text="Auto" />
                 </LinearLayout>
 
@@ -632,13 +626,12 @@
 
     <LinearLayout
                     android:id="@+id/item_afr_pause"
-                    style="@style/LunaSettingsItemContainer"
+                    style="@style/LunaSettingsValueContainer"
                     android:visibility="gone"
                     tools:visibility="visible">
                     <LinearLayout
-                        android:layout_width="0dp"
+                        style="@style/LunaSettingsValueLabel"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:duplicateParentState="true"
                         android:orientation="vertical">
                         <TextView style="@style/SettingsItemTitle" android:text="@string/pref_afr_pause" />
@@ -646,7 +639,7 @@
                     </LinearLayout>
                     <TextView
                         android:id="@+id/text_afr_pause_value"
-                        style="@style/SettingsItemValue"
+                        style="@style/LunaSettingsValue"
                         tools:text="2.0 сек" />
                 </LinearLayout>
 
@@ -683,12 +676,11 @@
                 <!-- Аудио язык -->
                 <LinearLayout
                     android:id="@+id/item_audio_lang"
-                    style="@style/LunaSettingsItemContainer">
+                    style="@style/LunaSettingsValueContainer">
 
                     <LinearLayout
-                        android:layout_width="0dp"
+                        style="@style/LunaSettingsValueLabel"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:duplicateParentState="true"
                         android:orientation="vertical">
 
@@ -703,37 +695,36 @@
 
                     <TextView
                         android:id="@+id/text_audio_lang_value"
-                        style="@style/SettingsItemValue"
+                        style="@style/LunaSettingsValue"
                         tools:text="Русский" />
                 </LinearLayout>
 
                 <!-- Запоминание аудиодорожки -->
-                <LinearLayout android:id="@+id/item_remember_audio" style="@style/LunaSettingsItemContainer">
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:duplicateParentState="true">
+                <LinearLayout android:id="@+id/item_remember_audio" style="@style/LunaSettingsValueContainer">
+                    <LinearLayout style="@style/LunaSettingsValueLabel" android:layout_height="wrap_content" android:orientation="vertical" android:duplicateParentState="true">
                         <TextView style="@style/SettingsItemTitle" android:text="@string/pref_remember_audio" />
                         <TextView style="@style/SettingsItemDesc" android:text="@string/pref_remember_audio_desc" />
                     </LinearLayout>
-                    <TextView android:id="@+id/text_remember_audio_value" style="@style/SettingsItemValue" tools:text="Off" />
+                    <TextView android:id="@+id/text_remember_audio_value" style="@style/LunaSettingsValue" tools:text="Off" />
                 </LinearLayout>
 
                 <!-- Приоритет аудиодорожек (экспериментально) -->
-                <LinearLayout android:id="@+id/item_audio_priority" style="@style/LunaSettingsItemContainer" android:visibility="gone">
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:duplicateParentState="true">
+                <LinearLayout android:id="@+id/item_audio_priority" style="@style/LunaSettingsValueContainer" android:visibility="gone">
+                    <LinearLayout style="@style/LunaSettingsValueLabel" android:layout_height="wrap_content" android:orientation="vertical" android:duplicateParentState="true">
                         <TextView style="@style/SettingsItemTitle" android:text="@string/pref_audio_priority" />
                         <TextView style="@style/SettingsItemDesc" android:text="@string/pref_audio_priority_desc" />
                     </LinearLayout>
-                    <TextView android:id="@+id/text_audio_priority_value" style="@style/SettingsItemValue" tools:text="5" />
+                    <TextView android:id="@+id/text_audio_priority_value" style="@style/LunaSettingsValue" tools:text="5" />
                 </LinearLayout>
 
                 <!-- Декодер аудио (встроенный FFmpeg) -->
                 <LinearLayout
                     android:id="@+id/item_audio_decoder"
-                    style="@style/LunaSettingsItemContainer">
+                    style="@style/LunaSettingsValueContainer">
 
                     <LinearLayout
-                        android:layout_width="0dp"
+                        style="@style/LunaSettingsValueLabel"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:duplicateParentState="true"
                         android:orientation="vertical">
 
@@ -753,7 +744,7 @@
 
                     <TextView
                         android:id="@+id/text_audio_decoder_value"
-                        style="@style/SettingsItemValue"
+                        style="@style/LunaSettingsValue"
                         tools:text="SW" />
                 </LinearLayout>
 
@@ -847,12 +838,11 @@
                 <!-- Boost -->
                 <LinearLayout
                     android:id="@+id/item_boost"
-                    style="@style/LunaSettingsItemContainer">
+                    style="@style/LunaSettingsValueContainer">
 
                     <LinearLayout
-                        android:layout_width="0dp"
+                        style="@style/LunaSettingsValueLabel"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:duplicateParentState="true"
                         android:orientation="vertical">
 
@@ -867,7 +857,7 @@
 
                     <TextView
                         android:id="@+id/text_boost_value"
-                        style="@style/SettingsItemValue"
+                        style="@style/LunaSettingsValue"
                         tools:text="Выкл" />
                 </LinearLayout>
 
@@ -912,12 +902,11 @@
                 <!-- Субтитры язык -->
                 <LinearLayout
                     android:id="@+id/item_sub_lang"
-                    style="@style/LunaSettingsItemContainer">
+                    style="@style/LunaSettingsValueContainer">
 
                     <LinearLayout
-                        android:layout_width="0dp"
+                        style="@style/LunaSettingsValueLabel"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:duplicateParentState="true"
                         android:orientation="vertical">
 
@@ -932,19 +921,18 @@
 
                     <TextView
                         android:id="@+id/text_sub_lang_value"
-                        style="@style/SettingsItemValue"
+                        style="@style/LunaSettingsValue"
                         tools:text="Английский" />
                 </LinearLayout>
 
                 <!-- Автовключение субтитров при загрузке видео -->
                 <LinearLayout
                     android:id="@+id/item_subtitle_auto"
-                    style="@style/LunaSettingsItemContainer">
+                    style="@style/LunaSettingsValueContainer">
 
                     <LinearLayout
-                        android:layout_width="0dp"
+                        style="@style/LunaSettingsValueLabel"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:duplicateParentState="true"
                         android:orientation="vertical">
 
@@ -959,7 +947,7 @@
 
                     <TextView
                         android:id="@+id/text_subtitle_auto_value"
-                        style="@style/SettingsItemValue"
+                        style="@style/LunaSettingsValue"
                         tools:text="Полные" />
                 </LinearLayout>
 
@@ -982,11 +970,10 @@
 
                 <LinearLayout
                     android:id="@+id/item_buffer_size"
-                    style="@style/LunaSettingsItemContainer">
+                    style="@style/LunaSettingsValueContainer">
                     <LinearLayout
-                        android:layout_width="0dp"
+                        style="@style/LunaSettingsValueLabel"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:duplicateParentState="true"
                         android:orientation="vertical">
                         <TextView
@@ -998,17 +985,16 @@
                     </LinearLayout>
                     <TextView
                         android:id="@+id/text_buffer_size_value"
-                        style="@style/SettingsItemValue"
+                        style="@style/LunaSettingsValue"
                         tools:text="Авто" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/item_online_segment_search"
-                    style="@style/LunaSettingsItemContainer">
+                    style="@style/LunaSettingsValueContainer">
                     <LinearLayout
-                        android:layout_width="0dp"
+                        style="@style/LunaSettingsValueLabel"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:duplicateParentState="true"
                         android:orientation="vertical">
                         <TextView
@@ -1020,7 +1006,7 @@
                     </LinearLayout>
                     <TextView
                         android:id="@+id/text_online_segment_search"
-                        style="@style/SettingsItemValue" />
+                        style="@style/LunaSettingsValue" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -1034,12 +1020,11 @@
                 <!-- Кнопка Вверх -->
                 <LinearLayout
                     android:id="@+id/item_up_action"
-                    style="@style/LunaSettingsItemContainer">
+                    style="@style/LunaSettingsValueContainer">
 
                     <LinearLayout
-                        android:layout_width="0dp"
+                        style="@style/LunaSettingsValueLabel"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:duplicateParentState="true"
                         android:orientation="vertical">
 
@@ -1054,18 +1039,17 @@
 
                     <TextView
                         android:id="@+id/text_up_action_value"
-                        style="@style/SettingsItemValue"
+                        style="@style/LunaSettingsValue"
                         tools:text="@string/pref_up_action_menu" />
                 </LinearLayout>
 
                 <!-- Кнопка OK -->
                 <LinearLayout
                     android:id="@+id/item_ok_action"
-                    style="@style/LunaSettingsItemContainer">
+                    style="@style/LunaSettingsValueContainer">
                     <LinearLayout
-                        android:layout_width="0dp"
+                        style="@style/LunaSettingsValueLabel"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:duplicateParentState="true"
                         android:orientation="vertical">
                         <TextView
@@ -1077,7 +1061,7 @@
                     </LinearLayout>
                     <TextView
                         android:id="@+id/text_ok_action_value"
-                        style="@style/SettingsItemValue"
+                        style="@style/LunaSettingsValue"
                         tools:text="Pause + Panel" />
                 </LinearLayout>
 
@@ -1109,12 +1093,11 @@
                 <!-- Horizontal Swipe -->
                 <LinearLayout
                     android:id="@+id/item_swipe_action"
-                    style="@style/LunaSettingsItemContainer">
+                    style="@style/LunaSettingsValueContainer">
 
                     <LinearLayout
-                        android:layout_width="0dp"
+                        style="@style/LunaSettingsValueLabel"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:duplicateParentState="true"
                         android:orientation="vertical">
 
@@ -1130,7 +1113,7 @@
 
                     <TextView
                         android:id="@+id/text_swipe_action_value"
-                        style="@style/SettingsItemValue"
+                        style="@style/LunaSettingsValue"
                         tools:text="@string/swipe_action_none" />
                 </LinearLayout>
 
@@ -1163,12 +1146,11 @@
                 <!-- Язык приложения -->
                 <LinearLayout
                     android:id="@+id/item_app_language"
-                    style="@style/LunaSettingsItemContainer">
+                    style="@style/LunaSettingsValueContainer">
 
                     <LinearLayout
-                        android:layout_width="0dp"
+                        style="@style/LunaSettingsValueLabel"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:duplicateParentState="true"
                         android:orientation="vertical">
 
@@ -1183,7 +1165,7 @@
 
                     <TextView
                         android:id="@+id/text_app_language_value"
-                        style="@style/SettingsItemValue"
+                        style="@style/LunaSettingsValue"
                         tools:text="System" />
                 </LinearLayout>
 

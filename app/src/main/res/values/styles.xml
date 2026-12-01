@@ -98,8 +98,24 @@
     <!-- Отдельный стиль глобальных настроек: остальные экраны не затрагиваем. -->
     <style name="LunaSettingsItemContainer" parent="SettingsItemContainer">
         <item name="android:background">@drawable/bg_luna_side_item</item>
-        <item name="android:minHeight">54dp</item>
+        <item name="android:minHeight">60dp</item>
         <item name="android:padding">12dp</item>
-        <item name="android:layout_marginBottom">6dp</item>
+        <item name="android:layout_marginBottom">8dp</item>
+    </style>
+
+    <!-- На компактных экранах значение под описанием, чтобы текст не сжимался в узкую колонку. -->
+    <style name="LunaSettingsValueContainer" parent="LunaSettingsItemContainer">
+        <item name="android:orientation">vertical</item>
+        <item name="android:gravity">start</item>
+    </style>
+    <style name="LunaSettingsValueLabel" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_weight">0</item>
+    </style>
+    <style name="LunaSettingsValue" parent="SettingsItemValue">
+        <item name="android:layout_marginStart">0dp</item>
+        <item name="android:layout_marginTop">6dp</item>
+        <item name="android:gravity">start</item>
+        <item name="android:textColor">@color/selector_luna_settings_value</item>
     </style>
 </resources>
