@@ -87,6 +87,12 @@ class PlayerActivity : AppCompatActivity() {
     // Служебный запуск (иконка лаунчера, разворачивание PiP): сразу закрывается, плеер не создается
     private var isTrampoline = false
     private var isCompleted = false
+    private var firstDrawSessionPosted = false
+    private val publishSessionAfterDraw = Runnable {
+        if (!isFinishing && !isDestroyed && !isTrampoline) {
+            viewModel.publishMediaSession()
+        }
+    }
     // Сохраняем Intent, чтобы обработать его после получения разрешения
     private var pendingIntent: Intent? = null
     private var pipPlayer: Player? = null
@@ -225,6 +231,8 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onStop() {
         if (!isTrampoline && !isChangingConfigurations && !isFinishing) {
+            // If stopped before the first traversal (e.g. background or PiP), don't lose transport controls.
+            viewModel.publishMediaSession()
             startupTrace("activity.stopReport") { viewModel.reportJustPlus() }
         }
         super.onStop()
@@ -364,11 +372,17 @@ class PlayerActivity : AppCompatActivity() {
         window.decorView.doOnPreDraw {
             val now = SystemClock.elapsedRealtime()
             Log.i("LunaStartup", "player firstPreDraw: totalMs=${now - createdAt} shellMs=${layoutReadyAt - createdAt} modelMs=${modelReadyAt - layoutReadyAt} contentMs=${fragmentReadyAt - modelReadyAt} setupMs=${setupReadyAt - fragmentReadyAt} preDrawMs=${now - setupReadyAt}")
+            if (!firstDrawSessionPosted) {
+                firstDrawSessionPosted = true
+                // Run after the current traversal, not between prepare() and the first frame.
+                window.decorView.post(publishSessionAfterDraw)
+            }
         }
     }
 
     override fun onDestroy() {
         Log.i(PIP_TAG, "onDestroy ${describe()} finishing=$isFinishing")
+        window.decorView.removeCallbacks(publishSessionAfterDraw)
         if (pipActivity?.get() === this) pipActivity = null
         if (pipReceiverRegistered) {
             unregisterReceiver(pipControlReceiver)

@@ -986,7 +986,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         playerManager.onStopRequested = { _closeRequested.value = Event(Unit) }
 
         // Инициализируем плеер сразу
-        startupTrace("model.initializePlayer") { playerManager.initializePlayer() }
+        startupTrace("model.initializePlayer") { playerManager.initializePlayer(deferMediaSession = true) }
 
         if (repository.isRememberZoomEnabled()) {
             val savedModeOrd = repository.getGlobalResizeMode()
@@ -995,6 +995,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             // ZoomScale уже загружается в поле _zoomScale при инициализации
         }
     }
+
+    fun publishMediaSession() = playerManager.publishMediaSession()
 
     private fun updateProgressUpdaterState() {
         val p = playerManager.exoPlayer ?: return

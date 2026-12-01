@@ -334,7 +334,7 @@ class PlayerManager(
         override fun getMinimumLoadableRetryCount(dataType: Int): Int = 5
     }
 
-    fun initializePlayer() {
+    fun initializePlayer(deferMediaSession: Boolean = false) {
         if (exoPlayer != null) {
             releasePlayer(isFinalRelease = false, saveState = true)
         }
@@ -627,26 +627,6 @@ class PlayerManager(
 
         playerListener?.let { player.addListener(it) }
 
-        // --- MediaSession ---
-        if (player.canAdvertiseSession()) {
-            try {
-                // ID уникален в процессе: при открытии файла из другого приложения новый экран плеера создает
-                // сессию раньше, чем старый освободит свою, и одинаковый ID ("") дал бы IllegalStateException
-                val sessionPlayer = object : ForwardingPlayer(player) {
-                    override fun stop() {
-                        onStopRequested?.invoke() ?: super.stop()
-                    }
-                }
-                mediaSession = startupTrace("engine.mediaSession") {
-                    MediaSession.Builder(appContext, sessionPlayer)
-                        .setId("luna-player-${sessionCounter.incrementAndGet()}")
-                        .build()
-                }
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-        }
-
         measuredBandwidthBps = null
         downloadRate.reset()
         player.addAnalyticsListener(object : AnalyticsListener {
@@ -779,7 +759,33 @@ class PlayerManager(
             player.prepare()
         }
 
+        if (!deferMediaSession) publishMediaSession()
         onPlayerCreated?.invoke(player)
+    }
+
+    /** Publish Android's transport controls once the startup view has had a chance to draw. */
+    fun publishMediaSession() {
+        val player = exoPlayer ?: return
+        if (mediaSession != null) return
+        // --- MediaSession ---
+        if (player.canAdvertiseSession()) {
+            try {
+                // ID уникален в процессе: при открытии файла из другого приложения новый экран плеера создает
+                // сессию раньше, чем старый освободит свою, и одинаковый ID ("") дал бы IllegalStateException
+                val sessionPlayer = object : ForwardingPlayer(player) {
+                    override fun stop() {
+                        onStopRequested?.invoke() ?: super.stop()
+                    }
+                }
+                mediaSession = startupTrace("engine.mediaSession") {
+                    MediaSession.Builder(appContext, sessionPlayer)
+                        .setId("luna-player-${sessionCounter.incrementAndGet()}")
+                        .build()
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
     }
 
     /**
