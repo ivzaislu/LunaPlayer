@@ -73,11 +73,11 @@ jobs:
           path: app/build/reports/tests/
 
       - name: Build debug APK
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/dev/chatgpt'))
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master')
         run: ./gradlew assembleDebug --stacktrace
 
       - name: Verify packaged manifest and native libraries
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/dev/chatgpt'))
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master')
         shell: bash
         run: |
           APK=app/build/outputs/apk/debug/app-debug.apk
@@ -99,7 +99,7 @@ jobs:
           cat app/build/reports/luna-apk/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload APK verification reports
-        if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/dev/chatgpt')))
+        if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master'))
         uses: actions/upload-artifact@v4
         with:
           name: luna-apk-verification
@@ -110,24 +110,10 @@ jobs:
           retention-days: 14
 
       - name: Upload debug APK
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/dev/chatgpt'))
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master')
         uses: actions/upload-artifact@v4
         with:
           name: luna-player-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
-
-      # Non-debuggable APK for real-device performance measurements; does not publish a release.
-      - name: Build performance APK
-        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/dev/chatgpt'
-        run: ./gradlew assemblePerformance --stacktrace
-
-      - name: Upload performance APK
-        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/dev/chatgpt'
-        uses: actions/upload-artifact@v4
-        with:
-          name: luna-player-performance-apk
-          path: app/build/outputs/apk/performance/app-performance.apk
           if-no-files-found: error
           retention-days: 14
