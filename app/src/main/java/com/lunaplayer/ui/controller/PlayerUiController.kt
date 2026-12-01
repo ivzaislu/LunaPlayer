@@ -59,8 +59,12 @@ class PlayerUiController(private val rootView: View) {
     val standaloneClock: OutlineTextView = rootView.findViewById(R.id.standalone_clock)
 
     // Buffering
-    val bufferingContainer: View = rootView.findViewById(R.id.buffering_container)
-    private val bufferingSpeed: TextView = rootView.findViewById(R.id.buffering_speed)
+    private val bufferingLayer = lazy {
+        rootView.findViewById<View>(R.id.buffering_container)
+            ?: requireNotNull(rootView.findViewById<ViewStub>(R.id.buffering_container_stub)).inflate()
+    }
+    val bufferingContainer: View get() = bufferingLayer.value
+    private val bufferingSpeed: TextView by lazy { bufferingContainer.findViewById(R.id.buffering_speed) }
     private val initialLoadingContainer: View = rootView.findViewById(R.id.initial_loading_container)
     private val initialLoadingLogo: ImageView = rootView.findViewById(R.id.initial_loading_logo)
     private val initialLoadingTitle: TextView = rootView.findViewById(R.id.initial_loading_title)
@@ -745,7 +749,8 @@ class PlayerUiController(private val rootView: View) {
         bindLoadingArtwork(if (initial) artwork?.background else null)
         bindInitialLoadingInfo(if (initial) artwork else null)
         initialLoadingContainer.isVisible = initial
-        bufferingContainer.isVisible = visible && !initial
+        if (visible && !initial) bufferingContainer.isVisible = true
+        else if (bufferingLayer.isInitialized()) bufferingContainer.isVisible = false
         if (!visible) {
             lastLoadingLabelKey = null
             return

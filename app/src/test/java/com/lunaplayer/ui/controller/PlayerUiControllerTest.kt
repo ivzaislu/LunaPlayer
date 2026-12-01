@@ -27,7 +27,8 @@ class PlayerUiControllerTest {
         ui.hideControls()
         ui.showControls()
         ui.releaseArtwork()
-        for (id in listOf(R.id.error_screen, R.id.gesture_indicator_container, R.id.rewind_overlay, R.id.ffwd_overlay)) {
+        for (id in listOf(R.id.error_screen, R.id.gesture_indicator_container, R.id.rewind_overlay, R.id.ffwd_overlay,
+            R.id.seek_overlay, R.id.buffering_container)) {
             assertNull(root.findViewById<android.view.View>(id))
         }
     }
@@ -70,7 +71,7 @@ class PlayerUiControllerTest {
             ui.showInfoPanelOnly()
             assertFalse(ui.controlsView.isVisible)
             assertFalse(ui.topInfoPanel.isVisible)
-            assertFalse(ui.bufferingContainer.isVisible)
+            assertNull(root.findViewById<android.view.View>(R.id.buffering_container))
             ui.updateBufferingState(false, null, null)
             ui.showControls()
             assertTrue(ui.controlsView.isVisible)
@@ -83,6 +84,27 @@ class PlayerUiControllerTest {
             assertTrue(speed.text.toString().endsWith("MB/s"))
             ui.updateBufferingState(true, 30, null)
             assertFalse(speed.isVisible)
+        } finally {
+            ui.releaseArtwork()
+        }
+    }
+
+    @Test
+    fun `seek overlay is created only on first actual seek and then reused`() {
+        val context = ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.AppTheme)
+        val root = LayoutInflater.from(context).inflate(R.layout.player_fragment, null, false)
+        val ui = PlayerUiController(root)
+        try {
+            ui.hideSeekOverlay()
+            assertNull(root.findViewById<android.view.View>(R.id.seek_overlay))
+            ui.showSeekOverlay(5000L, 15000L)
+            val overlay = root.findViewById<android.view.View>(R.id.seek_overlay)
+            assertTrue(overlay.isVisible)
+            ui.hideSeekOverlay()
+            assertFalse(overlay.isVisible)
+            ui.showSeekOverlay(10000L, 20000L)
+            assertSame(overlay, root.findViewById<android.view.View>(R.id.seek_overlay))
+            assertTrue(overlay.isVisible)
         } finally {
             ui.releaseArtwork()
         }

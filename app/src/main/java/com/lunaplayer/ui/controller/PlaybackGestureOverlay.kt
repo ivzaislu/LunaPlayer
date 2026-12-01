@@ -23,9 +23,9 @@ internal class PlaybackGestureOverlay(
     private val rootView: View,
     private val formatTime: (Long) -> String
 ) {
-    val seekOverlay: View = rootView.findViewById(R.id.seek_overlay)
-    val seekDeltaText: TextView = rootView.findViewById(R.id.seek_delta)
-    val seekTargetText: TextView = rootView.findViewById(R.id.seek_target_time)
+    val seekOverlay: View by lazy { inflateIndicator(R.id.seek_overlay_stub, R.id.seek_overlay) }
+    val seekDeltaText: TextView by lazy { seekOverlay.findViewById(R.id.seek_delta) }
+    val seekTargetText: TextView by lazy { seekOverlay.findViewById(R.id.seek_target_time) }
 
     // Touch-only indicators must not be constructed when a video is opened on TV.
     private fun inflateIndicator(stubId: Int, viewId: Int): View =
@@ -251,13 +251,13 @@ internal class PlaybackGestureOverlay(
     }
 
     fun hideSeekOverlay() {
-        seekOverlay.isVisible = false
+        hideIndicator(R.id.seek_overlay)
     }
 
     /** В PiP скрываем индикаторы и отменяем отложенные действия шторки. */
     fun hideImmediately() {
         hideHandler.removeCallbacks(hideGestureRunnable)
-        val layers = listOfNotNull(seekOverlay,
+        val layers = listOfNotNull(rootView.findViewById<View>(R.id.seek_overlay),
             rootView.findViewById<View>(R.id.gesture_indicator_container),
             rootView.findViewById<View>(R.id.rewind_overlay),
             rootView.findViewById<View>(R.id.ffwd_overlay)) +
