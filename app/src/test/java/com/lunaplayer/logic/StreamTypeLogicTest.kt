@@ -31,4 +31,22 @@ class StreamTypeLogicTest {
         assertFalse(StreamTypeLogic.shouldTryHls("/stream/Starring.mkv"))
         assertFalse(StreamTypeLogic.shouldTryHls("/films/movie.MP4"))
     }
+
+    @Test
+    fun `empty resolved type cache never canonicalizes a URL`() {
+        assertNull(StreamTypeLogic.resolvedType(emptyMap(), "https://example.org/a") {
+            error("Must not initialize URL parser for an empty cache")
+        })
+    }
+
+    @Test
+    fun `exact matches bypass canonicalization and aliases still resolve`() {
+        val types = mapOf("https://example.org/a" to MimeTypes.APPLICATION_M3U8)
+        assertEquals(MimeTypes.APPLICATION_M3U8,
+            StreamTypeLogic.resolvedType(types, "https://example.org/a") { error("Exact hit") })
+        assertEquals(MimeTypes.APPLICATION_M3U8,
+            StreamTypeLogic.resolvedType(types, "https://EXAMPLE.org/a") { "https://example.org/a" })
+        assertNull(StreamTypeLogic.resolvedType(types, "file:///a") { null })
+        assertNull(StreamTypeLogic.resolvedType(types, "https://example.org/b") { it })
+    }
 }
