@@ -112,6 +112,31 @@ class PlayerManager(
     private var measuredBandwidthBps: Long? = null
     private var bandwidthSampleTimeMs = 0L
     private val downloadRate = DownloadRateSampler()
+    private var startupNetworkAt: Long? = null
+    private var startupNetworkEvents = 0
+
+    private fun beginStartupNetworkTrace() {
+        startupNetworkAt = android.os.SystemClock.elapsedRealtime()
+        startupNetworkEvents = 0
+    }
+
+    private fun traceStartupLoad(
+        phase: String,
+        eventTime: AnalyticsListener.EventTime,
+        info: androidx.media3.exoplayer.source.LoadEventInfo,
+        data: androidx.media3.exoplayer.source.MediaLoadData
+    ) {
+        val start = startupNetworkAt ?: return
+        val sinceStart = info.elapsedRealtimeMs - start
+        if (sinceStart !in 0L..15_000L || startupNetworkEvents >= 40) return
+        if (data.dataType != C.DATA_TYPE_MEDIA && data.dataType != C.DATA_TYPE_MANIFEST) return
+        startupNetworkEvents++
+        // No URLs, request headers, titles or credentials in diagnostics.
+        Log.i("LunaNetwork", "startup $phase atMs=$sinceStart task=${info.loadTaskId} " +
+            "window=${eventTime.windowIndex} type=${data.dataType} track=${data.trackType} " +
+            "durationMs=${info.loadDurationMs} bytes=${info.bytesLoaded} " +
+            "mediaStartMs=${data.mediaStartTimeMs} mediaEndMs=${data.mediaEndTimeMs}")
+    }
     private var loudnessEnhancer: LoudnessEnhancer? = null
     private var iecSink: IecCarrierSink? = null
 
@@ -655,6 +680,22 @@ class PlayerManager(
                 if (droppedFrames > 0) Log.w("LunaCodec", "dropped video frames=$droppedFrames elapsedMs=$elapsedMs")
             }
 
+            override fun onLoadStarted(
+                eventTime: AnalyticsListener.EventTime,
+                loadEventInfo: androidx.media3.exoplayer.source.LoadEventInfo,
+                mediaLoadData: androidx.media3.exoplayer.source.MediaLoadData
+            ) {
+                if (player === exoPlayer) traceStartupLoad("start", eventTime, loadEventInfo, mediaLoadData)
+            }
+
+            override fun onLoadCompleted(
+                eventTime: AnalyticsListener.EventTime,
+                loadEventInfo: androidx.media3.exoplayer.source.LoadEventInfo,
+                mediaLoadData: androidx.media3.exoplayer.source.MediaLoadData
+            ) {
+                if (player === exoPlayer) traceStartupLoad("done", eventTime, loadEventInfo, mediaLoadData)
+            }
+
             override fun onLoadError(
                 eventTime: AnalyticsListener.EventTime,
                 loadEventInfo: androidx.media3.exoplayer.source.LoadEventInfo,
@@ -720,6 +761,7 @@ class PlayerManager(
 
         // 6. Restore State
         if (currentMediaItems.isNotEmpty()) {
+            beginStartupNetworkTrace()
             val sources = buildMediaSources(currentMediaItems)
             player.setMediaSources(sources, currentWindowIndex, currentPosition)
             player.playWhenReady = playWhenReady
@@ -990,6 +1032,7 @@ class PlayerManager(
     }
 
     fun loadPlaylist(items: List<MediaItem>, startIndex: Int, startPosMs: Long = 0) {
+        beginStartupNetworkTrace()
         downloadRate.reset()
         trackInfoByMediaId.clear()
         preloadNextEpisode = items.size > 1 && items.all { it.justPlus != null }
