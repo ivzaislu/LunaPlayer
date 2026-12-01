@@ -23,6 +23,10 @@ import com.lunaplayer.model.SubtitleItem
 
 object IntentUtils {
 
+    // Внутренний переход из плеера в настройки; не относится к внешнему API Just+.
+    const val EXTRA_SETTINGS_DISPLAY_MODE = "com.justplus.player.luna.settings_display_mode"
+    const val EXTRA_SETTINGS_OPENED_AT = "com.justplus.player.luna.settings_opened_at"
+
     // Внутренние ключи стартового экрана (FileBrowserActivity -> PlayerActivity), внешним приложениям не нужны
     const val EXTRA_HISTORY_KIND = "top.rootu.dddplayer.history_kind"
     const val EXTRA_HISTORY_SOURCE = "top.rootu.dddplayer.history_source"

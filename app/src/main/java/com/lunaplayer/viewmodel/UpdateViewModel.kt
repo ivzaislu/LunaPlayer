@@ -6,6 +6,8 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import com.lunaplayer.BuildConfig
 import com.lunaplayer.R
@@ -38,7 +40,8 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
         } else {
             // Не показываем сохранённые предложения APK до настройки канала Luna.
             repository.clearUpdateCache()
-            updateManager.deleteUpdateFile()
+            // Внешнее хранилище на ТВ может отвечать медленно. Не блокируем создание Activity.
+            viewModelScope.launch(Dispatchers.IO) { updateManager.deleteUpdateFile() }
         }
     }
 
@@ -55,7 +58,7 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
                     _updateInfo.postValue(savedInfo)
                     hasUpdate = true
                 } else {
-                    updateManager.deleteUpdateFile()
+                    withContext(Dispatchers.IO) { updateManager.deleteUpdateFile() }
                     repository.saveUpdateInfo(null)
                 }
             }

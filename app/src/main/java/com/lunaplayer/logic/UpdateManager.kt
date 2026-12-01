@@ -23,7 +23,8 @@ data class UpdateInfo(
 
 class UpdateManager(private val context: Context) {
 
-    private val client = OkHttpClient()
+    // Не инициализируем сетевой клиент при входе в настройки без канала обновления.
+    private val client by lazy { OkHttpClient() }
     // До публикации собственного канала релизов Luna не скачиваем APK исходного проекта.
     private val repoUrl: String? = null
     val isChannelConfigured: Boolean get() = !repoUrl.isNullOrBlank()
@@ -128,10 +129,9 @@ class UpdateManager(private val context: Context) {
     }
 
     fun deleteUpdateFile() {
-        val file = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "update.apk")
-        if (file.exists()) {
-            file.delete()
-        }
+        val directory = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: return
+        val file = File(directory, "update.apk")
+        if (file.exists()) file.delete()
     }
 
     fun toJson(info: UpdateInfo): String {

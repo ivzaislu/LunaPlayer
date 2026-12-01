@@ -5,6 +5,8 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import com.lunaplayer.utils.isLunaTv
 import android.os.Bundle
+import android.os.SystemClock
+import android.util.Log
 import android.view.KeyEvent
 import android.view.View
 import android.widget.ImageButton
@@ -20,6 +22,7 @@ import androidx.appcompat.widget.SwitchCompat
 import androidx.core.os.LocaleListCompat
 import androidx.core.net.toUri
 import androidx.core.view.isVisible
+import androidx.core.view.doOnPreDraw
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.lunaplayer.BuildConfig
@@ -34,6 +37,7 @@ import com.lunaplayer.ui.adapter.SideMenuAdapter
 import com.lunaplayer.ui.controller.AudioMixDialogController
 import com.lunaplayer.ui.controller.SettingsNavigationController
 import com.lunaplayer.utils.LocaleUtils
+import com.lunaplayer.utils.IntentUtils
 import com.lunaplayer.viewmodel.GlobalSettingsViewModel
 import com.lunaplayer.viewmodel.UpdateViewModel
 
@@ -171,8 +175,11 @@ class GlobalSettingsActivity : AppCompatActivity() {
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val createdAt = SystemClock.elapsedRealtime()
         super.onCreate(savedInstanceState)
+        preservePlayerDisplayMode()
         setContentView(R.layout.activity_global_settings)
+        val inflatedAt = SystemClock.elapsedRealtime()
 
         bindViews()
         navigation = SettingsNavigationController(this)
@@ -192,10 +199,26 @@ class GlobalSettingsActivity : AppCompatActivity() {
         }
         navigation.startTrackingFocus()
 
+        window.decorView.doOnPreDraw {
+            val now = SystemClock.elapsedRealtime()
+            val requestedAt = intent.getLongExtra(IntentUtils.EXTRA_SETTINGS_OPENED_AT, 0L)
+            val launchMs = if (savedInstanceState == null && requestedAt in 1L..createdAt) now - requestedAt else -1L
+            Log.i("LunaSettings", "firstPreDraw: launchMs=$launchMs createMs=${now - createdAt} inflateMs=${inflatedAt - createdAt}")
+        }
+
         // "Назад" из настроек категории возвращает к списку категорий, из списка - закрывает экран
         onBackPressedDispatcher.addCallback(this) {
             if (!navigation.handleBack()) finish()
         }
+    }
+
+    /** Применяем только существующий режим текущего дисплея; обычный вход из медиатеки не меняем. */
+    @Suppress("DEPRECATION")
+    private fun preservePlayerDisplayMode() {
+        val modeId = intent.getIntExtra(IntentUtils.EXTRA_SETTINGS_DISPLAY_MODE, 0)
+        if (!isLunaTv() || modeId <= 0) return
+        if (windowManager.defaultDisplay.supportedModes.none { it.modeId == modeId }) return
+        window.attributes = window.attributes.apply { preferredDisplayModeId = modeId }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -841,7 +864,11 @@ class GlobalSettingsActivity : AppCompatActivity() {
             repository.resetAllSettings()
             Toast.makeText(this, R.string.reset_settings_done, Toast.LENGTH_SHORT).show()
             // Открываем экран заново: пункты и ViewModel читают уже сброшенные значения
-            startActivity(Intent(this, GlobalSettingsActivity::class.java).putExtra("FOCUS_ITEM_ID", R.id.item_reset_settings))
+            startActivity(Intent(this, GlobalSettingsActivity::class.java).apply {
+                putExtra("FOCUS_ITEM_ID", R.id.item_reset_settings)
+                val modeId = intent.getIntExtra(IntentUtils.EXTRA_SETTINGS_DISPLAY_MODE, 0)
+                if (modeId > 0) putExtra(IntentUtils.EXTRA_SETTINGS_DISPLAY_MODE, modeId)
+            })
             finish()
             if (customLanguage) applyAppLocale(SettingsRepository.LANG_SYSTEM_DEFAULT)
         }

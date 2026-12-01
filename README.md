@@ -185,3 +185,4 @@ We welcome contributions from the community! Don't be shy to improve the code, f
 This project is licensed under the **GNU General Public License v3.0 (GPLv3)**.
 
 See [LICENSE](LICENSE) and [modification and attribution notices](NOTICES.md). Luna Player is a modified GPLv3 work; original attribution and third-party license notices remain applicable. The software is provided without warranty as specified in the GPL.
+Internal settings navigation retains the player's requested TV display mode and logs first-draw timing; the external playback Intent API is unchanged. See [Intent API](docs/INTENT_API.md).

@@ -51,6 +51,7 @@ import com.lunaplayer.ui.controller.PlayerTimerController
 import com.lunaplayer.ui.controller.PlayerTouchHandler
 import com.lunaplayer.ui.controller.PlayerUiController
 import com.lunaplayer.utils.IntentUtils
+import com.lunaplayer.utils.isLunaTv
 import com.lunaplayer.utils.afr.AfrFormatItem
 import com.lunaplayer.utils.afr.AutoFrameRateHelper
 import com.lunaplayer.utils.afr.DisplayHolder
@@ -615,13 +616,7 @@ class PlayerFragment : Fragment() {
             showMainMenu()
         }
         ui.buttonSettings.setOnLongClickListener {
-            // Останавливаем таймер скрытия интерфейса
-            timerController.stopControlsTimer()
-            // Скрываем контролы плеера, чтобы при возврате был чистый экран
-            ui.hideControls()
-            // Запускаем глобальные настройки
-            val intent = Intent(requireContext(), GlobalSettingsActivity::class.java)
-            startActivity(intent)
+            openGlobalSettings()
             true
         }
 
@@ -668,12 +663,29 @@ class PlayerFragment : Fragment() {
                 "segments" -> showSegmentsMenu()
                 "sound" -> showSoundMenu()
                 "speed" -> showPlaybackSpeedMenu()
-                "global_settings" -> {
-                    sideMenu.dismiss()
-                    startActivity(Intent(requireContext(), GlobalSettingsActivity::class.java))
-                }
+                "global_settings" -> openGlobalSettings()
             }
         }
+    }
+
+    /** Переход без смены запрошенного режима экрана AFR и без старых колбэков меню. */
+    private fun openGlobalSettings(focusItemId: Int = 0) {
+        val host = activity ?: return
+        if (_ui == null || inPictureInPicture || host.isFinishing) return
+        val startedAt = SystemClock.elapsedRealtime()
+        val intent = Intent(host, GlobalSettingsActivity::class.java).apply {
+            putExtra(IntentUtils.EXTRA_SETTINGS_OPENED_AT, startedAt)
+            if (focusItemId != 0) putExtra("FOCUS_ITEM_ID", focusItemId)
+            if (host.isLunaTv()) {
+                // На ТВ новое окно не должно сбрасывать выбранную плеером частоту/разрешение.
+                val modeId = host.window.attributes.preferredDisplayModeId
+                if (modeId > 0) putExtra(IntentUtils.EXTRA_SETTINGS_DISPLAY_MODE, modeId)
+            }
+        }
+        timerController.stopControlsTimer()
+        sideMenu.dismissSilently()
+        ui.hideControls()
+        startActivity(intent)
     }
 
     private fun showSegmentsMenu(focusId: String? = null) {
@@ -923,10 +935,7 @@ class PlayerFragment : Fragment() {
                 ui.buttonUpdate.text = getString(R.string.update_btn_update_fmt, info.version)
                 ui.buttonUpdate.alpha = 1.0f
                 ui.buttonUpdate.setOnClickListener {
-                    val intent = Intent(requireContext(), GlobalSettingsActivity::class.java).apply {
-                        putExtra("FOCUS_ITEM_ID", R.id.item_update)
-                    }
-                    startActivity(intent)
+                    openGlobalSettings(R.id.item_update)
                 }
             } else {
                 ui.buttonUpdate.setOnClickListener(null)
