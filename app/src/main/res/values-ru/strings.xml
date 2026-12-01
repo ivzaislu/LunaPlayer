@@ -455,4 +455,9 @@
     <string name="luna_choice_multi_hint">Изменения применяются сразу</string>
     <string name="luna_mix_custom_hint">Ручной режим: настройте уровень каждого канала. Изменения применяются сразу.</string>
     <string name="luna_mix_readonly_hint">Значения пресета только для просмотра. Для регулировки каналов выберите ручной режим.</string>
+    <string name="luna_sub_preview_title">Предпросмотр</string>
+    <string name="luna_sub_preview_background">Фон предпросмотра</string>
+    <string name="luna_sub_preview_mixed">Смешанный</string>
+    <string name="luna_sub_preview_dark">Тёмный</string>
+    <string name="luna_sub_preview_light">Светлый</string>
 </resources>

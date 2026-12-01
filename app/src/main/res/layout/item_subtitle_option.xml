@@ -2,13 +2,15 @@
 <!-- Одна фокусируемая карточка: OK открывает выбор, стрелки меняют значение. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    style="@style/LunaSettingsItemContainer"
+    style="@style/LunaDashboardChoiceCard"
+    android:minHeight="76dp"
+    android:padding="10dp"
     android:orientation="vertical"
     android:gravity="start|center_vertical">
 
     <TextView
         android:id="@+id/option_title"
-        style="@style/SettingsItemTitle"
+        style="@style/LunaDashboardTitle"
         android:layout_width="match_parent"
         android:maxLines="2"
         android:ellipsize="end" />
@@ -24,18 +26,28 @@
 
         <ImageView
             android:id="@+id/option_prev"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:contentDescription="@string/sub_option_prev"
             android:duplicateParentState="true"
             android:focusable="false"
-            android:padding="4dp"
+            android:padding="8dp"
+            android:background="@drawable/bg_luna_dashboard_rail_item"
             android:src="@drawable/ic_arrow_left"
-            app:tint="@color/selector_settings_secondary" />
+            app:tint="@color/luna_dashboard_accent" />
+
+        <View
+            android:id="@+id/option_swatch"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_marginStart="4dp"
+            android:importantForAccessibility="no"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/option_value"
-            style="@style/SettingsItemValue"
+            style="@style/LunaDashboardChoiceValue"
+            android:layout_marginTop="0dp"
             android:layout_width="0dp"
             android:layout_weight="1"
             android:layout_marginStart="4dp"
@@ -46,13 +58,14 @@
 
         <ImageView
             android:id="@+id/option_next"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:contentDescription="@string/sub_option_next"
             android:duplicateParentState="true"
             android:focusable="false"
-            android:padding="4dp"
+            android:padding="8dp"
+            android:background="@drawable/bg_luna_dashboard_rail_item"
             android:src="@drawable/ic_arrow_right"
-            app:tint="@color/selector_settings_secondary" />
+            app:tint="@color/luna_dashboard_accent" />
     </LinearLayout>
 </LinearLayout>

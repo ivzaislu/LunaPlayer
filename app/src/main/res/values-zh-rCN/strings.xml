@@ -441,4 +441,9 @@
     <string name="luna_choice_multi_hint">更改立即生效</string>
     <string name="luna_mix_custom_hint">自定义模式：调整每个声道的增益。更改立即生效。</string>
     <string name="luna_mix_readonly_hint">预设值仅供查看。选择自定义以调整各声道。</string>
+    <string name="luna_sub_preview_title">实时预览</string>
+    <string name="luna_sub_preview_background">预览背景</string>
+    <string name="luna_sub_preview_mixed">混合</string>
+    <string name="luna_sub_preview_dark">深色</string>
+    <string name="luna_sub_preview_light">浅色</string>
 </resources>

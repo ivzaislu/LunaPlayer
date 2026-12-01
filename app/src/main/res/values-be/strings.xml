@@ -429,4 +429,9 @@
     <string name="luna_choice_multi_hint">Змены прымяняюцца адразу</string>
     <string name="luna_mix_custom_hint">Ручны рэжым: наладзьце ўзровень кожнага канала. Змены прымяняюцца адразу.</string>
     <string name="luna_mix_readonly_hint">Значэнні прэсета толькі для прагляду. Для рэгулявання каналаў выберыце ручны рэжым.</string>
+    <string name="luna_sub_preview_title">Папярэдні прагляд</string>
+    <string name="luna_sub_preview_background">Фон папярэдняга прагляду</string>
+    <string name="luna_sub_preview_mixed">Змешаны</string>
+    <string name="luna_sub_preview_dark">Цёмны</string>
+    <string name="luna_sub_preview_light">Светлы</string>
 </resources>

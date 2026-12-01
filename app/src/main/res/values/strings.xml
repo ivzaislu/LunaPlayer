@@ -450,4 +450,9 @@
     <string name="luna_choice_multi_hint">Changes apply immediately</string>
     <string name="luna_mix_custom_hint">Custom mode: adjust the gain of each channel. Changes apply immediately.</string>
     <string name="luna_mix_readonly_hint">Preset values are read-only. Choose Custom to adjust individual channels.</string>
+    <string name="luna_sub_preview_title">Live preview</string>
+    <string name="luna_sub_preview_background">Preview background</string>
+    <string name="luna_sub_preview_mixed">Mixed</string>
+    <string name="luna_sub_preview_dark">Dark</string>
+    <string name="luna_sub_preview_light">Light</string>
 </resources>
