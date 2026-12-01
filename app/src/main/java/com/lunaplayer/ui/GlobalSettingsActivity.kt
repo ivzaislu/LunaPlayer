@@ -7,12 +7,9 @@ import com.lunaplayer.utils.isLunaTv
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
-import android.view.ViewGroup
 import android.widget.ImageButton
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.addCallback
@@ -22,7 +19,6 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.os.LocaleListCompat
 import androidx.core.net.toUri
-import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -36,29 +32,14 @@ import com.lunaplayer.model.PlaybackSpeed
 import com.lunaplayer.player.DoviBridge
 import com.lunaplayer.ui.adapter.SideMenuAdapter
 import com.lunaplayer.ui.controller.AudioMixDialogController
+import com.lunaplayer.ui.controller.SettingsNavigationController
 import com.lunaplayer.utils.LocaleUtils
 import com.lunaplayer.viewmodel.GlobalSettingsViewModel
 import com.lunaplayer.viewmodel.UpdateViewModel
 
 class GlobalSettingsActivity : AppCompatActivity() {
 
-    // Категория настроек: секция в разметке, название и иконка в списке слева
-    private data class SettingsCategory(val sectionId: Int, val titleRes: Int, val iconRes: Int, val descriptionRes: Int)
-
-    private val categories = listOf(
-        SettingsCategory(R.id.section_playback, R.string.pref_general_header, R.drawable.ic_luna_playback, R.string.luna_page_playback_description),
-        SettingsCategory(R.id.section_ui, R.string.settings_cat_ui, R.drawable.ic_luna_interface, R.string.luna_page_ui_description),
-        SettingsCategory(R.id.section_video, R.string.settings_cat_video, R.drawable.ic_luna_video, R.string.luna_page_video_description),
-        SettingsCategory(R.id.section_audio, R.string.settings_cat_audio, R.drawable.ic_luna_audio, R.string.luna_page_audio_description),
-        SettingsCategory(R.id.section_subtitles, R.string.settings_cat_subtitles, R.drawable.ic_luna_subtitles, R.string.luna_page_subtitles_description),
-        SettingsCategory(R.id.section_network, R.string.settings_cat_network, R.drawable.ic_luna_network, R.string.luna_page_network_description),
-        SettingsCategory(R.id.section_control, R.string.settings_cat_control, R.drawable.ic_luna_remote, R.string.luna_page_control_description),
-        SettingsCategory(R.id.section_app, R.string.pref_sec_app, R.drawable.ic_luna_application, R.string.luna_page_app_description)
-    )
-    private val categoryViews = mutableListOf<View>()
-    private var selectedCategory = -1
-    // Последний пункт с фокусом в каждой категории: при возврате в категорию фокус встает на него
-    private val lastFocusedInCategory = mutableMapOf<Int, View>()
+    private lateinit var navigation: SettingsNavigationController
 
     private val updateViewModel: UpdateViewModel by viewModels()
     private val settingsViewModel: GlobalSettingsViewModel by viewModels()
@@ -67,8 +48,6 @@ class GlobalSettingsActivity : AppCompatActivity() {
     private val audioMixDialog = AudioMixDialogController()
 
     // UI Elements (lateinit, так как они инициализируются в bindViews)
-    private lateinit var scrollView: ScrollView
-    private lateinit var contentContainer: LinearLayout
     private lateinit var itemSubtitleStyle: LinearLayout
     private lateinit var btnClose: ImageButton
     private lateinit var itemExit: LinearLayout
@@ -196,150 +175,40 @@ class GlobalSettingsActivity : AppCompatActivity() {
         setContentView(R.layout.activity_global_settings)
 
         bindViews()
-        val savedSection = savedInstanceState?.getInt(STATE_SECTION, View.NO_ID) ?: View.NO_ID
-        val restoredCategory = categories.indexOfFirst { it.sectionId == savedSection }
-        setupCategories(if (restoredCategory >= 0) restoredCategory else savedInstanceState?.getInt(STATE_CATEGORY) ?: 0)
+        navigation = SettingsNavigationController(this)
+        navigation.setup(savedInstanceState)
         setupListeners()
         observeViewModel()
         // После пересоздания (смена языка) пункт из интента повторно не открываем
-        handleInitialFocus(if (savedInstanceState == null) intent.getIntExtra("FOCUS_ITEM_ID", 0) else 0)
-
-        window.decorView.viewTreeObserver.addOnGlobalFocusChangeListener { _, newFocus ->
-            if (isInSettingsContent(newFocus)) lastFocusedInCategory[selectedCategory] = newFocus
+        navigation.handleInitialFocus(if (savedInstanceState == null) intent.getIntExtra("FOCUS_ITEM_ID", 0) else 0) { focusItemId ->
+            if (focusItemId == R.id.item_update && updateViewModel.isUpdateChannelConfigured) {
+                val info = updateViewModel.updateInfo.value
+                if (info != null) {
+                    showUpdateDialog(info)
+                } else {
+                    updateViewModel.forceCheckUpdates()
+                }
+            }
         }
+        navigation.startTrackingFocus()
 
         // "Назад" из настроек категории возвращает к списку категорий, из списка - закрывает экран
         onBackPressedDispatcher.addCallback(this) {
-            if (isInSettingsContent(currentFocus)) {
-                categoryViews[selectedCategory].requestFocus()
-            } else {
-                finish()
-            }
+            if (!navigation.handleBack()) finish()
         }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putInt(STATE_CATEGORY, selectedCategory)
-        outState.putInt(STATE_SECTION, categories[selectedCategory].sectionId)
-    }
-
-    private fun setupCategories(initialCategory: Int) {
-        val container = findViewById<LinearLayout>(R.id.settings_categories)
-        categories.forEachIndexed { index, category ->
-            val view = layoutInflater.inflate(R.layout.item_settings_category, container, false)
-            view.findViewById<ImageView>(R.id.category_icon).setImageResource(category.iconRes)
-            view.findViewById<TextView>(R.id.category_title).setText(category.titleRes)
-            // Пульт: фокус на категории сразу показывает ее настройки
-            view.setOnFocusChangeListener { _, hasFocus -> if (hasFocus) selectCategory(index) }
-            view.setOnClickListener { selectCategory(index) }
-            // Вправо - к настройкам категории
-            view.setOnKeyListener { _, keyCode, event ->
-                keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && event.action == KeyEvent.ACTION_DOWN && focusFirstSetting()
-            }
-            container.addView(view)
-            categoryViews.add(view)
-        }
-        selectCategory(initialCategory.coerceIn(categories.indices))
-    }
-
-    private fun selectCategory(index: Int) {
-        if (index == selectedCategory) return
-        selectedCategory = index
-        categories.forEachIndexed { i, category -> findViewById<View>(category.sectionId).isVisible = i == index }
-        categoryViews.forEachIndexed { i, view -> view.isSelected = i == index }
-        val category = categories[index]
-        findViewById<TextView>(R.id.settings_category_heading).setText(category.titleRes)
-        findViewById<TextView>(R.id.settings_category_description).setText(category.descriptionRes)
-        findViewById<ImageView>(R.id.settings_category_icon).setImageResource(category.iconRes)
-        scrollView.scrollTo(0, 0)
-    }
-
-    /** Фокус на настройки выбранной категории: последний выбранный пункт или первый видимый. */
-    private fun focusFirstSetting(): Boolean {
-        lastFocusedInCategory[selectedCategory]?.takeIf { it.isShown && it.isFocusable }?.let {
-            return it.requestFocus()
-        }
-        val section = findViewById<ViewGroup>(categories[selectedCategory].sectionId)
-        val first = section.children.firstOrNull { it.isVisible && it.isFocusable } ?: return false
-        return first.requestFocus()
-    }
-
-    /** Переход к соседней категории (CH+/CH-, PgUp/PgDn), фокус остается в той же колонке. */
-    private fun switchCategory(direction: Int) {
-        val index = (selectedCategory + direction).coerceIn(categories.indices)
-        if (index == selectedCategory) return
-        val inContent = isInSettingsContent(currentFocus)
-        selectCategory(index)
-        if (!inContent || !focusFirstSetting()) categoryViews[index].requestFocus()
-    }
-
-    private fun isInSettingsContent(view: View?): Boolean {
-        var current: View? = view
-        while (current != null) {
-            if (current === contentContainer) return true
-            current = current.parent as? View
-        }
-        return false
-    }
-
-    // Пункт, с которого перешли на кнопку закрытия (туда возвращаемся Вниз/Влево)
-    private var focusBeforeClose: View? = null
-
-    /** Верхний пункт своей колонки: первая категория или первая видимая настройка категории. */
-    private fun isTopItem(view: View?): Boolean {
-        if (view == null) return false
-        if (view === categoryViews.firstOrNull()) return true
-        val section = findViewById<ViewGroup>(categories[selectedCategory].sectionId)
-        // В сетке верхний ряд может содержать две карточки.
-        val firstTop = section.children.filter { it.isVisible && it.isFocusable }.minOfOrNull { it.top }
-        return view.parent === section && view.isVisible && view.isFocusable && view.top == firstTop
+        if (::navigation.isInitialized) navigation.saveState(outState)
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.action == KeyEvent.ACTION_DOWN) {
-            val focused = currentFocus
-            when (event.keyCode) {
-                // Вверх с верхнего пункта - на кнопку закрытия
-                KeyEvent.KEYCODE_DPAD_UP -> if (isTopItem(focused)) {
-                    focusBeforeClose = focused
-                    btnClose.requestFocus()
-                    return true
-                }
-                // С кнопки закрытия - обратно к пункту, с которого пришли
-                KeyEvent.KEYCODE_DPAD_DOWN -> if (focused === btnClose) {
-                    (focusBeforeClose?.takeIf { it.isShown } ?: categoryViews[selectedCategory]).requestFocus()
-                    return true
-                }
-                // Влево из настроек - обратно к списку категорий
-                KeyEvent.KEYCODE_DPAD_LEFT -> if (focused === btnClose) {
-                    (focusBeforeClose?.takeIf { it.isShown } ?: categoryViews[selectedCategory]).requestFocus()
-                    return true
-                } else if (focused != null && isInSettingsContent(focused)) {
-                    val section = findViewById<ViewGroup>(categories[selectedCategory].sectionId)
-                    // Сначала соседняя карточка в том же ряду, затем навигация по разделам.
-                    val left = section.children.firstOrNull {
-                        it.isVisible && it.isFocusable && it.top == focused.top && it.right <= focused.left
-                    }
-                    if (left?.requestFocus() != true) categoryViews[selectedCategory].requestFocus()
-                    return true
-                }
-                KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_PAGE_UP -> {
-                    switchCategory(-1)
-                    return true
-                }
-                KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_PAGE_DOWN -> {
-                    switchCategory(1)
-                    return true
-                }
-            }
-        }
+        if (::navigation.isInitialized && navigation.handleKey(event)) return true
         return super.dispatchKeyEvent(event)
     }
 
     private fun bindViews() {
-        scrollView = findViewById(R.id.settings_scrollview)
-        contentContainer = findViewById(R.id.settings_content)
         itemSubtitleStyle = findViewById(R.id.item_subtitle_style)
         btnClose = findViewById(R.id.btn_close)
         itemExit = findViewById(R.id.item_exit)
@@ -995,39 +864,6 @@ class GlobalSettingsActivity : AppCompatActivity() {
         ChoiceDialog.show(this, title, items, currentIndex, onSelected)
     }
 
-    private fun handleInitialFocus(focusItemId: Int) {
-        val viewToFocus = if (focusItemId != 0) findViewById<View>(focusItemId) else null
-        if (viewToFocus != null) {
-            // Открываем категорию, в которой находится пункт
-            val categoryIndex = categories.indexOfFirst { isDescendant(viewToFocus, findViewById(it.sectionId)) }
-            if (categoryIndex != -1) selectCategory(categoryIndex)
-            viewToFocus.post {
-                // requestFocus сам прокручивает список к пункту
-                if (!viewToFocus.requestFocus()) categoryViews[selectedCategory].requestFocus()
-
-                if (focusItemId == R.id.item_update && updateViewModel.isUpdateChannelConfigured) {
-                    val info = updateViewModel.updateInfo.value
-                    if (info != null) {
-                        showUpdateDialog(info)
-                    } else {
-                        updateViewModel.forceCheckUpdates()
-                    }
-                }
-            }
-        } else {
-            categoryViews[selectedCategory].post { categoryViews[selectedCategory].requestFocus() }
-        }
-    }
-
-    private fun isDescendant(view: View, ancestor: View): Boolean {
-        var current: View? = view
-        while (current != null) {
-            if (current === ancestor) return true
-            current = current.parent as? View
-        }
-        return false
-    }
-
     private fun applyAppLocale(selectedCode: String) {
         val appLocale = if (selectedCode == SettingsRepository.LANG_SYSTEM_DEFAULT) {
             LocaleListCompat.getEmptyLocaleList()
@@ -1124,12 +960,8 @@ class GlobalSettingsActivity : AppCompatActivity() {
         textView.text = LocaleUtils.getFormattedLanguageName(langCode, this)
     }
 
-    private companion object {
-        const val STATE_CATEGORY = "settings_category"
-        const val STATE_SECTION = "settings_section"
-    }
-
     override fun onDestroy() {
+        if (::navigation.isInitialized) navigation.release()
         audioMixDialog.dismiss()
         super.onDestroy()
         updateDialog?.dismiss()
