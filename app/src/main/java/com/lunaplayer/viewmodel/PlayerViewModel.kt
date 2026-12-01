@@ -44,6 +44,7 @@ import com.lunaplayer.logic.OnlineSegmentFinder
 import com.lunaplayer.logic.SegmentSkipState
 import com.lunaplayer.logic.StreamTypeLogic
 import com.lunaplayer.logic.PlaybackMenuLogic
+import com.lunaplayer.logic.PlaylistNavigationLogic
 import com.lunaplayer.logic.TrackLogic
 import com.lunaplayer.model.AspectRatioMode
 import com.lunaplayer.model.HistoryEntry
@@ -1611,7 +1612,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun loadPlaylist(items: List<MediaItem>, startIndex: Int, isM3u: Boolean = false) {
-        val indexedItems = items.mapIndexed { index, item -> item.copy(absoluteIndex = index) }
+        val indexedItems = PlaylistNavigationLogic.indexItems(items)
         hlsFallbackTried.clear()
         retryBudget.reset()
         recoveringMediaId = null
@@ -1631,13 +1632,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         _isSessionLive.value = false
         stopZap()
 
-        val groups = indexedItems.mapNotNull { it.group }.distinct()
-        val startGroup = if (groups.isEmpty()) null else indexedItems.getOrNull(startIndex)?.group
-        _playlistUiState.value = PlaylistUiState(
-            items = filterByGroup(indexedItems, startGroup),
-            groupName = startGroup,
-            availableGroups = groups
-        )
+        _playlistUiState.value = PlaylistNavigationLogic.initialState(indexedItems, startIndex)
 
         resumePlayWhenReady = true // Новый плейлист всегда стартует
         val startItem = indexedItems.getOrNull(startIndex)
@@ -1673,23 +1668,18 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         if (session == null) viewModelScope.launch { repository.cleanupOldSettings() }
     }
 
-    private fun filterByGroup(items: List<MediaItem>, group: String?): List<MediaItem> =
-        if (group == null) items else items.filter { it.group == group }
-
     /** Показывает в плейлисте элементы группы (null = все). */
     fun selectGroup(groupName: String?) {
         val state = _playlistUiState.value ?: return
         val all = _currentPlaylist.value ?: return
-        _playlistUiState.value = state.copy(items = filterByGroup(all, groupName), groupName = groupName)
+        _playlistUiState.value = PlaylistNavigationLogic.selectGroup(state, all, groupName)
     }
 
     /** Переключает группу в плейлисте (вместе с пунктом "Все"). */
     fun cycleGroup(direction: Int) {
         val state = _playlistUiState.value ?: return
         if (state.availableGroups.isEmpty()) return
-        val options = listOf<String?>(null) + state.availableGroups
-        val currentIndex = options.indexOf(state.groupName).coerceAtLeast(0)
-        selectGroup(options[(currentIndex + direction + options.size) % options.size])
+        selectGroup(PlaylistNavigationLogic.cycleGroup(state, direction))
     }
 
     /** Возвращает в плейлисте группу текущего элемента (если группу сменили, но ничего не выбрали). */
@@ -1713,11 +1703,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     /** Элемент относительно текущего в пределах выбранной группы (по кругу). */
     fun getRelativePlaylistItem(offset: Int): MediaItem? {
         val items = _playlistUiState.value?.items ?: return null
-        if (items.isEmpty()) return null
-        val playingId = player?.currentMediaItem?.mediaId
-        val currentIdx = items.indexOfFirst { it.uuid == playingId }
-        if (currentIdx == -1) return null
-        return items[(currentIdx + offset + items.size) % items.size]
+        return PlaylistNavigationLogic.relativeItem(items, player?.currentMediaItem?.mediaId, offset)
     }
 
     /**
@@ -1726,11 +1712,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
      */
     fun zapChannel(direction: Int) {
         val items = _playlistUiState.value?.items ?: return
-        if (items.isEmpty()) return
-
         val fromId = _zapPreviewItem.value?.uuid ?: player?.currentMediaItem?.mediaId
-        val currentIdx = items.indexOfFirst { it.uuid == fromId }.coerceAtLeast(0)
-        val target = items[(currentIdx + direction + items.size) % items.size]
+        val target = PlaylistNavigationLogic.zapTarget(items, fromId, direction) ?: return
         _zapPreviewItem.value = target
 
         zapJob?.cancel()
@@ -1761,9 +1744,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         val p = player ?: return null
         val playingId = p.currentMediaItem?.mediaId ?: return null
         val items = _currentPlaylist.value ?: return null
-        // Обычно индекс совпадает. UUID остаётся обязательной проверкой и запасным поиском.
-        return items.getOrNull(p.currentMediaItemIndex)?.takeIf { it.uuid == playingId }
-            ?: items.find { it.uuid == playingId }
+        return PlaylistNavigationLogic.playingItem(items, playingId, p.currentMediaItemIndex)
     }
 
     // --- Settings Logic ---
