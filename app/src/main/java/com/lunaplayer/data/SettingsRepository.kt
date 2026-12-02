@@ -329,6 +329,9 @@ class SettingsRepository private constructor(context: Context) {
 
     fun removeWatchHistory(key: String) = saveWatchHistory(getWatchHistory().filter { it.key != key })
 
+    /** Clear the home history only; saved positions, sources and track choices remain intact. */
+    fun clearWatchHistory() = prefs.edit { remove("watch_history") }
+
     // Последний канал M3U плейлиста (восстанавливается только по точному URI)
     fun getLastPlayedChannelUri(): String? = prefs.getString("last_channel_uri", null)
     fun setLastPlayedChannelUri(uri: String?) = prefs.edit { putString("last_channel_uri", uri) }
