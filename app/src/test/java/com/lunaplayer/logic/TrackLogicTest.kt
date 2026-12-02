@@ -170,4 +170,13 @@ class TrackLogicTest {
         assertEquals(23.976f, requireNotNull(parts.sourceFps), 0.001f)
         assertEquals("", com.lunaplayer.utils.MediaFormatHelper.videoBadgeParts(format, -1f).fps)
     }
+
+    @Test
+    fun `diagnostic color format does not guess SDR when metadata is missing`() {
+        val unknown = Format.Builder().setSampleMimeType(MimeTypes.VIDEO_H264).build()
+        assertNull(com.lunaplayer.utils.MediaFormatHelper.videoColorFormat(unknown))
+        val dv = Format.Builder().setSampleMimeType(MimeTypes.VIDEO_DOLBY_VISION)
+            .setCodecs("dvhe.07.06").build()
+        assertEquals("DV.7", com.lunaplayer.utils.MediaFormatHelper.videoColorFormat(dv))
+    }
 }
