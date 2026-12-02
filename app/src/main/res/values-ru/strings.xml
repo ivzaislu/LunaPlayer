@@ -178,8 +178,8 @@
     <string name="save">Сохранить</string>
     <string name="pref_live_mode">Управление для эфира</string>
     <string name="pref_live_mode_desc">Для плейлистов с эфиром: ОК - список, Влево/Вправо - каналы, Вверх - инфопанель</string>
-    <string name="pref_track_change_info">Информация при смене трека</string>
-    <string name="pref_track_change_info_desc">Отображать верхнюю инфопанель при смене трека</string>
+    <string name="pref_track_change_info">Показывать OSD при смене видео</string>
+    <string name="pref_track_change_info_desc">Показывать инфопанель и панель управления при переходе к другому видео.</string>
     <string name="pref_buffer_display">Отображение буфера</string>
     <string name="pref_buffer_display_desc">Где показывать информацию о буфере и сети</string>
     <string name="buffer_off">Выкл</string>
@@ -464,4 +464,12 @@
     <string name="pref_episode_preload_desc">Подготовка следующей серии Just+ после начала воспроизведения. Буфер текущего видео не меняется.</string>
     <string name="luna_group_segments">Пропуск сегментов</string>
     <string name="pref_auto_pip">Автоматический режим «Картинка в картинке»</string>
+    <string name="pref_osd_timeout">Время отображения OSD</string>
+    <string name="pref_osd_timeout_desc">Через какое время обе панели автоматически скрываются.</string>
+    <string name="osd_hide_manual">Скрывать вручную</string>
+    <string name="interface_seconds">%d сек</string>
+    <string name="pref_pause_dim_delay">Задержка перед затемнением</string>
+    <string name="pref_pause_dim_delay_desc">Время бездействия на паузе перед затемнением экрана.</string>
+    <string name="luna_group_screen_protection">Защита экрана</string>
+    <string name="luna_group_image">Изображение</string>
 </resources>
