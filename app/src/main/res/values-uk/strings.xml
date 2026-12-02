@@ -115,12 +115,12 @@
     <string name="pref_language_audio_desc">Бажана доріжка при старті відео</string>
     <string name="pref_language_track_default">За замовчуванням (з файлу)</string>
     <string name="pref_language_track_device">Мови пристрою</string>
-    <string name="pref_sub_lang_default">Мова субтитрів за замовчуванням</string>
+    <string name="pref_sub_lang_default">Бажана мова</string>
     <string name="pref_sub_lang_default_desc">Бажані субтитри (якщо є)</string>
-    <string name="pref_subtitle_auto">Автоувімкнення субтитрів</string>
-    <string name="pref_subtitle_auto_desc">Під час запуску відео. Збережені для відео субтитри та ручний вибір важливіші</string>
-    <string name="sub_auto_default">Як вирішить плеєр</string>
-    <string name="sub_auto_off">Ні</string>
+    <string name="pref_subtitle_auto">Режим субтитрів</string>
+    <string name="pref_subtitle_auto_desc">Під час запуску відео. Збережений і ручний вибір мають пріоритет.</string>
+    <string name="sub_auto_default">Авто</string>
+    <string name="sub_auto_off">Вимкнені</string>
     <string name="sub_auto_forced">Лише форсовані</string>
     <string name="sub_auto_full">Повні</string>
     <string name="pref_sec_app">Програма</string>
@@ -487,4 +487,10 @@
     <string name="sub_simple_lower">Нижче</string>
     <string name="sub_simple_normal">Звичайне</string>
     <string name="sub_simple_higher">Вище</string>
+    <string name="luna_group_subtitle_selection">Вибір субтитрів</string>
+    <string name="luna_group_subtitle_appearance">Зовнішній вигляд</string>
+    <string name="pref_subtitle_memory">Запам’ятовувати вибір між серіями</string>
+    <string name="pref_subtitle_memory_desc">Переносити ручний вибір, зокрема вимкнені субтитри, на відповідні доріжки поточного плейлиста.</string>
+    <string name="pref_subtitle_strict_language">Лише бажана мова</string>
+    <string name="pref_subtitle_strict_language_desc">Під час автовибору враховувати лише задану бажану мову. Ручний і явний зовнішній вибір не обмежуються.</string>
 </resources>
