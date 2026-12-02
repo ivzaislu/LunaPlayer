@@ -78,6 +78,7 @@ internal class TitleDubMemory(private val prefs: SharedPreferences) {
 
     private fun update(id: String, transform: (Entry) -> Entry) {
         synchronized(prefs) {
+            if (!prefs.getBoolean(ENABLED_KEY, true)) return
             val all = entries()
             val old = all.firstOrNull { it.key == id } ?: Entry(id)
             val updated = transform(old)
@@ -109,6 +110,7 @@ internal class TitleDubMemory(private val prefs: SharedPreferences) {
         if (isNull(key)) null else optString(key).takeIf { it.isNotBlank() }
 
     internal fun entries(): List<Entry> {
+        if (!prefs.getBoolean(ENABLED_KEY, true)) return emptyList()
         return try {
             val array = JSONArray(prefs.getString(PREF_KEY, "[]") ?: "[]")
             (0 until minOf(array.length(), MAX_TITLES)).mapNotNull { index ->
@@ -128,6 +130,7 @@ internal class TitleDubMemory(private val prefs: SharedPreferences) {
 
     companion object {
         internal const val PREF_KEY = "just_plus_title_dubs"
+        internal const val ENABLED_KEY = "just_plus_dub_memory_enabled"
         private const val MAX_TITLES = 300
 
         fun key(item: JustPlusItem?): String? {
