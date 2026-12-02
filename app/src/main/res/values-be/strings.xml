@@ -477,4 +477,6 @@
     <string name="clear_audio_memory_done">Памяць аўдыя ачышчана</string>
     <string name="pref_sound_leveling">Выраўноўванне гучнасці (DRC)</string>
     <string name="pref_sound_leveling_desc">Ціхія гукі гучнейшыя, гучныя пікі цішэйшыя. Толькі PCM, без passthrough і тунэлявання. Пры змене прайграванне перазапускаецца з бягучай пазіцыі.</string>
+    <string name="pref_audio_boost_desc">Узмацненне ціхага гуку; занадта высокі ўзровень можа выклікаць скажэнні.</string>
+    <string name="pref_skip_silence_off">Прайграваць без змен</string>
 </resources>
