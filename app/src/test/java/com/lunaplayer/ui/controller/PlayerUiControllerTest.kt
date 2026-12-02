@@ -215,4 +215,28 @@ class PlayerUiControllerTest {
             ui.releaseArtwork()
         }
     }
+
+    @Test
+    fun `video statistics inflate only when enabled and OSD is visible`() {
+        val context = ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.AppTheme)
+        val root = LayoutInflater.from(context).inflate(R.layout.player_fragment, null, false)
+        val ui = PlayerUiController(root)
+        try {
+            ui.hideControls()
+            assertTrue(root.findViewById<android.view.View>(R.id.video_statistics_stub) is android.view.ViewStub)
+            ui.showControls()
+            assertTrue(root.findViewById<android.view.View>(R.id.video_statistics_stub) is android.view.ViewStub)
+            ui.hideControls()
+            ui.updateVideoStatistics("Decoder · 24 FPS")
+            assertTrue(root.findViewById<android.view.View>(R.id.video_statistics_stub) is android.view.ViewStub)
+            ui.showControls()
+            val stats = root.findViewById<TextView>(R.id.video_statistics_stub)
+            assertTrue(stats.isVisible)
+            assertEquals("Decoder · 24 FPS", stats.text.toString())
+            ui.updateVideoStatistics(null)
+            assertFalse(stats.isVisible)
+        } finally {
+            ui.releaseArtwork()
+        }
+    }
 }
