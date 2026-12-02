@@ -11,7 +11,7 @@
     <!-- Аудио язык -->
     <android.widget.TextView
         style="@style/LunaDashboardSectionLabel"
-        android:text="@string/luna_group_tracks" />
+        android:text="@string/luna_group_audio_tracks" />
 
     <LinearLayout
         android:id="@+id/item_audio_lang"
@@ -45,10 +45,30 @@
         <android.widget.TextView android:id="@+id/text_audio_priority_value" style="@style/LunaDashboardChoiceValue" tools:text="5" />
     </LinearLayout>
 
-    <!-- Декодер аудио (встроенный FFmpeg) -->
-    <android.widget.TextView
-        style="@style/LunaDashboardSectionLabel"
-        android:text="@string/luna_group_processing" />
+    <LinearLayout android:id="@+id/item_just_plus_dub_memory" style="@style/LunaDashboardToggleCard">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:duplicateParentState="true" android:orientation="vertical">
+            <android.widget.TextView style="@style/LunaDashboardTitle" android:text="@string/pref_just_plus_dub_memory" />
+            <android.widget.TextView style="@style/LunaDashboardDescription" android:text="@string/pref_just_plus_dub_memory_desc" />
+        </LinearLayout>
+        <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_just_plus_dub_memory"
+            app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:focusable="false" android:clickable="false" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/item_clear_audio_memory" style="@style/LunaDashboardActionCard">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:duplicateParentState="true" android:orientation="vertical">
+            <android.widget.TextView style="@style/LunaDashboardTitle" android:text="@string/pref_clear_audio_memory" />
+            <android.widget.TextView style="@style/LunaDashboardDescription" android:text="@string/pref_clear_audio_memory_desc" />
+        </LinearLayout>
+        <ImageView android:layout_width="24dp" android:layout_height="24dp"
+            android:contentDescription="@string/pref_clear_audio_memory" android:src="@drawable/ic_luna_next"
+            android:duplicateParentState="true" app:tint="@color/luna_dashboard_secondary" />
+    </LinearLayout>
+
+    <android.widget.TextView style="@style/LunaDashboardSectionLabel" android:text="@string/luna_group_audio_decoding" />
 
     <LinearLayout
         android:id="@+id/item_audio_decoder"
@@ -61,16 +81,43 @@
         <android.widget.TextView android:duplicateParentState="true"
             android:id="@+id/text_audio_decoder_desc"
             style="@style/LunaDashboardDescription"
-            tools:text="HW+SW" />
-
-        <android.widget.TextView android:duplicateParentState="true"
-            style="@style/LunaDashboardDescription"
-            android:text="@string/pref_audio_decoder_sw_desc" />
+            tools:text="FFmpeg" />
 
         <android.widget.TextView
             android:id="@+id/text_audio_decoder_value"
             style="@style/LunaDashboardChoiceValue"
-            tools:text="SW" />
+            tools:text="FFmpeg" />
+    </LinearLayout>
+
+    <android.widget.TextView style="@style/LunaDashboardSectionLabel" android:text="@string/luna_group_audio_output" />
+
+    <!-- HD-звук через IEC 61937 -->
+    <LinearLayout
+        android:id="@+id/item_hd_audio_iec"
+        style="@style/LunaDashboardToggleCard">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+
+            <android.widget.TextView
+                style="@style/LunaDashboardTitle"
+                android:text="@string/pref_hd_audio_iec" />
+
+            <android.widget.TextView
+                style="@style/LunaDashboardDescription"
+                android:text="@string/pref_hd_audio_iec_summary" />
+        </LinearLayout>
+
+        <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
+            android:id="@+id/switch_hd_audio_iec"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clickable="false"
+            android:focusable="false" />
     </LinearLayout>
 
     <!-- Downmix -->
@@ -131,33 +178,18 @@
             app:tint="@color/luna_dashboard_secondary" />
     </LinearLayout>
 
-    <!-- HD-звук через IEC 61937 -->
-    <LinearLayout
-        android:id="@+id/item_hd_audio_iec"
-        style="@style/LunaDashboardToggleCard">
+    <android.widget.TextView style="@style/LunaDashboardSectionLabel" android:text="@string/luna_group_processing" />
 
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:duplicateParentState="true"
-            android:orientation="vertical">
-
-            <android.widget.TextView
-                style="@style/LunaDashboardTitle"
-                android:text="@string/pref_hd_audio_iec" />
-
-            <android.widget.TextView
-                style="@style/LunaDashboardDescription"
-                android:text="@string/pref_hd_audio_iec_summary" />
+    <LinearLayout android:id="@+id/item_sound_leveling" style="@style/LunaDashboardToggleCard">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:duplicateParentState="true" android:orientation="vertical">
+            <android.widget.TextView style="@style/LunaDashboardTitle" android:text="@string/pref_sound_leveling" />
+            <android.widget.TextView style="@style/LunaDashboardDescription" android:text="@string/pref_sound_leveling_desc" />
         </LinearLayout>
-
-        <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
-            android:id="@+id/switch_hd_audio_iec"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:clickable="false"
-            android:focusable="false" />
+        <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_sound_leveling"
+            app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:focusable="false" android:clickable="false" />
     </LinearLayout>
 
     <!-- Boost -->
