@@ -27,4 +27,16 @@ class ControlsAutoHideDeadlineTest {
         deadline.reset(6000L)
         assertEquals(5000L, deadline.remaining(6000L))
     }
+
+    @Test
+    fun `custom timeout and manual mode replace previous deadline`() {
+        val deadline = ControlsAutoHideDeadline()
+        deadline.reset(100L, 30000L)
+        assertEquals(30000L, deadline.remaining(100L))
+        deadline.reset(200L, 0L)
+        assertNull(deadline.remaining(30200L))
+        deadline.reset(500L, 3000L)
+        assertEquals(3000L, deadline.remaining(500L))
+        assertEquals(0L, deadline.remaining(3500L))
+    }
 }
