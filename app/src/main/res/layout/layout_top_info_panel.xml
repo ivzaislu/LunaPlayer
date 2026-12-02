@@ -181,7 +181,6 @@
         app:layout_constraintTop_toBottomOf="@id/info_header_bottom"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent"
         app:constraint_referenced_ids="badge_resolution,badge_audio,badge_subtitle"
         app:flow_wrapMode="chain"
         app:flow_horizontalStyle="packed"
@@ -248,5 +247,17 @@
         android:visibility="gone"
         tools:visibility="visible"
         tools:text="Sub: RU" />
+
+    <ViewStub
+        android:id="@+id/video_statistics_stub"
+        android:inflatedId="@id/video_statistics_stub"
+        android:layout="@layout/player_video_statistics"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        app:layout_constraintTop_toBottomOf="@id/info_badges_container"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
