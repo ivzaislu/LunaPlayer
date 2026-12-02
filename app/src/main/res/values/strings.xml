@@ -474,6 +474,8 @@
     <string name="pref_default_aspect_ratio_desc">Initial aspect ratio for playback.</string>
     <string name="pref_video_statistics">Extended video information</string>
     <string name="pref_video_statistics_desc">Show decoder, FPS, dropped frames per sample, bitrate and display refresh in the OSD.</string>
-    <string name="video_statistics_format">Decoder: %1$s · Source: %2$s FPS · Output: %3$s FPS\nDropped: %4$d / %5$s s · Bitrate: %6$s Mbps · Display: %7$s Hz</string>
+    <string name="video_statistics_format">Decoder: %1$s\nVideo FPS: %2$s\nOutput FPS: %3$s\nDropped: %4$d / %5$s s\nBitrate: %6$s Mbps\nDisplay: %7$s Hz\nAudio output: %8$s</string>
     <string name="luna_group_hdr">HDR</string>
+    <string name="osd_season_number">Season %d</string>
+    <string name="osd_episode_number">Episode %d</string>
 </resources>
