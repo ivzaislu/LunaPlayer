@@ -95,7 +95,7 @@
     <string name="pref_hdr10plus">Метаданные HDR10+</string>
     <string name="pref_hdr10plus_desc">Динамические метаданные HDR10+. Выключите, если телевизор неправильно показывает HDR10+: такие видео будут играть как HDR10 (MKV, MP4, TS)</string>
     <string name="pref_tunneling">Туннельное воспроизведение</string>
-    <string name="pref_tunneling_summary">Туннелирование позволяет видео идти в обход кода приложения и Android, что может обеспечить более эффективный рендеринг 4K/HDR контента, но может работать не на всех устройствах.\nВнимание!!! При туннельном воспроизведении обработкой и синхронизацией видео занимается конечное устройство, поэтому с данной опцией не будет работать часть функционала плеера.</string>
+    <string name="pref_tunneling_summary">Использует туннельный режим устройства для поддерживаемых аудио и видео. Может улучшить воспроизведение на совместимых устройствах; часть обработки и функций плеера может быть недоступна.</string>
     <string name="pref_hd_audio_iec">HD-звук без потерь (IEC 61937)</string>
     <string name="pref_hd_audio_iec_summary">Передавать DTS-HD MA и TrueHD/Atmos на ресивер по HDMI без изменений, как это делает Kodi. Нужно на Fire TV, который иначе передает только ядро DTS. Выключите, если ресивер выдает шум или тишину.</string>
     <string name="pref_map_dv">Режим Dolby Vision</string>
@@ -109,8 +109,8 @@
     <string name="pref_afr_fps_correction_desc">Приводить 24/30/60 к 23.976/29.97/59.94</string>
     <string name="pref_afr_double_refresh">Удвоение частоты</string>
     <string name="pref_afr_double_refresh_desc">Использовать кратную частоту для более плавного интерфейса (рекомендуется)</string>
-    <string name="pref_afr_skip_24">Пропускать 24Hz</string>
-    <string name="pref_afr_skip_24_desc">Не переключать частоту, если видео 24fps</string>
+    <string name="pref_afr_skip_24">Не переключать частоту для 24 FPS</string>
+    <string name="pref_afr_skip_24_desc">Не менять частоту обновления экрана для видео 24 FPS.</string>
     <string name="pref_afr_skip_shorts">Пропускать короткие видео</string>
     <string name="pref_afr_skip_shorts_desc">Не применять AFR для видео короче 60 секунд</string>
     <string name="pref_afr_pause">Пауза при переключении AFR</string>
@@ -413,7 +413,7 @@
     <string name="settings_cat_network">Сеть и буфер</string>
     <string name="update_channel_unconfigured">Канал обновлений не настроен</string>
     <string name="osd_subtitle_badge">Суб: %s</string>
-    <string name="pref_av1_throughput">AV1: параллельное декодирование (эксперимент)</string>
+    <string name="pref_av1_throughput">AV1: повышенная производительность dav1d (эксперимент)</string>
     <string name="pref_av1_throughput_desc">Увеличивает глубину обработки кадров в программном dav1d. Может увеличить расход памяти. Качество видео не меняется.</string>
     <string name="track_number">Дорожка %d</string>
     <string name="track_forced">Форсированные</string>
@@ -431,7 +431,7 @@
     <string name="luna_group_playback">Продолжение и переходы</string>
     <string name="luna_group_modes">Режимы воспроизведения</string>
     <string name="luna_group_osd">Экранная панель</string>
-    <string name="luna_group_decoding">Декодирование и HDR</string>
+    <string name="luna_group_decoding">Декодирование</string>
     <string name="luna_group_tracks">Выбор дорожек</string>
     <string name="luna_group_processing">Обработка звука</string>
     <string name="luna_group_remote">Пульт управления</string>
@@ -475,4 +475,14 @@
     <string name="av1_decoder_system">Системное</string>
     <string name="av1_decoder_auto">Авто</string>
     <string name="av1_decoder_prefer_software">Программное в приоритете</string>
+    <string name="pref_default_resize_mode">Масштабирование по умолчанию</string>
+    <string name="pref_default_resize_mode_desc">Используется, если нет сохранённого режима масштабирования с приоритетом.</string>
+    <string name="pref_default_zoom_scale">Размер пользовательского увеличения</string>
+    <string name="pref_default_zoom_scale_desc">Масштаб в режиме «Увеличить» (100–200%).</string>
+    <string name="pref_default_aspect_ratio">Соотношение сторон по умолчанию</string>
+    <string name="pref_default_aspect_ratio_desc">Начальное соотношение сторон при воспроизведении.</string>
+    <string name="pref_video_statistics">Расширенная информация о видео</string>
+    <string name="pref_video_statistics_desc">Показывать декодер, FPS, пропуски за интервал, битрейт и частоту экрана в OSD.</string>
+    <string name="video_statistics_format">Декодер: %1$s · Видео: %2$s FPS · Вывод: %3$s FPS\nПропуски: %4$d / %5$s сек · Битрейт: %6$s Мбит/с · Экран: %7$s Гц</string>
+    <string name="luna_group_hdr">HDR</string>
 </resources>
