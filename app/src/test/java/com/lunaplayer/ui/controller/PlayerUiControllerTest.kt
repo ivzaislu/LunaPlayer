@@ -163,4 +163,34 @@ class PlayerUiControllerTest {
             ui.releaseArtwork()
         }
     }
+
+    @Test
+    fun `view teardown dismisses playlist and clears detached adapter without user callback`() {
+        val activity = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup()
+        val context = ContextThemeWrapper(activity.get(), R.style.AppTheme)
+        val root = LayoutInflater.from(context).inflate(R.layout.player_fragment, null, false)
+        val ui = PlayerUiController(root)
+        var dismissed = 0
+        try {
+            val item = com.lunaplayer.model.MediaItem(android.net.Uri.parse("https://example.com/video"))
+            ui.showPlaylistDialog(listOf(item), item.uuid, true, false, false, true,
+                onItemSelected = {}, onDismiss = { dismissed++ })
+            val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+            val recycler = dialog.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.playlist_recycler)
+            val adapter = recycler.adapter as com.lunaplayer.ui.adapter.PlaylistAdapter
+            assertEquals(listOf(item), adapter.currentList)
+            assertTrue(ui.isPlaylistDialogShowing)
+
+            ui.releaseArtwork()
+            assertFalse(ui.isPlaylistDialogShowing)
+            assertFalse(dialog.isShowing)
+            assertNull(recycler.adapter)
+            assertTrue(adapter.currentList.isEmpty())
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            assertEquals(0, dismissed)
+        } finally {
+            ui.releaseArtwork()
+            activity.pause().stop().destroy()
+        }
+    }
 }
