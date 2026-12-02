@@ -1,6 +1,8 @@
 package com.lunaplayer
 
 import android.app.Application
+import android.os.StrictMode
+import android.util.Log
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import coil.ImageLoader
@@ -23,6 +25,17 @@ class App : Application(), ImageLoaderFactory {
 
     override fun onCreate() {
         instance = this
+        // Explicit opt-in on the existing performance variant only. Keep normal
+        // release startup and measurement runs free of diagnostic overhead.
+        if (BuildConfig.BUILD_TYPE == "performance" && Log.isLoggable("LunaResource", Log.DEBUG)) {
+            StrictMode.setVmPolicy(StrictMode.VmPolicy.Builder(StrictMode.getVmPolicy())
+                .detectLeakedClosableObjects()
+                .detectLeakedRegistrationObjects()
+                .detectLeakedSqlLiteObjects()
+                .penaltyLog()
+                .build())
+            Log.i("LunaResource", "Resource lifetime diagnostics enabled")
+        }
         startupTrace("app.onCreate") {
             startupTrace("app.crashHandler") { CrashHandler.init(this) }
             startupTrace("app.language") { applyAppLanguage() }
