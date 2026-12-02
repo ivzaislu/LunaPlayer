@@ -177,8 +177,8 @@
     <string name="save">Save</string>
     <string name="pref_live_mode">Live Mode Controls</string>
     <string name="pref_live_mode_desc">For playlists with a live stream: OK - playlist, Left/Right - switch channels, Up - info panel</string>
-    <string name="pref_track_change_info">Info on track change</string>
-    <string name="pref_track_change_info_desc">Show top info panel when track changes</string>
+    <string name="pref_track_change_info">Show OSD when video changes</string>
+    <string name="pref_track_change_info_desc">Show both playback panels when switching to another playlist item.</string>
     <string name="pref_buffer_display">Buffer Display</string>
     <string name="pref_buffer_display_desc">Where to show buffer and network statistics</string>
     <string name="buffer_off">Off</string>
@@ -455,4 +455,12 @@
     <string name="pref_episode_preload_desc">Prepare the next Just+ episode after current playback starts. Does not change the current video buffer.</string>
     <string name="luna_group_segments">Skipping segments</string>
     <string name="pref_auto_pip">Automatic picture-in-picture</string>
+    <string name="pref_osd_timeout">OSD display time</string>
+    <string name="pref_osd_timeout_desc">Time before both playback panels hide automatically.</string>
+    <string name="osd_hide_manual">Hide manually</string>
+    <string name="interface_seconds">%d sec</string>
+    <string name="pref_pause_dim_delay">Delay before dimming</string>
+    <string name="pref_pause_dim_delay_desc">Time without interaction while paused before the screen dims.</string>
+    <string name="luna_group_screen_protection">Screen protection</string>
+    <string name="luna_group_image">Image</string>
 </resources>
