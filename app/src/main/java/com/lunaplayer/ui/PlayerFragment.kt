@@ -897,21 +897,10 @@ class PlayerFragment : Fragment() {
         android.util.Log.i("LunaSettings", "embeddedClosed: applyMs=${SystemClock.elapsedRealtime() - startedAt}")
     }
 
-    private fun showSegmentsMenu(focusId: String? = null) {
-        showSideMenu(getString(R.string.luna_menu_segments), viewModel.getSegmentMenuItems(requireContext()), focusId) { item ->
-            when (item?.id) {
-                null -> showMainMenu("segments")
-                "intro" -> showSegmentModeMenu(false)
-                "credits" -> showSegmentModeMenu(true)
-            }
-        }
-    }
-
-    private fun showSegmentModeMenu(credits: Boolean) {
-        val title = if (credits) R.string.pref_skip_credits_mode else R.string.pref_skip_intro_mode
-        showSideMenu(getString(title), viewModel.getSegmentModeItems(requireContext(), credits)) { item ->
-            item?.id?.toIntOrNull()?.let { viewModel.setQuickSegmentMode(credits, it) }
-            showSegmentsMenu(if (credits) "credits" else "intro")
+    private fun showSegmentsMenu() {
+        showSideMenu(getString(R.string.pref_skip_segments), viewModel.getSegmentModeItems(requireContext())) { item ->
+            item?.id?.toIntOrNull()?.let { viewModel.setQuickSegmentMode(it) }
+            showMainMenu("segments")
         }
     }
 
