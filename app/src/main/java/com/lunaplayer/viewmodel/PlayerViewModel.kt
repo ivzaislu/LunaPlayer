@@ -415,6 +415,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             if (subtitle) itemPrefs.subtitle else itemPrefs.audio,
             if (subtitle) session.trackPreferences.subtitle else session.trackPreferences.audio,
             subtitle, viewer, selectedSubs, fallback, memory,
+            preferExplicitSubtitle = subtitle,
             habits = { language -> if (subtitle || player?.isCurrentMediaItemLive != false) emptyList()
                 else repository.titleDubMemory.audioHabits(language) })
         if (choice == null) return selected
@@ -1487,6 +1488,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 }
             }
         }
+        // A missing saved ID should not prevent fallback once text tracks are available.
+        if (videoSettingsChecked && subtitleOptions.any { !it.isOff }) pendingSubtitleId = null
         // Автовключение субтитров по настройке: один раз на видео, если субтитры не сохранены для него.
         // Ждем появления дорожек субтитров: в HLS они могут прийти позже видео и звука
         if (!subtitleResolved && videoSettingsChecked && pendingSubtitleId == null && pendingSubtitleLabel == null &&
@@ -1513,7 +1516,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         // Пустой список дорожек приходит при перезагрузке источника - ждем настоящий
         if (!tracks.isEmpty) {
             pendingAudioId = null
-            pendingSubtitleId = null
+            if (subtitleResolved) pendingSubtitleId = null
         }
 
         }
