@@ -354,6 +354,7 @@ class PlayerFragment : Fragment() {
             doubleTapSeekSeconds = 0
         }
 
+        val settingsRepo = SettingsRepository.getInstance(requireContext().applicationContext)
         val step = if (forward) settingsRepo.getSeekForwardSeconds() else settingsRepo.getSeekBackSeconds()
         if (forward) doubleTapSeekSeconds += step else doubleTapSeekSeconds -= step
 
