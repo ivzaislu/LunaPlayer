@@ -124,7 +124,13 @@ class UhdHelper(private val mContext: Context) {
                     try { mContext.unregisterReceiver(overlayStateChangeReceiver) } catch (_: Exception) {}
                     isReceiversRegistered = false
                 }
+                // A completed or timed-out switch no longer owns the Activity window.
+                // Discard pending overlay callbacks as well: they must not restart this switch.
                 removeMessages(MODE_CHANGED_MSG)
+                removeMessages(INTERSTITIAL_TIMEOUT_MSG)
+                removeMessages(INTERSTITIAL_FADED_BROADCAST_MSG)
+                mDisplayListener = null
+                mTargetWindow = null
                 mCallbackListener = null
                 mIsSetModeInProgress.set(false)
             }
