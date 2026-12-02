@@ -30,8 +30,8 @@
     <!-- Постер -->
     <androidx.cardview.widget.CardView
         android:id="@+id/poster_card"
-        android:layout_width="86dp"
-        android:layout_height="124dp"
+        android:layout_width="112dp"
+        android:layout_height="63dp"
         app:cardCornerRadius="8dp"
         app:cardElevation="0dp"
         app:cardBackgroundColor="@color/bg_placeholder_card"
@@ -43,7 +43,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:contentDescription="@string/pic"
-            android:scaleType="fitCenter"
+            android:scaleType="centerCrop"
             android:src="@drawable/tv_banner"
             tools:src="@tools:sample/backgrounds/scenic" />
 
@@ -190,7 +190,7 @@
         app:layout_constraintTop_toBottomOf="@id/video_title_group"
         app:layout_constraintStart_toStartOf="@id/video_title_group"
         app:layout_constraintEnd_toEndOf="@id/video_title_group"
-        app:constraint_referenced_ids="badge_resolution,badge_codec,badge_fps,badge_hdr,badge_audio,badge_subtitle"
+        app:constraint_referenced_ids="badge_resolution,badge_codec,badge_hdr,badge_audio,badge_subtitle"
         app:flow_wrapMode="chain"
         app:flow_horizontalStyle="packed"
         app:flow_horizontalBias="0"
@@ -238,27 +238,6 @@
         android:visibility="gone"
         tools:visibility="visible"
         tools:text="AVC" />
-
-    <TextView
-        android:id="@+id/badge_fps"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:drawableStart="@drawable/ic_osd_fps"
-        android:drawablePadding="4dp"
-        android:gravity="center_vertical"
-        android:paddingVertical="1dp"
-        android:textColor="@color/luna_dashboard_primary"
-        android:shadowColor="#E6000000"
-        android:shadowDx="0"
-        android:shadowDy="1"
-        android:shadowRadius="3"
-        android:textSize="12sp"
-        android:maxWidth="240dp"
-        android:maxLines="2"
-        android:ellipsize="end"
-        android:visibility="gone"
-        tools:visibility="visible"
-        tools:text="23.976 FPS" />
 
     <TextView
         android:id="@+id/badge_hdr"
