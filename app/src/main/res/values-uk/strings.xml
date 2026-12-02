@@ -477,4 +477,6 @@
     <string name="clear_audio_memory_done">Пам’ять аудіо очищено</string>
     <string name="pref_sound_leveling">Вирівнювання гучності (DRC)</string>
     <string name="pref_sound_leveling_desc">Тихі звуки голосніші, гучні піки тихіші. Лише PCM, без passthrough і тунелювання. Зміна перезапускає відтворення з поточної позиції.</string>
+    <string name="pref_audio_boost_desc">Підсилення тихого звуку; надто високий рівень може спричинити спотворення.</string>
+    <string name="pref_skip_silence_off">Відтворювати без змін</string>
 </resources>
