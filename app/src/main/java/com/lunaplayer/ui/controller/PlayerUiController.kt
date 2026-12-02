@@ -210,6 +210,23 @@ class PlayerUiController(private val rootView: View) {
     val textClock: TextView = topInfoPanel.findViewById(R.id.text_clock)
     val textEndsAt: TextView = topInfoPanel.findViewById(R.id.text_ends_at)
     val badgeResolution: TextView = topInfoPanel.findViewById(R.id.badge_resolution)
+    private var videoStatisticsText: String? = null
+    private var videoStatisticsView: TextView? = null
+
+    fun updateVideoStatistics(text: String?) {
+        if (videoStatisticsText == text) return
+        videoStatisticsText = text
+        if (topInfoPanel.isVisible) renderVideoStatistics()
+    }
+
+    private fun renderVideoStatistics() {
+        val text = videoStatisticsText
+        val stats = videoStatisticsView ?: if (text == null) return else
+            (topInfoPanel.findViewById<ViewStub>(R.id.video_statistics_stub).inflate() as TextView)
+                .also { videoStatisticsView = it }
+        if (text != null && !android.text.TextUtils.equals(stats.text, text)) stats.text = text
+        stats.isVisible = text != null
+    }
     val badgeAudio: TextView = topInfoPanel.findViewById(R.id.badge_audio)
     val badgeSubtitle: TextView = topInfoPanel.findViewById(R.id.badge_subtitle)
     val buttonBack: ImageButton = topInfoPanel.findViewById(R.id.button_back)
@@ -570,6 +587,7 @@ class PlayerUiController(private val rootView: View) {
             pendingBufferedProgress?.let { seekBar.secondaryProgress = it }
         }
         refreshVisibleBufferLabel()
+        renderVideoStatistics()
         updateClockVisibility() // Скрываем одиночные часы, т.к. показана панель
 
         if (requestControlFocus) {
