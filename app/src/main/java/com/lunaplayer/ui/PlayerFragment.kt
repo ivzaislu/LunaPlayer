@@ -1252,31 +1252,21 @@ class PlayerFragment : Fragment() {
         // (загрузка субтитров из файла остается в боковом меню)
         viewModel.trackCounts.observePlayerState("trackCounts") { updateControlButtonsVisibility() }
 
-        viewModel.videoResolution.observePlayerState("videoResolution") { updateVideoBadge() }
-        viewModel.videoStatistics.observePlayerState("videoStatistics") { stats ->
-            if (stats == null) {
-                ui.updateVideoStatistics(null)
-            } else {
-                fun decimal(value: Number?): String = value?.let {
-                    String.format(java.util.Locale.getDefault(), "%.2f", it.toDouble())
-                } ?: "—"
-                val displayHz = view?.display?.refreshRate?.takeIf { it.isFinite() && it > 0f }
-                ui.updateVideoStatistics(getString(R.string.video_statistics_format,
-                    stats.decoder ?: "—", decimal(stats.sourceFps), decimal(stats.renderedFps),
-                    stats.droppedFrames, decimal(stats.elapsedMs / 1000.0),
-                    decimal(stats.bitrate?.div(1_000_000.0)), decimal(displayHz)))
-            }
+        viewModel.videoResolution.observePlayerState("videoResolution") {
+            updateVideoBadge()
+            updateVideoStatistics()
         }
+        viewModel.videoStatistics.observePlayerState("videoStatistics") { updateVideoStatistics() }
         viewModel.tunnelingActive.observePlayerState("tunnelingActive") { updateVideoBadge() }
         viewModel.videoAspectRatio.observePlayerState("videoAspectRatio") { ui.setAspectRatio(it) }
-        viewModel.audioOutputInfo.observePlayerState("audioOutputInfo") { updateAudioBadge() }
+        viewModel.audioOutputInfo.observePlayerState("audioOutputInfo") { updateVideoStatistics() }
         viewModel.currentAudioTrack.observePlayerState("currentAudioTrack") { trackOption ->
             updateAudioBadge()
         }
         viewModel.currentSubtitleTrack.observePlayerState("currentSubtitleTrack") { trackOption ->
             val name = TrackLogic.subtitleBadge(trackOption)
             ui.badgeSubtitle.isVisible = name.isNotEmpty()
-            ui.badgeSubtitle.text = if (name.isNotEmpty()) getString(R.string.osd_subtitle_badge, name) else ""
+            ui.badgeSubtitle.text = name
         }
         viewModel.playbackSpeed.observePlayerState("playbackSpeed") { speed ->
             ui.buttonSpeed.text = PlaybackSpeed.label(speed)
@@ -1495,18 +1485,44 @@ class PlayerFragment : Fragment() {
         btnResume.requestFocus()
     }
 
-    // "↳" - туннельный режим: видео выводится напрямую аппаратным декодером
-    private fun updateVideoBadge() {
-        val info = viewModel.videoResolution.value.orEmpty()
-        ui.badgeResolution.isVisible = info.isNotBlank()
-        ui.badgeResolution.text = if (info.isNotBlank() && viewModel.tunnelingActive.value == true) "$info ↳" else info
+    private fun setInfoBadge(view: TextView, label: String) {
+        view.isVisible = label.isNotBlank()
+        if (!android.text.TextUtils.equals(view.text, label)) view.text = label
     }
 
+    private fun updateVideoBadge() {
+        val parts = viewModel.videoBadgeParts
+        val resolution = parts?.resolution.orEmpty()
+        val tunnel = viewModel.tunnelingActive.value == true
+        setInfoBadge(ui.badgeResolution, if (tunnel && resolution.isNotBlank()) "$resolution ↳" else resolution)
+        setInfoBadge(ui.badgeCodec, parts?.codec.orEmpty())
+        setInfoBadge(ui.badgeFps, parts?.fps.orEmpty())
+        setInfoBadge(ui.badgeHdr, parts?.hdr.orEmpty())
+    }
 
     private fun updateAudioBadge() {
-        val label = TrackLogic.audioBadge(viewModel.currentAudioTrack.value, viewModel.audioOutputInfo.value)
-        ui.badgeAudio.isVisible = label.isNotBlank()
-        ui.badgeAudio.text = label
+        setInfoBadge(ui.badgeAudio, TrackLogic.sourceAudioBadge(viewModel.currentAudioTrack.value))
+    }
+
+    private fun updateVideoStatistics() {
+        val stats = viewModel.videoStatistics.value
+        if (stats == null) {
+            ui.updateVideoStatistics(null)
+            return
+        }
+        fun decimal(value: Number?): String = value?.let {
+            String.format(java.util.Locale.getDefault(), "%.2f", it.toDouble())
+        } ?: "—"
+        val sourceFps = viewModel.videoBadgeParts?.sourceFps ?: stats.sourceFps
+        val sourceLabel = sourceFps?.let {
+            com.lunaplayer.utils.MediaFormatHelper.formatFrameRate(it)
+        } ?: "—"
+        val displayHz = view?.display?.refreshRate?.takeIf { it.isFinite() && it > 0f }
+        ui.updateVideoStatistics(getString(R.string.video_statistics_format,
+            stats.decoder ?: "—", sourceLabel, decimal(stats.renderedFps),
+            stats.droppedFrames, decimal(stats.elapsedMs / 1000.0),
+            decimal(stats.bitrate?.div(1_000_000.0)), decimal(displayHz),
+            viewModel.audioOutputInfo.value?.takeIf { it.isNotBlank() } ?: "—"))
     }
 
     private fun showPlaylist() {
