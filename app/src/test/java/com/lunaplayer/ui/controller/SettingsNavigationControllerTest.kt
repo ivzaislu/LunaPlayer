@@ -39,7 +39,7 @@ class SettingsNavigationControllerTest {
             putInt("settings_section", R.id.section_network)
             putInt("settings_category", 0)
         }
-        assertEquals(R.layout.luna_settings_page_network,
+        assertEquals(R.layout.luna_settings_page_playback,
             SettingsNavigationController.initialPageLayout(saved, R.id.item_update))
         val legacy = Bundle().apply { putInt("settings_category", 999) }
         assertEquals(R.layout.luna_settings_page_app,
@@ -62,7 +62,7 @@ class SettingsNavigationControllerTest {
             navigation.setup(null)
             val rail = dashboard.findViewById<LinearLayout>(R.id.settings_categories)
             assertEquals(0, outside.childCount)
-            assertEquals(8, rail.childCount)
+            assertEquals(7, rail.childCount)
             rail.getChildAt(3).performClick()
             assertEquals(View.VISIBLE, dashboard.findViewById<View>(R.id.section_audio).visibility)
             assertEquals(View.GONE, dashboard.findViewById<View>(R.id.section_playback).visibility)
@@ -86,7 +86,7 @@ class SettingsNavigationControllerTest {
             rail.getChildAt(3).performClick()
             val audio = activity.findViewById<View>(R.id.section_audio)
             navigation.suspendPresentation()
-            rail.getChildAt(7).performClick()
+            rail.getChildAt(6).performClick()
             assertNull(activity.findViewById<View>(R.id.section_app))
             navigation.resumePresentation(100L, 0) {}
             assertSame(playback, activity.findViewById<View>(R.id.section_playback))
@@ -104,7 +104,7 @@ class SettingsNavigationControllerTest {
     fun `all categories are present and click switches only the visible page`() {
         withScreen(null) { activity, navigation ->
             val rail = activity.findViewById<LinearLayout>(R.id.settings_categories)
-            assertEquals(8, rail.childCount)
+            assertEquals(7, rail.childCount)
             val content = activity.findViewById<LinearLayout>(R.id.settings_content)
             assertEquals(1, content.childCount)
             assertNull(activity.findViewById<View>(R.id.section_audio))
@@ -130,14 +130,14 @@ class SettingsNavigationControllerTest {
     }
 
     @Test
-    fun `saved section takes priority over old category index`() {
+    fun `removed network section restores playback instead of another category`() {
         val saved = Bundle().apply {
             putInt("settings_section", R.id.section_network)
             putInt("settings_category", 0)
         }
         withScreen(saved) { activity, _ ->
-            assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.section_network).visibility)
-            assertNull(activity.findViewById<View>(R.id.section_playback))
+            assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.section_playback).visibility)
+            assertNull(activity.findViewById<View>(R.id.section_network))
             assertEquals(1, activity.findViewById<LinearLayout>(R.id.settings_content).childCount)
         }
     }
@@ -168,7 +168,7 @@ class SettingsNavigationControllerTest {
             assertNull(activity.findViewById<View>(R.id.section_playback))
             val rail = activity.findViewById<LinearLayout>(R.id.settings_categories)
             rail.getChildAt(0).performClick()
-            rail.getChildAt(7).performClick()
+            rail.getChildAt(6).performClick()
             assertEquals(listOf(R.id.section_app, R.id.section_playback), created)
         } finally {
             navigation.release()
@@ -225,8 +225,10 @@ class SettingsNavigationControllerTest {
         }
         assertEquals(R.layout.luna_settings_page_control,
             SettingsNavigationController.initialPageLayout(null, R.id.item_live_mode))
-        assertEquals(R.layout.luna_settings_page_network,
+        assertEquals(R.layout.luna_settings_page_playback,
             SettingsNavigationController.initialPageLayout(null, R.id.item_buffer_size))
+        assertEquals(R.layout.luna_settings_page_playback,
+            SettingsNavigationController.initialPageLayout(null, R.id.item_buffer_mode))
     }
 
     @Test
@@ -242,6 +244,9 @@ class SettingsNavigationControllerTest {
             assertNull(playback.findViewById<View>(R.id.item_live_mode))
             val network = inflater.inflate(R.layout.luna_settings_page_network, null, false)
             assertNull(network.findViewById<View>(R.id.item_online_segment_search))
+            assertNull(network.findViewById<View>(R.id.item_buffer_size))
+            assertNotNull(playback.findViewById<View>(R.id.item_buffer_mode))
+            assertEquals(View.GONE, playback.findViewById<View>(R.id.item_buffer_size).visibility)
             val controls = inflater.inflate(R.layout.luna_settings_page_control, null, false)
             assertNotNull(controls.findViewById<View>(R.id.item_live_mode))
         } finally {
