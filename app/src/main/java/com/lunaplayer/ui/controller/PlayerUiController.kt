@@ -2,8 +2,6 @@ package com.lunaplayer.ui.controller
 
 import android.app.Dialog
 import android.graphics.Color
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.view.Gravity
@@ -205,7 +203,6 @@ class PlayerUiController(private val rootView: View) {
         onErrorDetailsLongClick = null
         bindInitialLoadingInfo(null)
         dimOverlay.animate().withEndAction(null).cancel()
-        hideHandler.removeCallbacks(hideInfoPanelRunnable)
     }
     val videoPoster: ImageView = topInfoPanel.findViewById(R.id.video_poster)
     val posterPlaceholderText: TextView = topInfoPanel.findViewById(R.id.poster_placeholder_text)
@@ -265,7 +262,6 @@ class PlayerUiController(private val rootView: View) {
     val seekOverlay: View get() = gestures.seekOverlay
     val seekDeltaText: TextView get() = gestures.seekDeltaText
     val seekTargetText: TextView get() = gestures.seekTargetText
-    private val hideHandler = Handler(Looper.getMainLooper())
 
     private data class TimeLabelKey(
         val live: Boolean,
@@ -291,8 +287,9 @@ class PlayerUiController(private val rootView: View) {
     // Прозрачность одиночных часов из настроек (CLOCK_OFF = часы выключены)
     private var clockTransparency: Int = SettingsRepository.CLOCK_OFF
 
-    // Автоскрытие инфопанели, показанной без панели управления
-    private val hideInfoPanelRunnable = Runnable { hideInfoPanel() }
+    // Automatically displayed OSD must not steal focus or change live remote navigation.
+    var isPassiveOsd: Boolean = false
+        private set
 
     private var inPictureInPicture = false
 
@@ -302,8 +299,6 @@ class PlayerUiController(private val rootView: View) {
             updateBufferingState(false, null, null)
             playlistDialog?.dismiss()
             hideControls()
-            hideHandler.removeCallbacks(hideInfoPanelRunnable)
-            topInfoPanel.isVisible = false
             dimTarget = 0f
             dimOverlay.alpha = 0f
             gestures.hideImmediately()
@@ -330,42 +325,12 @@ class PlayerUiController(private val rootView: View) {
             clockTransparency != SettingsRepository.CLOCK_OFF && !topInfoPanel.isVisible
     }
 
-    /**
-     * Инфопанель с данными выбранного (еще не включенного) канала. Не скрывается сама,
-     * пока идет выбор канала.
-     */
-    fun showInfoPanelWithData(item: MediaItem, playlistSize: Int, showIndex: Boolean) {
+    /** Show the complete OSD for a channel preview without taking remote focus. */
+    fun showOsdWithData(item: MediaItem, playlistSize: Int, showIndex: Boolean) {
         if (inPictureInPicture || isInitialLoading) return
-        hideHandler.removeCallbacks(hideInfoPanelRunnable)
-        topInfoPanel.isVisible = true
-        refreshVisibleTimeLabels()
-        updateClockVisibility()
         bindInfoArtwork(item)
         loadPoster(PlayerArtwork.from(item).poster, item.absoluteIndex, playlistSize, showIndex)
-    }
-
-    /**
-     * Показывает только верхнюю инфопанель (без панели управления) и скрывает ее через 3 секунды.
-     */
-    fun showInfoPanelOnly() {
-        if (inPictureInPicture || isInitialLoading) return
-        topInfoPanel.isVisible = true
-        renderInfoArtwork()
-        renderPoster()
-        refreshVisibleTimeLabels()
-        updateClockVisibility()
-        hideHandler.removeCallbacks(hideInfoPanelRunnable)
-        if (!controlsView.isVisible) {
-            hideHandler.postDelayed(hideInfoPanelRunnable, 3000)
-        }
-    }
-
-    fun hideInfoPanel() {
-        hideHandler.removeCallbacks(hideInfoPanelRunnable)
-        if (!controlsView.isVisible) {
-            topInfoPanel.isVisible = false
-            updateClockVisibility()
-        }
+        showControls(requestControlFocus = false)
     }
 
     fun showVolumeIndicator(percent: Int) = gestures.showVolumeIndicator(percent)
@@ -589,9 +554,11 @@ class PlayerUiController(private val rootView: View) {
 
     private var controlsShowGeneration = 0L
 
-    fun showControls(focusOnSeekBar: Boolean = false) {
+    fun showControls(focusOnSeekBar: Boolean = false, requestControlFocus: Boolean = true) {
         if (inPictureInPicture || isInitialLoading) return
         val wasVisible = controlsView.isVisible
+        if (requestControlFocus) isPassiveOsd = false
+        else if (!wasVisible) isPassiveOsd = true
         val startedAt = if (!wasVisible) SystemClock.elapsedRealtime() else 0L
         controlsView.visibility = View.VISIBLE
         topInfoPanel.visibility = View.VISIBLE
@@ -605,7 +572,9 @@ class PlayerUiController(private val rootView: View) {
         refreshVisibleBufferLabel()
         updateClockVisibility() // Скрываем одиночные часы, т.к. показана панель
 
-        if (focusOnSeekBar) seekBar.requestFocus() else playPauseButton.requestFocus()
+        if (requestControlFocus) {
+            if (focusOnSeekBar) seekBar.requestFocus() else playPauseButton.requestFocus()
+        }
         if (!wasVisible) {
             val generation = ++controlsShowGeneration
             val preparedAt = SystemClock.elapsedRealtime()
@@ -620,6 +589,7 @@ class PlayerUiController(private val rootView: View) {
 
     fun hideControls(keepSkipFocus: Boolean = true) {
         controlsShowGeneration++
+        isPassiveOsd = false
         val preserveSkip = keepSkipFocus && skipSegmentButton.hasFocus()
         controlsView.visibility = View.GONE
         topInfoPanel.visibility = View.GONE
