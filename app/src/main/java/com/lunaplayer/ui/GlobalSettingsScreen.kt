@@ -14,6 +14,11 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.lifecycleScope
+import coil.imageLoader
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.os.LocaleListCompat
@@ -72,12 +77,12 @@ internal class GlobalSettingsScreen(
     private var updateDialog: Dialog? = null
     private var choiceDialog: Dialog? = null
     private var licensesDialog: Dialog? = null
+    private var clearingImageCache = false
     private val audioMixDialog = AudioMixDialogController()
 
     // UI Elements (lateinit, так как они инициализируются в bindViews)
     private lateinit var itemSubtitleStyle: LinearLayout
     private lateinit var btnClose: ImageButton
-    private lateinit var itemExit: LinearLayout
     private lateinit var itemDecoder: LinearLayout
     private lateinit var itemAutoPip: LinearLayout
     private lateinit var switchAutoPip: SwitchCompat
@@ -1140,8 +1145,6 @@ internal class GlobalSettingsScreen(
     }
 
     private fun bindApp() {
-        itemExit = findViewById(R.id.item_exit)
-
         itemUpdate = findViewById(R.id.item_update)
 
         textUpdate = findViewById(R.id.text_update)
@@ -1152,11 +1155,28 @@ internal class GlobalSettingsScreen(
 
         textAppLanguageValue = findViewById(R.id.text_app_language_value)
 
-        itemExit.setOnClickListener { onClose() }
-
         findViewById<View>(R.id.item_reset_settings).setOnClickListener { showResetSettingsDialog() }
 
-        findViewById<View>(R.id.item_licenses).setOnClickListener { showLicensesDialog() }
+        findViewById<TextView>(R.id.text_app_version).text =
+            getString(R.string.update_current_version, BuildConfig.VERSION_NAME)
+        findViewById<View>(R.id.item_about).setOnClickListener { showLicensesDialog() }
+        findViewById<View>(R.id.item_clear_history).setOnClickListener {
+            showSingleChoiceDialog(getString(R.string.clear_history_title),
+                listOf(getString(R.string.cancel), getString(R.string.maintenance_clear)), -1) { index ->
+                if (index == 1) {
+                    SettingsRepository.getInstance(host.applicationContext).clearWatchHistory()
+                    Toast.makeText(host, R.string.clear_history_done, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        findViewById<View>(R.id.item_clear_cache).setOnClickListener {
+            if (!clearingImageCache) {
+                showSingleChoiceDialog(getString(R.string.clear_cache_title),
+                    listOf(getString(R.string.cancel), getString(R.string.maintenance_clear)), -1) { index ->
+                    if (index == 1) clearImageCache()
+                }
+            }
+        }
 
         findViewById<View>(R.id.item_diagnostics).setOnClickListener {
             host.startActivity(Intent(host, DeviceInfoActivity::class.java))
@@ -1228,13 +1248,31 @@ internal class GlobalSettingsScreen(
         }
     }
 
-    /** Открытые компоненты и их лицензии. Пункт открывает страницу проекта (если есть браузер). */
+    /** Clear only Coil's disk cache using its own API, never active media or updater files. */
+    private fun clearImageCache() {
+        if (clearingImageCache) return
+        clearingImageCache = true
+        val app = host.applicationContext
+        owner.lifecycleScope.launch {
+            try {
+                val cleared = withContext(Dispatchers.IO) {
+                    runCatching { app.imageLoader.diskCache?.clear() }.isSuccess
+                }
+                Toast.makeText(host, if (cleared) R.string.clear_cache_done else R.string.clear_cache_failed,
+                    Toast.LENGTH_SHORT).show()
+            } finally {
+                clearingImageCache = false
+            }
+        }
+    }
+
+    /** Legal notices remain accessible through the version/about card. */
     private fun showLicensesDialog() {
         licensesDialog?.dismiss()
         val dialog = Dialog(host, R.style.Theme_App_Dialog)
         licensesDialog = dialog
         dialog.setContentView(R.layout.dialog_list_choice)
-        dialog.findViewById<TextView>(R.id.dialog_title).text = getString(R.string.pref_licenses)
+        dialog.findViewById<TextView>(R.id.dialog_title).text = getString(R.string.app_about_legal_hint)
         val recycler = dialog.findViewById<RecyclerView>(R.id.dialog_recycler_view)
         recycler.layoutManager = LinearLayoutManager(host)
         val adapter = SideMenuAdapter { item -> openLink(item.data as String) }
