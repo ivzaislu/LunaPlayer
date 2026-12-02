@@ -248,4 +248,14 @@ class SettingsNavigationControllerTest {
             lifecycle.pause().stop().destroy()
         }
     }
+
+    @Test
+    fun `interface timers and zoom route to correct pages`() {
+        for (id in listOf(R.id.item_osd_timeout, R.id.item_pause_dim_delay)) {
+            assertEquals(R.layout.luna_settings_page_ui,
+                SettingsNavigationController.initialPageLayout(null, id))
+        }
+        assertEquals(R.layout.luna_settings_page_video,
+            SettingsNavigationController.initialPageLayout(null, R.id.item_remember_zoom))
+    }
 }
