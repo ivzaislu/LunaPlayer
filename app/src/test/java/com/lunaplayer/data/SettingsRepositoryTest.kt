@@ -381,4 +381,32 @@ class SettingsRepositoryTest {
         assertEquals(5, repo.getOsdTimeoutSeconds())
         assertEquals(5, repo.getPauseDimDelaySeconds())
     }
+
+    @Test
+    fun `image defaults remain independent of remembered zoom mode`() {
+        val repo = repo()
+        val fit = com.lunaplayer.model.ResizeMode.FIT
+        val fill = com.lunaplayer.model.ResizeMode.FILL
+        val scale = com.lunaplayer.model.ResizeMode.SCALE
+        assertEquals(fit, repo.getDefaultResizeMode())
+        assertEquals(com.lunaplayer.model.AspectRatioMode.AUTO, repo.getDefaultAspectRatioMode())
+        assertFalse(repo.isVideoStatisticsEnabled())
+        val signature = repo.getHardSettingsSignature()
+        repo.setDefaultResizeMode(fill)
+        repo.setRememberZoomEnabled(true)
+        assertEquals(fill, repo.getInitialResizeMode())
+        repo.setGlobalResizeMode(scale.ordinal)
+        assertEquals(scale, repo.getInitialResizeMode())
+        assertEquals(fill, repo.getDefaultResizeMode())
+        repo.setRememberZoomEnabled(false)
+        assertEquals(fill, repo.getInitialResizeMode())
+        val aspect = com.lunaplayer.model.AspectRatioMode.entries.first { it != com.lunaplayer.model.AspectRatioMode.AUTO }
+        repo.setDefaultAspectRatioMode(aspect)
+        assertEquals(aspect, repo.getDefaultAspectRatioMode())
+        repo.setZoomScalePercent(250)
+        assertEquals(200, repo.getZoomScalePercent())
+        repo.setVideoStatisticsEnabled(true)
+        assertTrue(repo.isVideoStatisticsEnabled())
+        assertEquals(signature, repo.getHardSettingsSignature())
+    }
 }
