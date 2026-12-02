@@ -215,4 +215,37 @@ class SettingsNavigationControllerTest {
         }
     }
 
+
+    @Test
+    fun `moved and new preferences route to their actual category`() {
+        for (id in listOf(R.id.item_skip_intro_mode, R.id.item_online_segment_search,
+            R.id.item_auto_advance, R.id.item_episode_preload)) {
+            assertEquals(R.layout.luna_settings_page_playback,
+                SettingsNavigationController.initialPageLayout(null, id))
+        }
+        assertEquals(R.layout.luna_settings_page_control,
+            SettingsNavigationController.initialPageLayout(null, R.id.item_live_mode))
+        assertEquals(R.layout.luna_settings_page_network,
+            SettingsNavigationController.initialPageLayout(null, R.id.item_buffer_size))
+    }
+
+    @Test
+    fun `playback layout has one skip row and both playback toggles`() {
+        val lifecycle = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+        try {
+            val inflater = lifecycle.get().layoutInflater
+            val playback = inflater.inflate(R.layout.luna_settings_page_playback, null, false)
+            assertNotNull(playback.findViewById<View>(R.id.item_skip_intro_mode))
+            assertNotNull(playback.findViewById<View>(R.id.item_online_segment_search))
+            assertNotNull(playback.findViewById<View>(R.id.item_auto_advance))
+            assertNotNull(playback.findViewById<View>(R.id.item_episode_preload))
+            assertNull(playback.findViewById<View>(R.id.item_live_mode))
+            val network = inflater.inflate(R.layout.luna_settings_page_network, null, false)
+            assertNull(network.findViewById<View>(R.id.item_online_segment_search))
+            val controls = inflater.inflate(R.layout.luna_settings_page_control, null, false)
+            assertNotNull(controls.findViewById<View>(R.id.item_live_mode))
+        } finally {
+            lifecycle.pause().stop().destroy()
+        }
+    }
 }
