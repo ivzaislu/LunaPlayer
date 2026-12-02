@@ -296,10 +296,9 @@ class GlobalSettingsViewModel(application: Application) : AndroidViewModel(appli
         _av1ThroughputEnabled.value = enabled
     }
 
-    fun toggleVideoDecoderPriority() {
-        val next = nextDecoderPriority(_videoDecoderPriority.value)
-        repository.setVideoDecoderPriority(next)
-        _videoDecoderPriority.value = next
+    fun setVideoDecoderPriority(mode: Int) {
+        repository.setVideoDecoderPriority(mode)
+        _videoDecoderPriority.value = mode
     }
 
     fun toggleAudioDecoderPriority() {
@@ -353,12 +352,9 @@ class GlobalSettingsViewModel(application: Application) : AndroidViewModel(appli
         _isAfrSkip24RateEnabled.value = enabled
     }
 
-    fun cycleAfrPause() {
-        val current = _afrPauseMs.value ?: 2000
-        // Цикл: 0 -> 1000 -> 2000 -> 3000 -> 4000 -> 5000 -> 0
-        val next = if (current >= 5000) 0 else current + 1000
-        repository.setAfrPauseMs(next)
-        _afrPauseMs.value = next
+    fun setAfrPause(ms: Int) {
+        repository.setAfrPauseMs(ms)
+        _afrPauseMs.value = ms
     }
 
     fun toggleAfrSkipShorts(enabled: Boolean) {
@@ -497,6 +493,34 @@ class GlobalSettingsViewModel(application: Application) : AndroidViewModel(appli
     }
 
     // --- UI Helpers ---
+
+    private val _defaultResizeMode by refreshable { repository.getDefaultResizeMode() }
+    val defaultResizeMode: LiveData<com.lunaplayer.model.ResizeMode> get() = _defaultResizeMode
+    fun setDefaultResizeMode(mode: com.lunaplayer.model.ResizeMode) {
+        repository.setDefaultResizeMode(mode)
+        _defaultResizeMode.value = mode
+    }
+
+    private val _defaultAspectRatio by refreshable { repository.getDefaultAspectRatioMode() }
+    val defaultAspectRatio: LiveData<com.lunaplayer.model.AspectRatioMode> get() = _defaultAspectRatio
+    fun setDefaultAspectRatio(mode: com.lunaplayer.model.AspectRatioMode) {
+        repository.setDefaultAspectRatioMode(mode)
+        _defaultAspectRatio.value = mode
+    }
+
+    private val _defaultZoomScale by refreshable { repository.getZoomScalePercent() }
+    val defaultZoomScale: LiveData<Int> get() = _defaultZoomScale
+    fun setDefaultZoomScale(percent: Int) {
+        repository.setZoomScalePercent(percent)
+        _defaultZoomScale.value = repository.getZoomScalePercent()
+    }
+
+    private val _videoStatisticsEnabled by refreshable { repository.isVideoStatisticsEnabled() }
+    val videoStatisticsEnabled: LiveData<Boolean> get() = _videoStatisticsEnabled
+    fun setVideoStatisticsEnabled(enabled: Boolean) {
+        repository.setVideoStatisticsEnabled(enabled)
+        _videoStatisticsEnabled.value = enabled
+    }
 
     @StringRes
     fun getAv1DecoderLabelResId(mode: Int): Int = when (mode) {
