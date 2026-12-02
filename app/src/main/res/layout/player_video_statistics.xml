@@ -16,6 +16,6 @@
     android:paddingHorizontal="8dp"
     android:paddingVertical="6dp"
     android:lineSpacingExtra="2dp"
-    android:maxLines="14"
+    android:maxLines="18"
     android:ellipsize="end"
     android:focusable="false" />
