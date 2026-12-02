@@ -185,7 +185,7 @@
     <string name="buffer_panel">Above the control panel</string>
     <string name="buffer_clock">Near the clock and in the info panel</string>
     <string name="pref_buffer_size">Buffer size</string>
-    <string name="pref_buffer_size_desc">Memory for buffering network video. “Auto” keeps 15–50 seconds ahead: it loads more when less than 15 s is left and stops at 50 s. With a size in MB the player loads ahead until that amount is filled. Local files always use “Auto”</string>
+    <string name="pref_buffer_size_desc">Automatic: up to 50 seconds of video within the memory budget. Manual: load ahead to the selected memory size. Local files are unaffected.</string>
     <string name="buffer_size_auto">Auto</string>
     <string name="buffer_size_mb">%d MB</string>
     <string name="buffer_percentage">Buffer: %d%%</string>
@@ -411,7 +411,7 @@
     <string name="track_external_voice">External voice</string>
     <string name="track_quality_auto">Auto</string>
     <string name="track_video_bitrate">%.1f Mb/s</string>
-    <string name="luna_page_playback_description">Resume, episode transitions and playback modes</string>
+    <string name="luna_page_playback_description">Playback, episodes, segments and buffering</string>
     <string name="luna_page_ui_description">On-screen information and player controls</string>
     <string name="luna_page_video_description">Decoding, HDR and display refresh rate</string>
     <string name="luna_page_audio_description">Track selection, decoding and audio output</string>
@@ -508,4 +508,9 @@
     <string name="pref_subtitle_memory_desc">Carry manual subtitle choices, including Off, to matching tracks in the current playlist.</string>
     <string name="pref_subtitle_strict_language">Preferred language only</string>
     <string name="pref_subtitle_strict_language_desc">Restrict automatic selection to the preferred language when set. Manual and explicit external choices are unaffected.</string>
+    <string name="luna_group_buffering">Buffering</string>
+    <string name="pref_buffer_mode">Network buffering</string>
+    <string name="buffer_mode_auto">Automatic (recommended)</string>
+    <string name="buffer_mode_manual">Manual</string>
+    <string name="buffer_limit_mb">Buffer memory limit: %d MB</string>
 </resources>
