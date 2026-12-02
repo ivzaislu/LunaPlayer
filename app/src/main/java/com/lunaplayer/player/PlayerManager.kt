@@ -173,7 +173,7 @@ class PlayerManager(
         }
 
     private fun publishVideoStatistics(stats: VideoStatistics?) {
-        if (lastVideoStatistics == stats) return
+        if (lastVideoStatistics == null && stats == null) return
         lastVideoStatistics = stats
         onVideoStatisticsChanged?.invoke(stats)
     }
