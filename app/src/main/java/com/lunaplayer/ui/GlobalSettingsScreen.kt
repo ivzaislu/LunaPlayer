@@ -268,7 +268,8 @@ internal class GlobalSettingsScreen(
     private fun bindPlayback() {
         itemAutoPip = findViewById(R.id.item_auto_pip)
 
-        itemAutoPip.visibility = if (host.isLunaTv()) View.GONE else View.VISIBLE
+        itemAutoPip.isVisible = !host.isLunaTv() && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
+            host.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE)
 
         switchAutoPip = findViewById(R.id.switch_auto_pip)
 
@@ -283,10 +284,6 @@ internal class GlobalSettingsScreen(
         itemExternalPosition = findViewById(R.id.item_external_position)
 
         textExternalPositionValue = findViewById(R.id.text_external_position_value)
-
-        itemLiveMode = findViewById(R.id.item_live_mode)
-
-        switchLiveMode = findViewById(R.id.switch_live_mode)
 
         itemAutoPip.setOnClickListener {
             settingsViewModel.toggleAutoPip(!switchAutoPip.isChecked)
@@ -306,17 +303,25 @@ internal class GlobalSettingsScreen(
             }
         }
 
-        listOf(false to R.id.item_skip_intro_mode, true to R.id.item_skip_credits_mode).forEach { (credits, id) ->
-            findViewById<View>(id).setOnClickListener {
-                val options = listOf(R.string.skip_mode_off, R.string.skip_mode_manual, R.string.skip_mode_auto)
-                    .map { getString(it) }
-                val mode = if (credits) settingsViewModel.creditsSkipMode.value else settingsViewModel.introSkipMode.value
-                showSingleChoiceDialog(getString(if (credits) R.string.pref_skip_credits_mode else R.string.pref_skip_intro_mode),
-                    options, mode ?: SettingsRepository.SEGMENT_SKIP_MANUAL) {
-                    settingsViewModel.setSegmentSkipMode(credits, it)
-                }
+        findViewById<View>(R.id.item_skip_intro_mode).setOnClickListener {
+            val options = listOf(R.string.skip_mode_off, R.string.skip_mode_manual, R.string.skip_mode_auto)
+                .map { getString(it) }
+            showSingleChoiceDialog(getString(R.string.pref_skip_segments), options,
+                settingsViewModel.segmentSkipMode.value ?: SettingsRepository.SEGMENT_SKIP_MANUAL) {
+                settingsViewModel.setSegmentSkipMode(it)
             }
         }
+
+        val autoAdvance = findViewById<SwitchCompat>(R.id.switch_auto_advance)
+        val episodePreload = findViewById<SwitchCompat>(R.id.switch_episode_preload)
+        findViewById<View>(R.id.item_auto_advance).setOnClickListener {
+            settingsViewModel.setAutoAdvance(!autoAdvance.isChecked)
+        }
+        findViewById<View>(R.id.item_episode_preload).setOnClickListener {
+            settingsViewModel.setEpisodePreload(!episodePreload.isChecked)
+        }
+        settingsViewModel.autoAdvance.observe(owner) { autoAdvance.isChecked = it }
+        settingsViewModel.episodePreload.observe(owner) { episodePreload.isChecked = it }
 
         itemResumeAction.setOnClickListener {
             val options = listOf(getString(R.string.resume_mode_ask), getString(R.string.resume_mode_always), getString(R.string.resume_mode_never))
@@ -332,7 +337,18 @@ internal class GlobalSettingsScreen(
             }
         }
 
-        itemLiveMode.setOnClickListener { settingsViewModel.toggleLiveMode(!switchLiveMode.isChecked) }
+        findViewById<View>(R.id.item_online_segment_search).setOnClickListener {
+            val options = listOf(getString(R.string.skip_mode_off), getString(R.string.online_segment_on))
+            showSingleChoiceDialog(getString(R.string.pref_online_segment_search), options,
+                if (settingsViewModel.onlineSegmentSearch.value == true) 1 else 0) {
+                settingsViewModel.setOnlineSegmentSearch(it == 1)
+            }
+        }
+
+        settingsViewModel.onlineSegmentSearch.observe(owner) { enabled ->
+            findViewById<TextView>(R.id.text_online_segment_search).text =
+                getString(if (enabled) R.string.online_segment_on else R.string.skip_mode_off)
+        }
 
         settingsViewModel.isAutoPipEnabled.observe(owner) { switchAutoPip.isChecked = it }
 
@@ -344,12 +360,8 @@ internal class GlobalSettingsScreen(
             else -> R.string.skip_mode_manual
         })
 
-        settingsViewModel.introSkipMode.observe(owner) {
+        settingsViewModel.segmentSkipMode.observe(owner) {
             findViewById<TextView>(R.id.text_skip_intro_mode).text = skipModeLabel(it)
-        }
-
-        settingsViewModel.creditsSkipMode.observe(owner) {
-            findViewById<TextView>(R.id.text_skip_credits_mode).text = skipModeLabel(it)
         }
 
         settingsViewModel.resumeModeAction.observe(owner) { action ->
@@ -365,7 +377,6 @@ internal class GlobalSettingsScreen(
                 getString(R.string.external_position_ask) else getString(R.string.external_position_apply)
         }
 
-        settingsViewModel.isLiveModeEnabled.observe(owner) { switchLiveMode.isChecked = it }
     }
 
     private fun bindUi() {
@@ -779,14 +790,6 @@ internal class GlobalSettingsScreen(
 
         textBufferSizeValue = findViewById(R.id.text_buffer_size_value)
 
-        findViewById<View>(R.id.item_online_segment_search).setOnClickListener {
-            val options = listOf(getString(R.string.skip_mode_off), getString(R.string.online_segment_on))
-            showSingleChoiceDialog(getString(R.string.pref_online_segment_search), options,
-                if (settingsViewModel.onlineSegmentSearch.value == true) 1 else 0) {
-                settingsViewModel.setOnlineSegmentSearch(it == 1)
-            }
-        }
-
         itemBufferSize.setOnClickListener {
             val availableOptions = settingsViewModel.targetBufferOptions
             val optionsLabels = availableOptions.map {
@@ -800,17 +803,17 @@ internal class GlobalSettingsScreen(
             }
         }
 
-        settingsViewModel.onlineSegmentSearch.observe(owner) { enabled ->
-            findViewById<TextView>(R.id.text_online_segment_search).text =
-                getString(if (enabled) R.string.online_segment_on else R.string.skip_mode_off)
-        }
-
         settingsViewModel.targetBufferMB.observe(owner) { size ->
             textBufferSizeValue.text = if (size == SettingsRepository.BUFFER_SIZE_AUTO) getString(R.string.buffer_size_auto) else getString(R.string.buffer_size_mb, size)
         }
     }
 
     private fun bindControl() {
+        itemLiveMode = findViewById(R.id.item_live_mode)
+        switchLiveMode = findViewById(R.id.switch_live_mode)
+        itemLiveMode.setOnClickListener { settingsViewModel.toggleLiveMode(!switchLiveMode.isChecked) }
+        settingsViewModel.isLiveModeEnabled.observe(owner) { switchLiveMode.isChecked = it }
+
         itemUpAction = findViewById(R.id.item_up_action)
 
         textUpActionValue = findViewById(R.id.text_up_action_value)
