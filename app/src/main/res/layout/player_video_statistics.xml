@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
+    android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:textColor="@color/luna_dashboard_primary"
     android:shadowColor="#E6000000"
@@ -9,6 +9,9 @@
     android:shadowRadius="3"
     android:textSize="12sp"
     android:fontFeatureSettings="tnum"
-    android:maxLines="4"
+    android:maxWidth="200dp"
+    android:gravity="end"
+    android:lineSpacingExtra="2dp"
+    android:maxLines="14"
     android:ellipsize="end"
     android:focusable="false" />
