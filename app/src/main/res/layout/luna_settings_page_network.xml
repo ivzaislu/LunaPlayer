@@ -23,17 +23,4 @@
             tools:text="Авто" />
     </LinearLayout>
 
-    <LinearLayout
-        android:id="@+id/item_online_segment_search"
-        style="@style/LunaDashboardChoiceCard">
-        <android.widget.TextView android:duplicateParentState="true"
-            style="@style/LunaDashboardTitle"
-            android:text="@string/pref_online_segment_search" />
-        <android.widget.TextView android:duplicateParentState="true"
-            style="@style/LunaDashboardDescription"
-            android:text="@string/pref_online_segment_search_desc" />
-        <android.widget.TextView
-            android:id="@+id/text_online_segment_search"
-            style="@style/LunaDashboardChoiceValue" />
-    </LinearLayout>
 </com.lunaplayer.ui.widget.LunaSettingsPage>
