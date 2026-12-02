@@ -289,4 +289,13 @@ class SettingsNavigationControllerTest {
                 SettingsNavigationController.initialPageLayout(null, id))
         }
     }
+
+    @Test
+    fun `remote and seeking preferences route to controls page`() {
+        for (id in listOf(R.id.item_down_action, R.id.item_seek_back, R.id.item_seek_forward,
+            R.id.item_arrow_seek_mode, R.id.item_seek_acceleration, R.id.item_seek_first_arrow)) {
+            assertEquals(R.layout.luna_settings_page_control,
+                SettingsNavigationController.initialPageLayout(null, id))
+        }
+    }
 }
