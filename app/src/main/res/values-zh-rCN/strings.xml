@@ -68,7 +68,7 @@
     <string name="exit">退出</string>
     <string name="pref_general_header">播放</string>
     <string name="pref_video_decoder">AV1 解码</string>
-    <string name="pref_audio_decoder">音频解码器（FFmpeg）</string>
+    <string name="pref_audio_decoder">音频解码</string>
     <string name="decoder_video_prefer_device">优先使用设备解码器，内置 AV1（dav1d）作为备用</string>
     <string name="decoder_video_prefer_app">优先使用内置 AV1（dav1d），其次是设备解码器</string>
     <string name="decoder_audio_prefer_device">优先使用设备解码器，内置 FFmpeg 作为备用</string>
@@ -76,10 +76,10 @@
     <string name="decoder_only_device">仅使用设备解码器</string>
     <string name="pref_audio_decoder_sw_desc">FFmpeg 编解码器：vorbis, opus, flac, alac, pcm_mulaw, pcm_alaw, mp3, amrnb, amrwb, aac, ac3, eac3, dca (DTS), mlp, truehd</string>
     <string name="pref_auto_pip_desc">播放期间将应用最小化时，自动打开视频小窗。</string>
-    <string name="pref_downmix">缩混至立体声</string>
-    <string name="pref_downmix_desc">使用 SW 解码器时，可将多声道音频正确¹混合为立体声，解决人声/配音缺失问题（通常存在于中置声道）。\n¹ - 缩混矩阵的计算类似于 RFC 7845（第 5.1.1.5 节）。</string>
-    <string name="pref_downmix_config">缩混校正</string>
-    <string name="pref_downmix_config_desc">您可以根据喜好调整缩混的音频声道音量（前置、中置、后置、侧置、低音炮）。</string>
+    <string name="pref_downmix">转换为立体声</string>
+    <string name="pref_downmix_desc">将解码后的多声道 PCM 混合为立体声，不处理直接输出的码流。</string>
+    <string name="pref_downmix_config">立体声混音设置</string>
+    <string name="pref_downmix_config_desc">调整前置、中置、后置、侧置和低音炮声道的音量。</string>
     <string name="pref_downmix_preset">预设：</string>
     <string name="pref_downmix_front">前置 (L/R)</string>
     <string name="pref_downmix_center">中置（人声）</string>
@@ -90,7 +90,7 @@
     <string name="pref_hdr10plus_desc">HDR10+ 动态元数据。如果电视显示 HDR10+ 不正确请关闭：此类视频将按 HDR10 播放（MKV、MP4、TS）</string>
     <string name="pref_tunneling">隧道播放</string>
     <string name="pref_tunneling_summary">对受支持的音视频使用设备的隧道播放模式。可能改善兼容设备的播放表现，但部分处理和播放器功能可能不可用。</string>
-    <string name="pref_hd_audio_iec">无损 HD 音频（IEC 61937）</string>
+    <string name="pref_hd_audio_iec">通过 HDMI 传输 HD 音频（IEC 61937）</string>
     <string name="pref_hd_audio_iec_summary">通过 HDMI 将 DTS-HD MA 和 TrueHD/Atmos 原样传送到功放，与 Kodi 相同。Fire TV 否则只传送 DTS 核心。如果功放出现噪音或无声，请关闭。</string>
     <string name="pref_map_dv">Dolby Vision 模式</string>
     <string name="pref_afr_sec">AFR</string>
@@ -475,4 +475,18 @@
     <string name="osd_episode_number">第 %d 集</string>
     <string name="video_statistics_on">开启</string>
     <string name="video_statistics_off">关闭</string>
+    <string name="luna_group_audio_tracks">音轨与配音</string>
+    <string name="luna_group_audio_decoding">解码</string>
+    <string name="luna_group_audio_output">音频输出</string>
+    <string name="decoder_audio_system">系统</string>
+    <string name="decoder_audio_auto">自动</string>
+    <string name="decoder_audio_ffmpeg">优先 FFmpeg</string>
+    <string name="pref_just_plus_dub_memory">记住 Just+ 配音</string>
+    <string name="pref_just_plus_dub_memory_desc">跨会话记住配音和音轨。外部应用明确指定的选项优先。</string>
+    <string name="pref_clear_audio_memory">清除音轨和配音记忆</string>
+    <string name="pref_clear_audio_memory_desc">删除保存的音轨优先级及 Just+ 配音偏好，保留观看历史。</string>
+    <string name="clear_audio_memory_confirm">清除已保存的偏好</string>
+    <string name="clear_audio_memory_done">已清除音频记忆</string>
+    <string name="pref_sound_leveling">音量均衡（DRC）</string>
+    <string name="pref_sound_leveling_desc">增强较轻的声音并降低响亮峰值。仅适用于 PCM，不适用于直通或隧道模式。更改后从当前位置重新开始播放。</string>
 </resources>
