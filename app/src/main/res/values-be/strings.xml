@@ -115,12 +115,12 @@
     <string name="pref_language_audio_desc">Пераважная дарожка пры старце відэа</string>
     <string name="pref_language_track_default">Па змаўчанні (з файла)</string>
     <string name="pref_language_track_device">Мовы прылады</string>
-    <string name="pref_sub_lang_default">Мова субцітраў па змаўчанні</string>
+    <string name="pref_sub_lang_default">Пераважная мова</string>
     <string name="pref_sub_lang_default_desc">Пераважныя субцітры (калі ёсць)</string>
-    <string name="pref_subtitle_auto">Аўтаўключэнне субцітраў</string>
-    <string name="pref_subtitle_auto_desc">Пры запуску відэа. Захаваныя для відэа субцітры і ручны выбар важнейшыя</string>
-    <string name="sub_auto_default">Як вырашыць плэер</string>
-    <string name="sub_auto_off">Не</string>
+    <string name="pref_subtitle_auto">Рэжым субтытраў</string>
+    <string name="pref_subtitle_auto_desc">Пры запуску відэа. Захаваны і ручны выбар маюць прыярытэт.</string>
+    <string name="sub_auto_default">Аўта</string>
+    <string name="sub_auto_off">Выключаны</string>
     <string name="sub_auto_forced">Толькі фарсіраваныя</string>
     <string name="sub_auto_full">Поўныя</string>
     <string name="pref_sec_app">Праграма</string>
@@ -487,4 +487,10 @@
     <string name="sub_simple_lower">Ніжэй</string>
     <string name="sub_simple_normal">Звычайнае</string>
     <string name="sub_simple_higher">Вышэй</string>
+    <string name="luna_group_subtitle_selection">Выбар субтытраў</string>
+    <string name="luna_group_subtitle_appearance">Знешні выгляд</string>
+    <string name="pref_subtitle_memory">Запамінаць выбар паміж серыямі</string>
+    <string name="pref_subtitle_memory_desc">Пераносіць ручны выбар, у тым ліку выключаныя субтытры, на адпаведныя дарожкі бягучага плэйліста.</string>
+    <string name="pref_subtitle_strict_language">Толькі пераважная мова</string>
+    <string name="pref_subtitle_strict_language_desc">Пры аўтавыбары ўлічваць толькі зададзеную пераважную мову. Ручны і яўны знешні выбар не абмяжоўваюцца.</string>
 </resources>
