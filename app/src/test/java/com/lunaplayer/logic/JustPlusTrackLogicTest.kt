@@ -57,4 +57,19 @@ class JustPlusTrackLogicTest {
         assertEquals(2, report.count)
         assertEquals(-1, JustPlusTrackLogic.report(null, tracks, "index", true)?.index)
     }
+
+    @Test
+    fun `explicit subtitle request beats inherited choice for next episode`() {
+        val subtitles = listOf(
+            JustPlusTrackLogic.Track(1, 0, "rus", "Russian", subtitle = true),
+            JustPlusTrackLogic.Track(2, 1, "eng", "English", subtitle = true)
+        )
+        val off = JustPlusTrackLogic.pick(null, subtitles)
+        assertEquals(JustPlusTrackLogic.Choice(2, "index"),
+            JustPlusTrackLogic.choose(subtitles, JustPlusTrackRequest(index = 1),
+                JustPlusTrackRequest(), true, off, preferExplicitSubtitle = true))
+        assertEquals(JustPlusTrackLogic.Choice(0, "viewer"),
+            JustPlusTrackLogic.choose(subtitles, JustPlusTrackRequest(),
+                JustPlusTrackRequest(), true, off, preferExplicitSubtitle = true))
+    }
 }
