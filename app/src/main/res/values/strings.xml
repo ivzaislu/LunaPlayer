@@ -416,7 +416,7 @@
     <string name="luna_page_video_description">Decoding, HDR and display refresh rate</string>
     <string name="luna_page_audio_description">Track selection, decoding and audio output</string>
     <string name="luna_page_subtitles_description">Language, automatic selection and subtitle appearance</string>
-    <string name="luna_page_network_description">Network buffering and online segment lookup</string>
+    <string name="luna_page_network_description">Network buffer size</string>
     <string name="luna_page_control_description">Remote control, gestures and navigation</string>
     <string name="luna_page_app_description">Language, updates, diagnostics and maintenance</string>
     <string name="luna_group_playback">Resume and transitions</string>
@@ -447,4 +447,11 @@
     <string name="luna_sound_leveling_off">Original dynamics</string>
     <string name="luna_sound_leveling_on">Volume leveling</string>
     <string name="luna_sound_leveling_desc">Boost quiet sounds and reduce loud peaks. PCM only, not passthrough or tunneling. Changing this restarts playback at the current position.</string>
+    <string name="pref_skip_segments">Skip intros and credits</string>
+    <string name="pref_skip_segments_desc">Skip intros, credits and other marked segments.</string>
+    <string name="pref_auto_advance">Automatically play next video</string>
+    <string name="pref_auto_advance_desc">Continue the playlist automatically. Turn off to pause at the end of each video.</string>
+    <string name="pref_episode_preload">Preload next episode</string>
+    <string name="pref_episode_preload_desc">Prepare the next Just+ episode after current playback starts. Does not change the current video buffer.</string>
+    <string name="luna_group_segments">Skipping segments</string>
 </resources>
