@@ -8,6 +8,35 @@
     android:descendantFocusability="afterDescendants"
     android:visibility="gone">
 
+    <android.widget.TextView
+        style="@style/LunaDashboardSectionLabel"
+        android:text="@string/luna_group_image" />
+
+    <!-- Remember Zoom -->
+    <LinearLayout
+        android:id="@+id/item_remember_zoom"
+        style="@style/LunaDashboardToggleCard">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+            <android.widget.TextView
+                style="@style/LunaDashboardTitle"
+                android:text="@string/pref_remember_zoom" />
+            <android.widget.TextView
+                style="@style/LunaDashboardDescription"
+                android:text="@string/pref_remember_zoom_desc" />
+        </LinearLayout>
+        <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
+            android:id="@+id/switch_remember_zoom"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clickable="false"
+            android:focusable="false" />
+    </LinearLayout>
+
     <!-- Декодер видео (встроенный AV1) -->
     <android.widget.TextView
         style="@style/LunaDashboardSectionLabel"
