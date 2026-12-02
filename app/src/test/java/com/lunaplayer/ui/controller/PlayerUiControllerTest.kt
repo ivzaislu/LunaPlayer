@@ -98,7 +98,7 @@ class PlayerUiControllerTest {
             assertTrue(ui.isInitialLoading)
             assertFalse(ui.controlsView.isVisible)
             ui.showControls()
-            ui.showInfoPanelOnly()
+            ui.showControls(requestControlFocus = false)
             assertFalse(ui.controlsView.isVisible)
             assertFalse(ui.topInfoPanel.isVisible)
             assertNull(root.findViewById<android.view.View>(R.id.buffering_container))
@@ -191,6 +191,28 @@ class PlayerUiControllerTest {
         } finally {
             ui.releaseArtwork()
             activity.pause().stop().destroy()
+        }
+    }
+
+    @Test
+    fun `automatic and manual OSD always show and hide both panels`() {
+        val context = ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.AppTheme)
+        val root = LayoutInflater.from(context).inflate(R.layout.player_fragment, null, false)
+        val ui = PlayerUiController(root)
+        try {
+            ui.showControls(requestControlFocus = false)
+            assertTrue(ui.controlsView.isVisible)
+            assertTrue(ui.topInfoPanel.isVisible)
+            assertTrue(ui.isPassiveOsd)
+            ui.showControls()
+            assertFalse(ui.isPassiveOsd)
+            assertTrue(ui.topInfoPanel.isVisible)
+            ui.hideControls()
+            assertFalse(ui.controlsView.isVisible)
+            assertFalse(ui.topInfoPanel.isVisible)
+            assertFalse(ui.isPassiveOsd)
+        } finally {
+            ui.releaseArtwork()
         }
     }
 }
