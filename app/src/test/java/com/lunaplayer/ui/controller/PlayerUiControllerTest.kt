@@ -256,6 +256,8 @@ class PlayerUiControllerTest {
             val episode = root.findViewById<TextView>(R.id.video_episode_title)
             assertTrue(episode.isVisible)
             assertTrue(episode.text.toString().contains("Pilot"))
+            assertFalse(ui.videoTitleTextView.includeFontPadding)
+            assertFalse(episode.includeFontPadding)
             val playlistRow = LayoutInflater.from(context).inflate(R.layout.item_playlist, null, false)
             val playlistCard = playlistRow.findViewById<android.view.View>(R.id.item_poster_card)
             val osdCard = root.findViewById<android.view.View>(R.id.poster_card)
@@ -269,6 +271,13 @@ class PlayerUiControllerTest {
             ui.updateVideoStatistics("Video FPS: 23.976")
             val stats = root.findViewById<TextView>(R.id.video_statistics_stub)
             assertEquals(R.id.time_container, (stats.parent as android.view.View).id)
+            assertEquals(android.view.Gravity.START,
+                stats.gravity and android.view.Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK)
+            assertEquals(android.view.View.TEXT_ALIGNMENT_VIEW_START, stats.textAlignment)
+            val background = stats.background as android.graphics.drawable.GradientDrawable
+            assertEquals(0x80000000.toInt(), requireNotNull(background.color).defaultColor)
+            assertTrue(stats.paddingLeft > 0)
+            assertTrue(stats.paddingTop > 0)
             assertTrue(stats.isVisible)
         } finally {
             ui.releaseArtwork()
