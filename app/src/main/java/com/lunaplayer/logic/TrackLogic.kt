@@ -153,41 +153,68 @@ object TrackLogic {
      * @param preferredLangs предпочитаемые языки субтитров по порядку
      * @param audioLang язык текущей аудиодорожки (для форсированных субтитров)
      */
+    private val subtitleSdhLabel = Regex("(?i)\\b(sdh|cc|hearing impaired)\\b")
+
+    internal fun isSubtitleSdh(option: TrackOption): Boolean {
+        val format = option.format ?: return false
+        return format.roleFlags and (C.ROLE_FLAG_CAPTION or C.ROLE_FLAG_DESCRIBES_MUSIC_AND_SOUND) != 0 ||
+            subtitleSdhLabel.containsMatchIn(option.nameFromMeta.orEmpty()) ||
+            subtitleSdhLabel.containsMatchIn(format.label.orEmpty())
+    }
+
     fun autoSubtitleIndex(
         options: List<TrackOption>,
         mode: Int,
         preferredLangs: List<String>,
-        audioLang: String?
+        audioLang: String?,
+        strictLanguage: Boolean = false,
+        selectedIndex: Int? = null
     ): Int? {
         val offIdx = options.indexOfFirst { it.isOff }.takeIf { it != -1 }
         if (mode == SettingsRepository.SUB_AUTO_OFF) return offIdx
 
-        val tracks = options.withIndex().filter { !it.value.isOff && it.value.format != null }
-        val (forced, full) = tracks.partition { it.value.format!!.selectionFlags and C.SELECTION_FLAG_FORCED != 0 }
-
+        val restrict = strictLanguage && preferredLangs.any { primaryLanguage(it) != null }
+        val playable = options.withIndex().filter { entry ->
+            val option = entry.value
+            !option.isOff && option.format != null &&
+                option.group?.isTrackSupported(option.trackIndex) != false
+        }
+        val tracks = playable.filter { !restrict || preferredLangs.any { lang -> sameLanguage(it.value.format?.language, lang) } }
+        fun isForced(option: TrackOption) = option.format!!.selectionFlags and C.SELECTION_FLAG_FORCED != 0
+        fun best(list: List<IndexedValue<TrackOption>>): Int? =
+            (list.firstOrNull { !isSubtitleSdh(it.value) && it.value.format!!.selectionFlags and C.SELECTION_FLAG_DEFAULT != 0 }
+                ?: list.firstOrNull { !isSubtitleSdh(it.value) }
+                ?: list.firstOrNull { it.value.format!!.selectionFlags and C.SELECTION_FLAG_DEFAULT != 0 }
+                ?: list.firstOrNull())?.index
         fun byLanguage(list: List<IndexedValue<TrackOption>>, langs: List<String>): Int? {
             for (lang in langs) {
-                list.firstOrNull { sameLanguage(it.value.format?.language, lang) }?.let { return it.index }
+                best(list.filter { sameLanguage(it.value.format?.language, lang) })?.let { return it }
             }
             return null
         }
+        // Auto does not turn subtitles on. Replace an automatically chosen SDH
+        // track only with an ordinary track of the same language and forced status.
+        if (mode == SettingsRepository.SUB_AUTO_DEFAULT) {
+            val current = selectedIndex?.let { options.getOrNull(it) } ?: return null
+            if (current.isOff || current.format == null) return null
+            if (restrict && tracks.none { it.index == selectedIndex }) {
+                return byLanguage(tracks.filter { isForced(it.value) == isForced(current) }, preferredLangs) ?: offIdx
+            }
+            if (!isSubtitleSdh(current)) return null
+            return tracks.firstOrNull { !isSubtitleSdh(it.value) &&
+                isForced(it.value) == isForced(current) &&
+                sameLanguage(it.value.format?.language, current.format.language) }?.index
+        }
 
-        fun byDefaultFlag(list: List<IndexedValue<TrackOption>>): Int? =
-            list.firstOrNull { it.value.format!!.selectionFlags and C.SELECTION_FLAG_DEFAULT != 0 }?.index
-
+        val (forced, full) = tracks.partition { isForced(it.value) }
         return when (mode) {
             SettingsRepository.SUB_AUTO_FORCED ->
-                // Форсированные субтитры переводят надписи, ищем их сначала на языке звука; нет форсированных - выключаем
-                byLanguage(forced, listOfNotNull(audioLang) + preferredLangs)
-                    ?: byDefaultFlag(forced)
-                    ?: forced.firstOrNull()?.index
-                    ?: offIdx
+                byLanguage(forced, if (restrict) preferredLangs else listOfNotNull(audioLang) + preferredLangs)
+                    ?: best(forced) ?: offIdx
             SettingsRepository.SUB_AUTO_FULL ->
-                byLanguage(full, preferredLangs)
-                    ?: byDefaultFlag(full)
-                    ?: full.firstOrNull()?.index
-                    ?: byLanguage(forced, preferredLangs)
-                    ?: forced.firstOrNull()?.index
+                byLanguage(full, preferredLangs) ?: best(full)
+                    ?: byLanguage(forced, preferredLangs) ?: best(forced)
+                    ?: if (restrict) offIdx else null
             else -> null
         }
     }
