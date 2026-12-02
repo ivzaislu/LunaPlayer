@@ -160,9 +160,11 @@ class SettingsRepository private constructor(context: Context) {
     fun setGlobalResizeMode(modeOrdinal: Int) = prefs.edit { putInt("global_resize_mode", modeOrdinal) }
 
     // Defaults are independent from the last manually remembered resize mode.
-    fun getDefaultResizeMode(): com.lunaplayer.model.ResizeMode =
-        com.lunaplayer.model.ResizeMode.entries.firstOrNull { it.name == prefs.getString("default_resize_mode", null) }
+    fun getDefaultResizeMode(): com.lunaplayer.model.ResizeMode {
+        val name = prefs.getString("default_resize_mode", null)
+        return com.lunaplayer.model.ResizeMode.entries.firstOrNull { it.name == name }
             ?: com.lunaplayer.model.ResizeMode.FIT
+    }
     fun setDefaultResizeMode(mode: com.lunaplayer.model.ResizeMode) =
         prefs.edit { putString("default_resize_mode", mode.name) }
 
@@ -171,9 +173,11 @@ class SettingsRepository private constructor(context: Context) {
             com.lunaplayer.model.ResizeMode.entries.getOrNull(getGlobalResizeMode()) ?: getDefaultResizeMode()
         else getDefaultResizeMode()
 
-    fun getDefaultAspectRatioMode(): com.lunaplayer.model.AspectRatioMode =
-        com.lunaplayer.model.AspectRatioMode.entries.firstOrNull { it.name == prefs.getString("default_aspect_ratio_mode", null) }
+    fun getDefaultAspectRatioMode(): com.lunaplayer.model.AspectRatioMode {
+        val name = prefs.getString("default_aspect_ratio_mode", null)
+        return com.lunaplayer.model.AspectRatioMode.entries.firstOrNull { it.name == name }
             ?: com.lunaplayer.model.AspectRatioMode.AUTO
+    }
     fun setDefaultAspectRatioMode(mode: com.lunaplayer.model.AspectRatioMode) =
         prefs.edit { putString("default_aspect_ratio_mode", mode.name) }
 
