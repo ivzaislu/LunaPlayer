@@ -158,6 +158,25 @@ class PlayerManager(
     var onVideoFormatChanged: ((Format) -> Unit)? = null
     private val videoFrameMonitor = VideoFrameMonitor()
     private var videoDecoderName: String? = null
+
+    internal data class VideoStatistics(
+        val decoder: String?, val sourceFps: Float?, val renderedFps: Double,
+        val droppedFrames: Int, val elapsedMs: Long, val bitrate: Int?
+    )
+    internal var onVideoStatisticsChanged: ((VideoStatistics?) -> Unit)? = null
+    private var lastVideoStatistics: VideoStatistics? = null
+    internal var videoStatisticsEnabled = false
+        set(value) {
+            if (field == value) return
+            field = value
+            if (!value) publishVideoStatistics(null)
+        }
+
+    private fun publishVideoStatistics(stats: VideoStatistics?) {
+        if (lastVideoStatistics == stats) return
+        lastVideoStatistics = stats
+        onVideoStatisticsChanged?.invoke(stats)
+    }
     private var nextVideoSampleMs = 0L
     private var lastVideoSamplePositionMs: Long? = null
     var onAudioOutputFormatChanged: ((String) -> Unit)? = null
@@ -1140,6 +1159,7 @@ class PlayerManager(
             onMetadataAvailable = null
             onPlayerCreated = null
             onVideoFormatChanged = null
+            onVideoStatisticsChanged = null
             onAudioOutputFormatChanged = null
             onTunnelingChanged = null
         }
@@ -1165,6 +1185,7 @@ class PlayerManager(
     // Оценка пропускной способности только после реального сетевого измерения.
     fun resetVideoFrameSample() {
         videoFrameMonitor.reset()
+        if (lastVideoStatistics != null) publishVideoStatistics(null)
         nextVideoSampleMs = 0L
         lastVideoSamplePositionMs = null
     }
@@ -1186,6 +1207,12 @@ class PlayerManager(
         lastVideoSamplePositionMs = position
         val report = videoFrameMonitor.sample(now, counters.renderedOutputBufferCount,
             counters.droppedBufferCount, format.frameRate, p.playbackParameters.speed) ?: return
+        if (videoStatisticsEnabled) {
+            publishVideoStatistics(VideoStatistics(videoDecoderName,
+                format.frameRate.takeIf { it.isFinite() && it > 0f },
+                report.renderedFps, report.dropped, report.elapsedMs,
+                format.bitrate.takeIf { it > 0 }))
+        }
         // A single prerendered frame or READY alone is not proof that video is moving.
         if (report.rendered > 1 && (positionDelta ?: 0L) > 0L) {
             enableEpisodePreloadAfterStartup(p)
