@@ -7,6 +7,7 @@ import android.view.View
 import androidx.core.view.isVisible
 import com.lunaplayer.R
 import com.lunaplayer.data.SettingsRepository
+import com.lunaplayer.logic.RemoteSeekLogic
 import com.lunaplayer.viewmodel.PlayerViewModel
 
 class PlayerInputHandler(
@@ -141,7 +142,11 @@ class PlayerInputHandler(
 
             KeyEvent.KEYCODE_DPAD_DOWN -> {
                 if (!controlsActive) {
-                    onShowControls()
+                    when (if (isLiveMode) SettingsRepository.DOWN_ACTION_CONTROLS else repo.getDownButtonAction()) {
+                        SettingsRepository.DOWN_ACTION_PLAYLIST -> onShowPlaylist()
+                        SettingsRepository.DOWN_ACTION_MENU -> onShowMainMenu()
+                        else -> onShowControls()
+                    }
                     return true
                 }
                 // Если фокус на кнопках управления, переходим в плейлист
@@ -171,7 +176,10 @@ class PlayerInputHandler(
                     // Показываем контролы и фокусируемся на сикбаре
                     ui.showControls(focusOnSeekBar = true)
                     onResetHideTimer()
-                    // Поглощаем событие, чтобы не было прыжка при открытии панели
+                    if (repo.isSeekOnFirstArrowEnabled() && ui.controlsView.isVisible) {
+                        handleSeekBarSeek(event.keyCode)
+                    }
+                    // By default the first arrow only reveals the seek bar.
                     return true
                 }
 
@@ -226,21 +234,10 @@ class PlayerInputHandler(
         seekResetHandler.removeCallbacks(seekResetRunnable)
         seekResetHandler.postDelayed(seekResetRunnable, delayMillis)
 
-        // Базовый шаг: очень маленький, зависит от длины видео
-        // Для 2-часового фильма: (7200000 / 200 / 8) = 4500 мс (4.5 сек)
-        val baseStep = (duration / 200 / 8).coerceIn(250, 10000)
-
-        // Множитель ускорения
-        val multiplier = when {
-            seekAccelerationCount < 5 -> 1
-            seekAccelerationCount < 15 -> 2
-            seekAccelerationCount < 30 -> 4
-            seekAccelerationCount < 50 -> 8
-            else -> 16
-        }
-
-        // Итоговый шаг (Минимум 0.5 сек, максимум 60 сек)
-        val step = (baseStep * multiplier).coerceIn(500, 60000)
+        val fixedSeconds = if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT)
+            repo.getSeekBackSeconds() else repo.getSeekForwardSeconds()
+        val step = RemoteSeekLogic.stepMs(duration, repo.isAdaptiveSeekEnabled(),
+            fixedSeconds, repo.isSeekAccelerationEnabled(), seekAccelerationCount)
 
         // Определяем текущую базу для перемотки
         // Если мы уже мотаем (pendingSeekPosition != -1), то мотаем оттуда.
