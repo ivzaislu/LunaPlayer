@@ -224,7 +224,19 @@ class PlayerUiController(private val rootView: View) {
             if (stats.layoutParams.width != width) {
                 stats.layoutParams = stats.layoutParams.apply { this.width = width }
             }
-            if (!android.text.TextUtils.equals(stats.text, text)) stats.text = text
+            if (!android.text.TextUtils.equals(stats.text, text)) {
+                val styled = android.text.SpannableString(text)
+                var start = 0
+                for (line in text.lineSequence()) {
+                    val separator = line.indexOfFirst { it == ':' || it == '：' }
+                    if (separator > 0) {
+                        styled.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD),
+                            start, start + separator + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
+                    start += line.length + 1
+                }
+                stats.text = styled
+            }
         }
         stats.isVisible = text != null
     }
