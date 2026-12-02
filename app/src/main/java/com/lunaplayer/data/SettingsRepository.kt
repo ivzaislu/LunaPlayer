@@ -45,6 +45,7 @@ class SettingsRepository private constructor(context: Context) {
         if (hidden != null && LEGACY_BUTTON_RESIZE in hidden) {
             prefs.edit { putStringSet("hidden_control_buttons", hidden - LEGACY_BUTTON_RESIZE) }
         }
+        migrateSegmentSkipMode()
     }
 
     companion object {
@@ -537,23 +538,21 @@ class SettingsRepository private constructor(context: Context) {
     fun isOnlineSegmentSearchEnabled(): Boolean = prefs.getBoolean("online_segment_search", false)
     fun setOnlineSegmentSearchEnabled(enabled: Boolean) = prefs.edit { putBoolean("online_segment_search", enabled) }
 
-    fun getSegmentSkipMode(): Int {
-        if (prefs.contains("segment_skip_mode")) {
-            return prefs.getInt("segment_skip_mode", SEGMENT_SKIP_MANUAL)
-                .coerceIn(SEGMENT_SKIP_OFF, SEGMENT_SKIP_AUTO)
-        }
+    private fun migrateSegmentSkipMode() {
+        if (prefs.contains("segment_skip_mode")) return
+        if (!prefs.contains("segment_skip_intro") && !prefs.contains("segment_skip_credits")) return
         // Preserve matching legacy preferences. Conflicts fall back to a button:
         // never introduce automatic skipping for a previously manual/off segment.
         val intro = prefs.getInt("segment_skip_intro", SEGMENT_SKIP_MANUAL)
             .coerceIn(SEGMENT_SKIP_OFF, SEGMENT_SKIP_AUTO)
         val credits = prefs.getInt("segment_skip_credits", SEGMENT_SKIP_MANUAL)
             .coerceIn(SEGMENT_SKIP_OFF, SEGMENT_SKIP_AUTO)
-        val mode = if (intro == credits) intro else SEGMENT_SKIP_MANUAL
-        if (prefs.contains("segment_skip_intro") || prefs.contains("segment_skip_credits")) {
-            setSegmentSkipMode(mode)
-        }
-        return mode
+        setSegmentSkipMode(if (intro == credits) intro else SEGMENT_SKIP_MANUAL)
     }
+
+    fun getSegmentSkipMode(): Int =
+        prefs.getInt("segment_skip_mode", SEGMENT_SKIP_MANUAL)
+            .coerceIn(SEGMENT_SKIP_OFF, SEGMENT_SKIP_AUTO)
 
     fun setSegmentSkipMode(mode: Int) = prefs.edit {
         putInt("segment_skip_mode", mode.coerceIn(SEGMENT_SKIP_OFF, SEGMENT_SKIP_AUTO))
