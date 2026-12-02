@@ -123,11 +123,11 @@
     <string name="pref_language_audio_desc">Preferred track when starting a video</string>
     <string name="pref_language_track_default">Default (from file)</string>
     <string name="pref_language_track_device">Device languages</string>
-    <string name="pref_sub_lang_default">Default Subtitle Language</string>
+    <string name="pref_sub_lang_default">Preferred subtitle language</string>
     <string name="pref_sub_lang_default_desc">Preferred subtitles (if available)</string>
-    <string name="pref_subtitle_auto">Auto-enable subtitles</string>
-    <string name="pref_subtitle_auto_desc">When a video starts. Subtitles saved for the video and a manual choice take priority</string>
-    <string name="sub_auto_default">Player default</string>
+    <string name="pref_subtitle_auto">Subtitle mode</string>
+    <string name="pref_subtitle_auto_desc">When a video starts. Saved selections and manual choices take priority.</string>
+    <string name="sub_auto_default">Auto</string>
     <string name="sub_auto_off">Off</string>
     <string name="sub_auto_forced">Forced only</string>
     <string name="sub_auto_full">Full</string>
@@ -502,4 +502,10 @@
     <string name="sub_simple_lower">Lower</string>
     <string name="sub_simple_normal">Normal</string>
     <string name="sub_simple_higher">Higher</string>
+    <string name="luna_group_subtitle_selection">Subtitle selection</string>
+    <string name="luna_group_subtitle_appearance">Appearance</string>
+    <string name="pref_subtitle_memory">Remember selection between episodes</string>
+    <string name="pref_subtitle_memory_desc">Carry manual subtitle choices, including Off, to matching tracks in the current playlist.</string>
+    <string name="pref_subtitle_strict_language">Preferred language only</string>
+    <string name="pref_subtitle_strict_language_desc">Restrict automatic selection to the preferred language when set. Manual and explicit external choices are unaffected.</string>
 </resources>
