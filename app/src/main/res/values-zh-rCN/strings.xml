@@ -527,4 +527,17 @@
     <string name="pref_seek_first_arrow">首次按键即跳转</string>
     <string name="pref_seek_first_arrow_desc">首次按方向键立即开始跳转，而不只是打开播放控制。</string>
     <string name="luna_group_iptv">IPTV</string>
+    <string name="luna_group_app_general">常规</string>
+    <string name="luna_group_app_information">信息</string>
+    <string name="pref_clear_cache">清除缓存</string>
+    <string name="pref_clear_cache_desc">删除磁盘中缓存的海报和频道图标。不影响播放和更新。</string>
+    <string name="clear_cache_title">清除图片缓存？</string>
+    <string name="clear_cache_done">图片缓存已清除</string>
+    <string name="clear_cache_failed">无法清除图片缓存</string>
+    <string name="pref_clear_history">清除观看历史</string>
+    <string name="pref_clear_history_desc">移除继续观看列表。保留播放进度和播放列表。</string>
+    <string name="clear_history_title">清除观看历史？已保存的播放进度将保留。</string>
+    <string name="clear_history_done">观看历史已清除</string>
+    <string name="maintenance_clear">清除</string>
+    <string name="app_about_legal_hint">法律信息</string>
 </resources>
