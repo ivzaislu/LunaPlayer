@@ -469,8 +469,10 @@
     <string name="pref_default_aspect_ratio_desc">播放时的初始宽高比。</string>
     <string name="pref_video_statistics">扩展视频信息</string>
     <string name="pref_video_statistics_desc">在 OSD 中显示解码器、帧率、采样期间丢帧、码率及屏幕刷新率。</string>
-    <string name="video_statistics_format">解码器：%1$s\n视频 FPS：%2$s\n输出 FPS：%3$s\n丢帧：%4$d / %5$s 秒\n码率：%6$s Mbps\n屏幕：%7$s Hz\n音频输出：%8$s</string>
+    <string name="video_statistics_format">分辨率： %9$s\n视频编码： %10$s\n色彩格式： %11$s\n解码器： %1$s\n视频 FPS： %2$s\n输出 FPS： %3$s\n丢帧： %4$d / %5$s 秒\n视频码率： %6$s Mbps\n屏幕模式： %12$s / %7$s Hz\n隧道播放： %13$s\n音频输出： %8$s</string>
     <string name="luna_group_hdr">HDR</string>
     <string name="osd_season_number">第 %d 季</string>
     <string name="osd_episode_number">第 %d 集</string>
+    <string name="video_statistics_on">开启</string>
+    <string name="video_statistics_off">关闭</string>
 </resources>
