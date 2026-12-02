@@ -22,6 +22,14 @@ class PlayerTimerController(
     private val clockViews: List<TextView>
 ) {
     private var controlsTimerJob: Job? = null
+    var controlsTimeoutMs: Long = 5000L
+        set(value) {
+            if (field == value) return
+            field = value
+            val wasRunning = controlsTimerJob?.isActive == true
+            stopControlsTimer()
+            if (wasRunning && value > 0) resetControlsTimer()
+        }
     private val controlsDeadline = ControlsAutoHideDeadline()
     private var clockJob: Job? = null
 
@@ -66,7 +74,11 @@ class PlayerTimerController(
     // coroutine for every repeated DPAD event. The existing job wakes at most once
     // at its old deadline, then sleeps for the remaining time.
     fun resetControlsTimer() {
-        controlsDeadline.reset(SystemClock.uptimeMillis())
+        if (controlsTimeoutMs <= 0L) {
+            stopControlsTimer()
+            return
+        }
+        controlsDeadline.reset(SystemClock.uptimeMillis(), controlsTimeoutMs)
         if (controlsTimerJob?.isActive == true) return
         controlsTimerJob = scope.launch {
             while (isActive) {
@@ -98,8 +110,8 @@ class PlayerTimerController(
 internal class ControlsAutoHideDeadline {
     private var deadline: Long? = null
 
-    fun reset(now: Long) {
-        deadline = now + 5000L
+    fun reset(now: Long, timeoutMs: Long = 5000L) {
+        deadline = if (timeoutMs > 0L) now + timeoutMs else null
     }
 
     fun remaining(now: Long): Long? = deadline?.let { (it - now).coerceAtLeast(0L) }
