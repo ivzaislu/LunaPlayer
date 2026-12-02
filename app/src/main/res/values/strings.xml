@@ -91,7 +91,7 @@
     <string name="pref_hdr10plus">HDR10+ metadata</string>
     <string name="pref_hdr10plus_desc">Dynamic HDR10+ metadata. Turn off if the TV shows HDR10+ wrong: such videos then play as HDR10 (MKV, MP4, TS)</string>
     <string name="pref_tunneling">Tunneled Playback</string>
-    <string name="pref_tunneling_summary">Tunneling allows video to bypass the app and Android framework code, which can provide more efficient rendering of 4K/HDR content, but may not work on all devices.\nWarning!!! With tunneled playback, video processing and synchronization are handled by the end device, so some player features will not work with this option.</string>
+    <string name="pref_tunneling_summary">Uses the device tunneling path for supported audio and video. May improve playback on compatible devices; some processing and player features may be unavailable.</string>
     <string name="pref_hd_audio_iec">Lossless HD audio (IEC 61937)</string>
     <string name="pref_hd_audio_iec_summary">Send DTS-HD MA and TrueHD/Atmos to the receiver unchanged over HDMI, the way Kodi does. Needed on Fire TV, which otherwise sends only the DTS core. Turn off if the receiver plays noise or silence.</string>
     <string name="pref_map_dv">Dolby Vision mode</string>
@@ -105,8 +105,8 @@
     <string name="pref_afr_fps_correction_desc">Convert 24/30/60 to 23.976/29.97/59.94</string>
     <string name="pref_afr_double_refresh">Double refresh rate</string>
     <string name="pref_afr_double_refresh_desc">Use a multiple refresh rate for smoother UI (recommended)</string>
-    <string name="pref_afr_skip_24">Skip 24Hz</string>
-    <string name="pref_afr_skip_24_desc">Do not switch refresh rate if the video is 24fps</string>
+    <string name="pref_afr_skip_24">Do not switch for 24 FPS</string>
+    <string name="pref_afr_skip_24_desc">Do not change display refresh for 24 FPS video.</string>
     <string name="pref_afr_skip_shorts">Skip short videos</string>
     <string name="pref_afr_skip_shorts_desc">Do not apply AFR to videos shorter than 60 seconds</string>
     <string name="pref_afr_pause">Pause when switching AFR</string>
@@ -404,7 +404,7 @@
     <string name="settings_cat_network">Network and buffer</string>
     <string name="update_channel_unconfigured">Update channel not configured</string>
     <string name="osd_subtitle_badge">Sub: %s</string>
-    <string name="pref_av1_throughput">AV1: parallel decoding (experimental)</string>
+    <string name="pref_av1_throughput">AV1: increased dav1d throughput (experimental)</string>
     <string name="pref_av1_throughput_desc">More frames processed in parallel by software dav1d; may increase memory use. Video quality stays unchanged.</string>
     <string name="track_number">Track %d</string>
     <string name="track_forced">Forced</string>
@@ -422,7 +422,7 @@
     <string name="luna_group_playback">Resume and transitions</string>
     <string name="luna_group_modes">Playback modes</string>
     <string name="luna_group_osd">On-screen display</string>
-    <string name="luna_group_decoding">Decoding and HDR</string>
+    <string name="luna_group_decoding">Decoding</string>
     <string name="luna_group_tracks">Track selection</string>
     <string name="luna_group_processing">Audio processing</string>
     <string name="luna_group_remote">Remote control</string>
@@ -466,4 +466,14 @@
     <string name="av1_decoder_system">System</string>
     <string name="av1_decoder_auto">Auto</string>
     <string name="av1_decoder_prefer_software">Software preferred</string>
+    <string name="pref_default_resize_mode">Default scaling</string>
+    <string name="pref_default_resize_mode_desc">Used when no remembered scaling mode takes priority.</string>
+    <string name="pref_default_zoom_scale">Custom zoom size</string>
+    <string name="pref_default_zoom_scale_desc">Magnification used in custom zoom mode (100–200%).</string>
+    <string name="pref_default_aspect_ratio">Default aspect ratio</string>
+    <string name="pref_default_aspect_ratio_desc">Initial aspect ratio for playback.</string>
+    <string name="pref_video_statistics">Extended video information</string>
+    <string name="pref_video_statistics_desc">Show decoder, FPS, dropped frames per sample, bitrate and display refresh in the OSD.</string>
+    <string name="video_statistics_format">Decoder: %1$s · Source: %2$s FPS · Output: %3$s FPS\nDropped: %4$d / %5$s s · Bitrate: %6$s Mbps · Display: %7$s Hz</string>
+    <string name="luna_group_hdr">HDR</string>
 </resources>
