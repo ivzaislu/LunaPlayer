@@ -175,8 +175,8 @@ class PlayerUiControllerTest {
             val item = com.lunaplayer.model.MediaItem(android.net.Uri.parse("https://example.com/video"))
             ui.showPlaylistDialog(listOf(item), item.uuid, true, false, false, true,
                 onItemSelected = {}, onDismiss = { dismissed++ })
-            val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog()
-            val recycler = dialog.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.playlist_recycler)
+            val dialog = requireNotNull(org.robolectric.shadows.ShadowDialog.getLatestDialog())
+            val recycler = requireNotNull(dialog.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.playlist_recycler))
             val adapter = recycler.adapter as com.lunaplayer.ui.adapter.PlaylistAdapter
             assertEquals(listOf(item), adapter.currentList)
             assertTrue(ui.isPlaylistDialogShowing)
