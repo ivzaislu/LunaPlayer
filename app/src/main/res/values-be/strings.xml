@@ -517,4 +517,17 @@
     <string name="pref_seek_first_arrow">Перамотка з першага націскання</string>
     <string name="pref_seek_first_arrow_desc">Пачынаць перамотку адразу, а не толькі адкрываць панэль кіравання.</string>
     <string name="luna_group_iptv">IPTV</string>
+    <string name="luna_group_app_general">Асноўнае</string>
+    <string name="luna_group_app_information">Інфармацыя</string>
+    <string name="pref_clear_cache">Ачысціць кэш</string>
+    <string name="pref_clear_cache_desc">Выдаліць захаваныя на дыску постары і лагатыпы каналаў. Прайграванне і абнаўленні не закранаюцца.</string>
+    <string name="clear_cache_title">Ачысціць кэш выяў?</string>
+    <string name="clear_cache_done">Кэш выяў ачышчаны</string>
+    <string name="clear_cache_failed">Не ўдалося ачысціць кэш выяў</string>
+    <string name="pref_clear_history">Ачысціць гісторыю прагляду</string>
+    <string name="pref_clear_history_desc">Выдаліць спіс «Працягнуць прагляд». Захаваныя пазіцыі і плэйлісты застануцца.</string>
+    <string name="clear_history_title">Ачысціць гісторыю прагляду? Пазіцыі прайгравання захаваюцца.</string>
+    <string name="clear_history_done">Гісторыя прагляду ачышчана</string>
+    <string name="maintenance_clear">Ачысціць</string>
+    <string name="app_about_legal_hint">Прававая інфармацыя</string>
 </resources>
