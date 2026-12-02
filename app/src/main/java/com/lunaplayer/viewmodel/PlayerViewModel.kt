@@ -200,6 +200,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     // Quality & Info
     private val _videoResolution = MutableLiveData<String>()
     val videoResolution: LiveData<String> = _videoResolution
+    internal var videoBadgeParts: MediaFormatHelper.VideoBadgeParts? = null
+        private set
     private val _videoStatistics = MutableLiveData<PlayerManager.VideoStatistics?>()
     internal val videoStatistics: LiveData<PlayerManager.VideoStatistics?> = _videoStatistics
     private val _tunnelingActive = MutableLiveData(false)
@@ -1153,6 +1155,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private fun handleMediaItemTransition(mediaItem: Media3MediaItem?) {
+        videoBadgeParts = null
         _videoResolution.value = ""
         afrAppliedForCurrentItem = false
         fpsDetector.stop(player)
@@ -1324,7 +1327,9 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             fps = tryGetFpsFromDeepSources()
         }
 
-        _videoResolution.postValue(MediaFormatHelper.shortVideoBadge(format, fps))
+        val parts = MediaFormatHelper.videoBadgeParts(format, fps)
+        videoBadgeParts = parts
+        _videoResolution.postValue(parts.shortLabel())
 
         // ЛОГИКА ТРИГГЕРА AFR
         if (!afrAppliedForCurrentItem) {
