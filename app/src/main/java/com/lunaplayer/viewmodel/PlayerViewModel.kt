@@ -640,7 +640,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             setActiveSkipSegment(null)
             return
         }
-        val mode = repository.getSegmentSkipMode(segment.kind == JustPlusSegments.Kind.CREDITS)
+        val mode = repository.getSegmentSkipMode()
         if (mode == SettingsRepository.SEGMENT_SKIP_OFF) {
             setActiveSkipSegment(null)
             return
@@ -1937,19 +1937,16 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         val subtitle = currentSubtitleTrack.value?.let { TrackLogic.buildTrackLabel(it, context) }.orEmpty()
         return PlaybackMenuLogic.mainItems(
             context, audio, subtitle, audioMenuCount(), (subtitleOptions.size - 1).coerceAtLeast(0),
-            _playbackSpeed.value ?: 1f, repository.getSegmentSkipMode(false),
-            repository.getSegmentSkipMode(true), repository.isDynamicRangeCompressionEnabled()
+            _playbackSpeed.value ?: 1f, repository.getSegmentSkipMode(),
+            repository.isDynamicRangeCompressionEnabled()
         )
     }
 
-    fun getSegmentMenuItems(context: Context): List<MenuItem> =
-        PlaybackMenuLogic.segmentItems(context, repository.getSegmentSkipMode(false), repository.getSegmentSkipMode(true))
+    fun getSegmentModeItems(context: Context): List<MenuItem> =
+        PlaybackMenuLogic.segmentModeItems(context, repository.getSegmentSkipMode())
 
-    fun getSegmentModeItems(context: Context, credits: Boolean): List<MenuItem> =
-        PlaybackMenuLogic.segmentModeItems(context, repository.getSegmentSkipMode(credits))
-
-    fun setQuickSegmentMode(credits: Boolean, mode: Int) {
-        repository.setSegmentSkipMode(credits, mode)
+    fun setQuickSegmentMode(mode: Int) {
+        repository.setSegmentSkipMode(mode)
         updateSkipSegment()
     }
 
