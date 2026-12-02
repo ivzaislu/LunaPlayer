@@ -270,17 +270,17 @@
     <string name="settings_cat_audio">音频</string>
     <string name="settings_cat_subtitles">字幕</string>
     <string name="settings_cat_control">控制</string>
-    <string name="pref_subtitle_style">字幕样式</string>
-    <string name="pref_subtitle_style_desc">字体、大小、颜色、背景和描边（带预览）</string>
+    <string name="pref_subtitle_style">字幕外观</string>
+    <string name="pref_subtitle_style_desc">实时预览文字大小、颜色、背景和位置</string>
     <string name="sub_opt_font">字体</string>
-    <string name="sub_opt_size">大小</string>
+    <string name="sub_opt_size">文字大小</string>
     <string name="sub_opt_color">文字颜色</string>
     <string name="sub_opt_background">背景</string>
     <string name="sub_opt_edge">描边</string>
     <string name="sub_opt_edge_color">描边颜色</string>
-    <string name="sub_opt_position">底部边距</string>
+    <string name="sub_opt_position">位置</string>
     <string name="sub_opt_embedded">文件中的样式 (ASS/SSA)</string>
-    <string name="sub_opt_reset">恢复默认</string>
+    <string name="sub_opt_reset">重置外观</string>
     <string name="sub_option_prev">上一个值</string>
     <string name="sub_option_next">下一个值</string>
     <string name="sub_preview_text">字幕预览\n敏捷的棕色狐狸跳过了懒狗</string>
@@ -489,4 +489,12 @@
     <string name="clear_audio_memory_done">已清除音频记忆</string>
     <string name="pref_sound_leveling">音量均衡（DRC）</string>
     <string name="pref_sound_leveling_desc">增强较轻的声音并降低响亮峰值。仅适用于 PCM，不适用于直通或隧道模式。更改后从当前位置重新开始播放。</string>
+    <string name="sub_simple_small">小</string>
+    <string name="sub_simple_medium">中</string>
+    <string name="sub_simple_large">大</string>
+    <string name="sub_simple_translucent">半透明</string>
+    <string name="sub_simple_black">黑色</string>
+    <string name="sub_simple_lower">较低</string>
+    <string name="sub_simple_normal">默认</string>
+    <string name="sub_simple_higher">较高</string>
 </resources>
