@@ -28,6 +28,10 @@ import com.lunaplayer.logic.OpenSourceLicenses
 import com.lunaplayer.logic.UpdateInfo
 import com.lunaplayer.model.MenuItem
 import com.lunaplayer.model.PlaybackSpeed
+import com.lunaplayer.model.ResizeMode
+import com.lunaplayer.model.AspectRatioMode
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.decoder.av1.Dav1dLibrary
 import com.lunaplayer.player.DoviBridge
 import com.lunaplayer.ui.adapter.SideMenuAdapter
 import com.lunaplayer.ui.controller.AudioMixDialogController
@@ -510,6 +514,50 @@ internal class GlobalSettingsScreen(
 
         settingsViewModel.isRememberZoomEnabled.observe(owner) { switchRememberZoom.isChecked = it }
 
+        fun resizeLabel(mode: ResizeMode): String = getString(when (mode) {
+            ResizeMode.FIT -> R.string.resize_mode_fit
+            ResizeMode.ZOOM -> R.string.resize_mode_zoom
+            ResizeMode.SCALE -> R.string.resize_mode_scale
+            ResizeMode.FILL -> R.string.resize_mode_fill
+        })
+        fun aspectLabel(mode: AspectRatioMode): String = mode.label ?: getString(R.string.aspect_ratio_auto)
+        findViewById<View>(R.id.item_default_resize_mode).setOnClickListener {
+            val modes = ResizeMode.entries
+            showSingleChoiceDialog(getString(R.string.pref_default_resize_mode), modes.map(::resizeLabel),
+                modes.indexOf(settingsViewModel.defaultResizeMode.value ?: ResizeMode.FIT)) {
+                settingsViewModel.setDefaultResizeMode(modes[it])
+            }
+        }
+        findViewById<View>(R.id.item_default_aspect_ratio).setOnClickListener {
+            val modes = AspectRatioMode.entries
+            showSingleChoiceDialog(getString(R.string.pref_default_aspect_ratio), modes.map(::aspectLabel),
+                modes.indexOf(settingsViewModel.defaultAspectRatio.value ?: AspectRatioMode.AUTO)) {
+                settingsViewModel.setDefaultAspectRatio(modes[it])
+            }
+        }
+        findViewById<View>(R.id.item_default_zoom_scale).setOnClickListener {
+            val current = settingsViewModel.defaultZoomScale.value ?: 115
+            val values = ((100..200 step 5).toList() + current).distinct().sorted()
+            showSingleChoiceDialog(getString(R.string.pref_default_zoom_scale),
+                values.map { getString(R.string.percentage_int_format, it) }, values.indexOf(current)) {
+                settingsViewModel.setDefaultZoomScale(values[it])
+            }
+        }
+        val statsSwitch = findViewById<SwitchCompat>(R.id.switch_video_statistics)
+        findViewById<View>(R.id.item_video_statistics).setOnClickListener {
+            settingsViewModel.setVideoStatisticsEnabled(!statsSwitch.isChecked)
+        }
+        settingsViewModel.defaultResizeMode.observe(owner) {
+            findViewById<TextView>(R.id.text_default_resize_mode_value).text = resizeLabel(it)
+        }
+        settingsViewModel.defaultAspectRatio.observe(owner) {
+            findViewById<TextView>(R.id.text_default_aspect_ratio_value).text = aspectLabel(it)
+        }
+        settingsViewModel.defaultZoomScale.observe(owner) {
+            findViewById<TextView>(R.id.text_default_zoom_scale_value).text = getString(R.string.percentage_int_format, it)
+        }
+        settingsViewModel.videoStatisticsEnabled.observe(owner) { statsSwitch.isChecked = it }
+
         itemDecoder = findViewById(R.id.item_decoder)
 
         textDecoderDesc = findViewById(R.id.text_decoder_desc)
@@ -558,7 +606,17 @@ internal class GlobalSettingsScreen(
 
         switchAfrSkipShorts = findViewById(R.id.switch_afr_skip_shorts)
 
-        itemDecoder.setOnClickListener { settingsViewModel.toggleVideoDecoderPriority() }
+        val dav1dAvailable = runCatching { Dav1dLibrary.isAvailable() }.getOrDefault(false)
+        val av1Modes = listOf(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF,
+            DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON,
+            DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
+        itemDecoder.setOnClickListener {
+            val current = settingsViewModel.videoDecoderPriority.value ?: DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON
+            showSingleChoiceDialog(getString(R.string.pref_video_decoder),
+                av1Modes.map { getString(settingsViewModel.getAv1DecoderLabelResId(it)) }, av1Modes.indexOf(current)) {
+                settingsViewModel.setVideoDecoderPriority(av1Modes[it])
+            }
+        }
 
         findViewById<View>(R.id.item_av1_throughput).setOnClickListener {
             settingsViewModel.toggleAv1Throughput(!findViewById<SwitchCompat>(R.id.switch_av1_throughput).isChecked)
@@ -606,7 +664,13 @@ internal class GlobalSettingsScreen(
         }
 
         itemAfrPause.setOnClickListener {
-            settingsViewModel.cycleAfrPause()
+            val values = (0..5000 step 1000).toList()
+            val options = values.map { if (it == 0) getString(R.string.afr_pause_none)
+                else getString(R.string.afr_pause_format, it / 1000f) }
+            showSingleChoiceDialog(getString(R.string.pref_afr_pause), options,
+                values.indexOf(settingsViewModel.afrPauseMs.value ?: 2000)) {
+                settingsViewModel.setAfrPause(values[it])
+            }
         }
 
         itemAfrSkipShorts.setOnClickListener {
@@ -618,8 +682,12 @@ internal class GlobalSettingsScreen(
         }
 
         settingsViewModel.videoDecoderPriority.observe(owner) { mode ->
-            textDecoderValue.setText(settingsViewModel.getAv1DecoderLabelResId(mode))
-            textDecoderDesc.setText(settingsViewModel.getDecoderDescResId(mode, video = true))
+            val effectiveMode = if (dav1dAvailable) mode else DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF
+            textDecoderValue.setText(settingsViewModel.getAv1DecoderLabelResId(effectiveMode))
+            textDecoderDesc.setText(settingsViewModel.getDecoderDescResId(effectiveMode, video = true))
+            itemDecoder.isEnabled = dav1dAvailable
+            findViewById<View>(R.id.item_av1_throughput).isVisible =
+                dav1dAvailable && mode != DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF
         }
 
         settingsViewModel.isTunnelingEnabled.observe(owner) { switchTunneling.isChecked = it }
@@ -630,7 +698,7 @@ internal class GlobalSettingsScreen(
             textDvValue.text = when (mode) {
                 SettingsRepository.DV_MODE_OFF -> getString(R.string.dv_mode_off)
                 SettingsRepository.DV_MODE_AUTO -> getString(R.string.dv_mode_auto)
-                SettingsRepository.DV_MODE_CONVERT -> getString(R.string.dv_mode_convert)
+                SettingsRepository.DV_MODE_CONVERT -> getString(if (DoviBridge.isAvailable()) R.string.dv_mode_convert else R.string.dv_mode_auto)
                 else -> getString(R.string.dv_mode_always)
             }
         }
