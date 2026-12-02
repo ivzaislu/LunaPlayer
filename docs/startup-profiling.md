@@ -56,6 +56,42 @@ review before sharing.
 - `LunaSettings firstPageReady` and `pageReady`: initial and category page
   readiness. Test immediate open, cached reopen and rapid navigation.
 
+## Investigate resource lifetime warnings
+
+If Logcat reports `A resource failed to call release/dispose`, that text alone
+does not identify the allocating code. Use a separate diagnostic run of the
+`performance` APK (see signing note above). Before starting the app:
+
+```sh
+adb shell setprop log.tag.LunaResource DEBUG
+adb shell am force-stop com.justplus.player.luna
+```
+
+Open and close the same video several times; include opening/closing the playlist
+and settings if those actions reproduce the warnings. Then collect:
+
+```sh
+adb logcat -d -s LunaResource StrictMode System LunaStartup
+adb shell dumpsys meminfo com.justplus.player.luna
+```
+
+Check for `Resource lifetime diagnostics enabled`. The opt-in StrictMode VM policy
+logs allocation stack traces for supported leaked closables, registration and
+SQLite objects. It cannot catch every native/vendor resource or prove the absence
+of a leak. Memory snapshots should be taken at comparable lifecycle points;
+buffer allocations and garbage collection are not by themselves evidence of a leak.
+Do not force GC or compare startup speed with diagnostics enabled.
+
+Turn diagnostics off before the next performance measurement:
+
+```sh
+adb shell setprop log.tag.LunaResource INFO
+adb shell am force-stop com.justplus.player.luna
+```
+
+If the firmware refuses the property change or no diagnostic marker appears,
+the diagnostic run is not enabled. Review logs for sensitive paths before sharing.
+
 ## ART / Baseline Profiles
 
 First inspect the device's dexopt state using `adb shell dumpsys package dexopt`.
