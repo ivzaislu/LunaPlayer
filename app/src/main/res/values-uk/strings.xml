@@ -457,6 +457,8 @@
     <string name="pref_default_aspect_ratio_desc">Початкове співвідношення сторін під час відтворення.</string>
     <string name="pref_video_statistics">Розширена інформація про відео</string>
     <string name="pref_video_statistics_desc">Показувати декодер, FPS, пропуски за інтервал, бітрейт і частоту екрана в OSD.</string>
-    <string name="video_statistics_format">Декодер: %1$s · Відео: %2$s FPS · Виведення: %3$s FPS\nПропуски: %4$d / %5$s с · Бітрейт: %6$s Мбіт/с · Екран: %7$s Гц</string>
+    <string name="video_statistics_format">Декодер: %1$s\nFPS відео: %2$s\nFPS виведення: %3$s\nПропуски: %4$d / %5$s с\nБітрейт: %6$s Мбіт/с\nЕкран: %7$s Гц\nАудіовихід: %8$s</string>
     <string name="luna_group_hdr">HDR</string>
+    <string name="osd_season_number">Сезон %d</string>
+    <string name="osd_episode_number">Серія %d</string>
 </resources>
