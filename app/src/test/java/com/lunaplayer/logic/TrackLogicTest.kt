@@ -151,4 +151,23 @@ class TrackLogicTest {
         assertFalse(TrackLogic.sameLanguage("ext", "ext"))
         assertFalse(TrackLogic.sameLanguage(null, "en"))
     }
+
+    @Test
+    fun `ordinary OSD describes input audio without output path`() {
+        assertEquals("AAC 2.0", TrackLogic.sourceAudioBadge(option(audio(null, null, MimeTypes.AUDIO_AAC, 2))))
+        assertEquals("RU  AC3 5.1", TrackLogic.sourceAudioBadge(option(audio(null, "ru", MimeTypes.AUDIO_AC3, 6))))
+        assertEquals("", TrackLogic.sourceAudioBadge(option(null, isOff = true)))
+    }
+
+    @Test
+    fun `structured video badge uses resolved FPS even when format does not declare it`() {
+        val format = Format.Builder().setSampleMimeType(MimeTypes.VIDEO_H264)
+            .setWidth(1920).setHeight(1080).build()
+        val parts = com.lunaplayer.utils.MediaFormatHelper.videoBadgeParts(format, 23.976f)
+        assertEquals("1080p", parts.resolution)
+        assertEquals("AVC", parts.codec)
+        assertEquals("23.976fps", parts.fps)
+        assertEquals(23.976f, requireNotNull(parts.sourceFps), 0.001f)
+        assertEquals("", com.lunaplayer.utils.MediaFormatHelper.videoBadgeParts(format, -1f).fps)
+    }
 }
