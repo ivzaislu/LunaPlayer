@@ -267,4 +267,13 @@ class SettingsNavigationControllerTest {
                 SettingsNavigationController.initialPageLayout(null, id))
         }
     }
+
+    @Test
+    fun `new sound preferences route to audio page`() {
+        for (id in listOf(R.id.item_just_plus_dub_memory, R.id.item_clear_audio_memory,
+            R.id.item_sound_leveling)) {
+            assertEquals(R.layout.luna_settings_page_audio,
+                SettingsNavigationController.initialPageLayout(null, id))
+        }
+    }
 }
