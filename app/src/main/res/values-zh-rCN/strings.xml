@@ -180,7 +180,7 @@
     <string name="buffer_panel">控制栏上方</string>
     <string name="buffer_clock">在时钟旁边和信息面板中</string>
     <string name="pref_buffer_size">缓冲区大小</string>
-    <string name="pref_buffer_size_desc">用于缓冲网络视频的内存。“自动”保持 15–50 秒的预读：剩余不足 15 秒时继续加载，达到 50 秒时停止。设置为 MB 时，播放器会一直预加载直到填满该容量。本地文件始终使用“自动”</string>
+    <string name="pref_buffer_size_desc">自动：在内存预算内最多缓存 50 秒视频。手动：预加载至所选内存大小。不影响本地文件。</string>
     <string name="buffer_size_auto">自动</string>
     <string name="buffer_size_mb">%d MB</string>
     <string name="buffer_percentage">缓冲: %d%%</string>
@@ -406,7 +406,7 @@
     <string name="track_external_voice">外部配音</string>
     <string name="track_quality_auto">自动</string>
     <string name="track_video_bitrate">%.1f Mb/s</string>
-    <string name="luna_page_playback_description">继续播放、剧集切换和播放模式</string>
+    <string name="luna_page_playback_description">播放、剧集、片段和缓冲</string>
     <string name="luna_page_ui_description">屏幕信息和播放器控件</string>
     <string name="luna_page_video_description">解码、HDR 和屏幕刷新率</string>
     <string name="luna_page_audio_description">音轨选择、解码和音频输出</string>
@@ -503,4 +503,9 @@
     <string name="pref_subtitle_memory_desc">将手动字幕选择（包括关闭）应用于当前播放列表中匹配的字幕轨道。</string>
     <string name="pref_subtitle_strict_language">仅首选语言</string>
     <string name="pref_subtitle_strict_language_desc">设置首选语言后，自动选择仅限该语言。手动选择及外部明确指定的选项不受限制。</string>
+    <string name="luna_group_buffering">缓冲</string>
+    <string name="pref_buffer_mode">网络视频缓冲</string>
+    <string name="buffer_mode_auto">自动（推荐）</string>
+    <string name="buffer_mode_manual">手动</string>
+    <string name="buffer_limit_mb">缓冲内存上限：%d MB</string>
 </resources>
