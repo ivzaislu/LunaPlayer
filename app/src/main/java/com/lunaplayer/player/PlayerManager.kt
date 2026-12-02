@@ -161,8 +161,11 @@ class PlayerManager(
 
     internal data class VideoStatistics(
         val decoder: String?, val sourceFps: Float?, val renderedFps: Double,
-        val droppedFrames: Int, val elapsedMs: Long, val bitrate: Int?
+        val droppedFrames: Int, val elapsedMs: Long, val bitrate: Int?,
+        val width: Int, val height: Int, val codec: String?, val colorFormat: String?,
+        val tunneling: Boolean?
     )
+    private var tunnelingForStatistics: Boolean? = null
     internal var onVideoStatisticsChanged: ((VideoStatistics?) -> Unit)? = null
     private var lastVideoStatistics: VideoStatistics? = null
     internal var videoStatisticsEnabled = false
@@ -755,6 +758,7 @@ class PlayerManager(
                     onAudioOutputFormatChanged?.invoke("$encodingName $channelStr")
                 }
                 // Туннелирование касается видео (кадры идут прямо в аппаратный вывод), показывается у видео
+                tunnelingForStatistics = config.tunneling
                 onTunnelingChanged?.invoke(config.tunneling)
             }
 
@@ -762,6 +766,7 @@ class PlayerManager(
                 eventTime: AnalyticsListener.EventTime,
                 config: AudioSink.AudioTrackConfig
             ) {
+                tunnelingForStatistics = null
                 isDirectAudioOutput = false
             }
         })
@@ -1125,6 +1130,7 @@ class PlayerManager(
     }
 
     fun releasePlayer(isFinalRelease: Boolean = false, saveState: Boolean = true) {
+        tunnelingForStatistics = null
         videoDecoderName = null
         resetVideoFrameSample()
         exoPlayer?.let { player ->
@@ -1211,7 +1217,10 @@ class PlayerManager(
             publishVideoStatistics(VideoStatistics(videoDecoderName,
                 format.frameRate.takeIf { it.isFinite() && it > 0f },
                 report.renderedFps, report.dropped, report.elapsedMs,
-                format.bitrate.takeIf { it > 0 }))
+                format.bitrate.takeIf { it > 0 },
+                format.width, format.height,
+                MediaFormatHelper.getShortVideoCodecName(format).takeIf { it.isNotBlank() },
+                MediaFormatHelper.videoColorFormat(format), tunnelingForStatistics))
         }
         // A single prerendered frame or READY alone is not proof that video is moving.
         if (report.rendered > 1 && (positionDelta ?: 0L) > 0L) {
