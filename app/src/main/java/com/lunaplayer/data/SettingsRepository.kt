@@ -342,11 +342,13 @@ class SettingsRepository private constructor(context: Context) {
     fun setBufferDisplayMode(mode: Int) = prefs.edit { putInt("buffer_display_mode", mode) }
 
     // Размер буфера сетевого видео в мегабайтах (BUFFER_SIZE_AUTO = текущие параметры плеера)
+    fun getBufferLimitMB(): Int = NetworkBufferLoadControl.maxBufferBytesForHeap() / 1024 / 1024
+
     fun getTargetBufferOptions(): List<Int> {
         val bufferSizeOptions = listOf(BUFFER_SIZE_AUTO, 16, 32, 48, 64, 96, 128, 160, 192, 224, 256, 320, 352, 384, 448, 512, 768, 1024)
 
         // Разрешаем выбирать буфер в пределах кучи с учетом резерва под UI (тот же лимит, что у плеера)
-        val safeLimit = NetworkBufferLoadControl.maxBufferBytesForHeap() / 1024 / 1024
+        val safeLimit = getBufferLimitMB()
 
         return bufferSizeOptions.filter { it == BUFFER_SIZE_AUTO || it <= safeLimit }
     }
