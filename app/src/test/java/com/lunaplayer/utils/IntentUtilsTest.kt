@@ -23,6 +23,28 @@ class IntentUtilsTest {
     )
 
     @Test
+    fun `internal extras use Luna identity and preserve browser history and M3U probing`() {
+        assertEquals("com.justplus.player.luna.history_kind", IntentUtils.EXTRA_HISTORY_KIND)
+        assertEquals("com.justplus.player.luna.history_source", IntentUtils.EXTRA_HISTORY_SOURCE)
+        assertEquals("com.justplus.player.luna.history_name", IntentUtils.EXTRA_HISTORY_NAME)
+        assertEquals("com.justplus.player.luna.force_m3u", IntentUtils.EXTRA_FORCE_M3U)
+
+        val intent = Intent().apply {
+            putExtra(IntentUtils.EXTRA_HISTORY_KIND, "playlist")
+            putExtra(IntentUtils.EXTRA_HISTORY_SOURCE, "https://example.com/playlist")
+            putExtra(IntentUtils.EXTRA_HISTORY_NAME, "My playlist")
+            putExtra(IntentUtils.EXTRA_FORCE_M3U, true)
+        }
+        val source = requireNotNull(IntentUtils.parseHistorySource(intent))
+        assertEquals("playlist", source.kind)
+        assertEquals("https://example.com/playlist", source.source)
+        assertEquals("My playlist", source.name)
+        assertTrue(IntentUtils.isForceM3u(intent))
+        assertNull(IntentUtils.parseHistorySource(Intent()))
+        assertEquals(false, IntentUtils.isForceM3u(Intent()))
+    }
+
+    @Test
     fun `single file with title, position as string, poster and headers`() {
         val intent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(Uri.parse("http://example.com/video.mp4"), "video/*")

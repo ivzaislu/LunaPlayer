@@ -49,6 +49,20 @@ class IdentityAuditTest(unittest.TestCase):
         self.assertTrue(any(p == 'README.md' for p, _ in result['legacy']))
         self.assertTrue(any(p.endswith('AndroidManifest.xml') for p, _ in result['graphics']))
 
+    def test_inventory_includes_tests_configuration_notices_and_paths(self):
+        for path in ('app/src/test/java/Legacy.kt', 'NOTICES.md', 'gradle.properties', 'scripts/example.py'):
+            self.write(path, 'DDD Video Player')
+        self.write('docs/dddplayer-history.md', 'Historical notes')
+        self.write('app/libs/example.aar', 'DDDPlayer')
+        result = self.run_audit()
+        found = {path for path, _ in result['legacy']}
+        self.assertTrue({'app/src/test/java/Legacy.kt', 'NOTICES.md', 'gradle.properties',
+                         'scripts/example.py'} <= found)
+        self.assertNotIn('app/libs/example.aar', found)
+        self.assertIn('app/libs/example.aar', result['skipped_binary'])
+        self.assertIn('docs/dddplayer-history.md', result['legacy_paths'])
+        self.assertIn(BRIDGE, result['legacy_paths'])
+
     def test_old_application_id_and_localized_label_fail(self):
         self.write('app/build.gradle.kts', 'namespace = "com.lunaplayer"\napplicationId = "top.rootu.dddplayer"\n')
         self.write('app/src/main/res/values-ru/strings.xml', '<resources><string name="app_name">DDDPlayer</string></resources>')

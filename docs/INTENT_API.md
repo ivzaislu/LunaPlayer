@@ -22,7 +22,7 @@ HLS (`application/vnd.apple.mpegurl`, `application/x-mpegURL`), `application/das
 Запуск из лаунчера (`ACTION_MAIN`) переводит на стартовый экран (`FileBrowserActivity`).
 
 Внутренние ключи стартового экрана (`IntentUtils.EXTRA_HISTORY_KIND/SOURCE/NAME`, `EXTRA_FORCE_M3U`) с префиксом
-`top.rootu.dddplayer.` внешним приложениям не нужны: по ним плеер ведет историю «Продолжить просмотр»
+`com.justplus.player.luna.` внешним приложениям не нужны: по ним плеер ведет историю «Продолжить просмотр»
 и принудительно проверяет ссылку плейлиста на M3U.
 Внутренний переход в глобальные настройки передаёт `IntentUtils.EXTRA_SETTINGS_DISPLAY_MODE` (Int, режим дисплея AFR) и `EXTRA_SETTINGS_OPENED_AT` (Long, elapsedRealtime для замера первого кадра). Внешний API не меняется.
 

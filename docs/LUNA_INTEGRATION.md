@@ -6,7 +6,7 @@ Luna Player — плеер для Android / Android TV. Сведения о пр
 
 - Название: Luna Player.
 - applicationId: `com.justplus.player.luna` — LAMPA APK выбирает протокол Just+ по префиксу `com.justplus.player`.
-- Namespace: `com.lunaplayer`. Исходники и тесты перенесены в новый пакет. Исключение — внутренний JNI-мост `top.rootu.dddplayer.player.DoviBridge` для совместимости с готовым libdovi AAR; основной код использует фасад в новом namespace. Старые строковые идентификаторы Intent сохранены для обратной совместимости.
+- Namespace: `com.lunaplayer`. Исходники и тесты перенесены в новый пакет. Исключение — внутренний JNI-мост `top.rootu.dddplayer.player.DoviBridge` для совместимости с готовым libdovi AAR; основной код использует фасад в новом namespace. Публичный action результата старого Intent API сохранён для обратной совместимости; внутренние ключи стартового экрана используют префикс `com.justplus.player.luna`.
 - Рабочая ветка: `master`.
 - Собственный канал обновлений Luna пока не настроен.
 

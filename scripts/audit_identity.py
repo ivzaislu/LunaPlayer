@@ -22,6 +22,7 @@ DECLARATION = re.compile(r'^\s*(?:package|import)\s+top\.rootu\.dddplayer(?:\.|\
 
 def audit(root, paths):
     errors, legacy, graphics, unscanned = [], [], [], []
+    legacy_paths, skipped_binary = [], []
 
     def require(condition, message):
         if not condition:
@@ -98,12 +99,11 @@ def audit(root, paths):
 
     # Только пути и номера строк: содержимое конфигурации не попадает в отчёт.
     for path in paths:
-        if not (path.startswith(('app/src/main/', 'dovi/src/main/', 'docs/', '.github/')) or
-                path in ('README.md', 'README_RU.md', 'AGENTS.md', 'settings.gradle.kts',
-                         'app/build.gradle.kts', 'dovi/build.gradle.kts', 'app/libs/README.md')):
-            continue
+        if LEGACY.search(path):
+            legacy_paths.append(path)
         file = root / path
         if file.suffix.lower() in BINARY_SUFFIXES:
+            skipped_binary.append(path)
             continue
         try:
             if file.is_symlink():
@@ -122,7 +122,8 @@ def audit(root, paths):
                 legacy.append((path, number))
             if GL.search(line):
                 graphics.append((path, number))
-    return dict(errors=errors, legacy=legacy, graphics=graphics, unscanned=unscanned)
+    return dict(errors=errors, legacy=legacy, legacy_paths=legacy_paths, graphics=graphics,
+                unscanned=unscanned, skipped_binary=skipped_binary)
 
 
 def report(result):
@@ -137,6 +138,12 @@ def report(result):
             print('None.')
         for path, number in result[key]:
             print(f'- {path}:{number}')
+    print('\n## Legacy file paths (review, not automatic removal)')
+    for path in result['legacy_paths']:
+        print(f'- {path}')
+    if not result['legacy_paths']:
+        print('None.')
+    print(f"\nBinary files excluded from text scan: {len(result['skipped_binary'])}")
     print('\n## Unscanned text')
     for path in result['unscanned']:
         print(f'- {path}')

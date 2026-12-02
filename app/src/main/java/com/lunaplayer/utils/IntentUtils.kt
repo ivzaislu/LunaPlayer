@@ -28,11 +28,11 @@ object IntentUtils {
     const val EXTRA_SETTINGS_OPENED_AT = "com.justplus.player.luna.settings_opened_at"
 
     // Внутренние ключи стартового экрана (FileBrowserActivity -> PlayerActivity), внешним приложениям не нужны
-    const val EXTRA_HISTORY_KIND = "top.rootu.dddplayer.history_kind"
-    const val EXTRA_HISTORY_SOURCE = "top.rootu.dddplayer.history_source"
-    const val EXTRA_HISTORY_NAME = "top.rootu.dddplayer.history_name"
+    const val EXTRA_HISTORY_KIND = "com.justplus.player.luna.history_kind"
+    const val EXTRA_HISTORY_SOURCE = "com.justplus.player.luna.history_source"
+    const val EXTRA_HISTORY_NAME = "com.justplus.player.luna.history_name"
     // Ссылка может быть плейлистом без расширения .m3u (например, get.php?...): проверить содержимое
-    const val EXTRA_FORCE_M3U = "top.rootu.dddplayer.force_m3u"
+    const val EXTRA_FORCE_M3U = "com.justplus.player.luna.force_m3u"
 
     /** Источник для истории "Продолжить просмотр" или null, если видео открыто не со стартового экрана. */
     fun parseHistorySource(intent: Intent): HistorySource? {
