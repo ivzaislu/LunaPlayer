@@ -434,4 +434,16 @@ class SettingsRepositoryTest {
         assertTrue(repo.isDynamicRangeCompressionEnabled())
         assertEquals("[]", prefs.getString("watch_history", null))
     }
+
+    @Test
+    fun `subtitle memory defaults on and strict language defaults off independently`() {
+        val repo = repo()
+        assertTrue(repo.isSubtitleMemoryEnabled())
+        assertFalse(repo.isStrictSubtitleLanguageEnabled())
+        repo.setSubtitleMemoryEnabled(false)
+        repo.setStrictSubtitleLanguageEnabled(true)
+        assertFalse(repo.isSubtitleMemoryEnabled())
+        assertTrue(repo.isStrictSubtitleLanguageEnabled())
+        assertEquals(SettingsRepository.SUB_AUTO_DEFAULT, repo.getSubtitleAutoMode())
+    }
 }
