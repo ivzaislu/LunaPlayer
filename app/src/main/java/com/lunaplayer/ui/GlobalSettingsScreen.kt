@@ -381,10 +381,6 @@ internal class GlobalSettingsScreen(
     }
 
     private fun bindUi() {
-        itemRememberZoom = findViewById(R.id.item_remember_zoom)
-
-        switchRememberZoom = findViewById(R.id.switch_remember_zoom)
-
         itemShowIndex = findViewById(R.id.item_show_index)
 
         switchShowIndex = findViewById(R.id.switch_show_index)
@@ -409,15 +405,19 @@ internal class GlobalSettingsScreen(
 
         textBufferDisplayValue = findViewById(R.id.text_buffer_display_value)
 
-        itemRememberZoom.setOnClickListener {
-            settingsViewModel.toggleRememberZoom(!switchRememberZoom.isChecked)
-        }
-
         itemShowIndex.setOnClickListener {
             settingsViewModel.toggleShowPlaylistIndex(!switchShowIndex.isChecked)
         }
 
-        itemShowClock.setOnClickListener { settingsViewModel.cycleClockTransparency() }
+        itemShowClock.setOnClickListener {
+            val values = listOf(SettingsRepository.CLOCK_OFF, 0, 20, 40, 60, 80)
+            val labels = values.map { if (it == SettingsRepository.CLOCK_OFF) getString(R.string.track_off)
+                else getString(R.string.percentage_int_format, it) }
+            showSingleChoiceDialog(getString(R.string.pref_show_clock), labels,
+                values.indexOf(settingsViewModel.clockTransparency.value ?: SettingsRepository.CLOCK_OFF)) {
+                settingsViewModel.setClockTransparency(values[it])
+            }
+        }
 
         itemControlButtons.setOnClickListener {
             val keys = availableOsdButtons()
@@ -437,7 +437,38 @@ internal class GlobalSettingsScreen(
             }
         }
 
-        itemPauseDim.setOnClickListener { settingsViewModel.cyclePauseDimLevel() }
+        val dimDelayRow = findViewById<View>(R.id.item_pause_dim_delay)
+        itemPauseDim.setOnClickListener {
+            val values = (0..100 step 10).toList()
+            val labels = values.map { if (it == 0) getString(R.string.track_off)
+                else getString(R.string.percentage_int_format, it) }
+            showSingleChoiceDialog(getString(R.string.pref_pause_dim), labels,
+                values.indexOf(settingsViewModel.pauseDimLevel.value ?: 60)) {
+                settingsViewModel.setPauseDimLevel(values[it])
+            }
+        }
+        fun secondsLabel(seconds: Int): String =
+            if (seconds == 0) getString(R.string.osd_hide_manual) else getString(R.string.interface_seconds, seconds)
+        findViewById<View>(R.id.item_osd_timeout).setOnClickListener {
+            val values = SettingsRepository.OSD_TIMEOUT_OPTIONS
+            showSingleChoiceDialog(getString(R.string.pref_osd_timeout), values.map(::secondsLabel),
+                values.indexOf(settingsViewModel.osdTimeoutSeconds.value ?: SettingsRepository.DEFAULT_OSD_TIMEOUT)) {
+                settingsViewModel.setOsdTimeoutSeconds(values[it])
+            }
+        }
+        dimDelayRow.setOnClickListener {
+            val values = SettingsRepository.PAUSE_DIM_DELAY_OPTIONS
+            showSingleChoiceDialog(getString(R.string.pref_pause_dim_delay), values.map(::secondsLabel),
+                values.indexOf(settingsViewModel.pauseDimDelaySeconds.value ?: SettingsRepository.DEFAULT_PAUSE_DIM_DELAY)) {
+                settingsViewModel.setPauseDimDelaySeconds(values[it])
+            }
+        }
+        settingsViewModel.osdTimeoutSeconds.observe(owner) {
+            findViewById<TextView>(R.id.text_osd_timeout_value).text = secondsLabel(it)
+        }
+        settingsViewModel.pauseDimDelaySeconds.observe(owner) {
+            findViewById<TextView>(R.id.text_pause_dim_delay_value).text = secondsLabel(it)
+        }
 
         settingsViewModel.hiddenControlButtons.observe(owner) { hidden ->
             val keys = availableOsdButtons()
@@ -446,8 +477,6 @@ internal class GlobalSettingsScreen(
             textControlButtonsValue.text = getString(R.string.pref_control_buttons_value, visible, total)
         }
 
-        settingsViewModel.isRememberZoomEnabled.observe(owner) { switchRememberZoom.isChecked = it }
-
         settingsViewModel.isShowPlaylistIndexEnabled.observe(owner) { switchShowIndex.isChecked = it }
 
         settingsViewModel.clockTransparency.observe(owner) { transparency ->
@@ -455,7 +484,8 @@ internal class GlobalSettingsScreen(
         }
 
         settingsViewModel.pauseDimLevel.observe(owner) { level ->
-            textPauseDimValue.text = if (level == 0) getString(R.string.track_off) else "$level%"
+            textPauseDimValue.text = if (level == 0) getString(R.string.track_off) else getString(R.string.percentage_int_format, level)
+            dimDelayRow.isVisible = level > 0
         }
 
         settingsViewModel.isShowInfoOnTrackChange.observe(owner) { switchTrackChangeInfo.isChecked = it }
@@ -470,6 +500,16 @@ internal class GlobalSettingsScreen(
     }
 
     private fun bindVideo() {
+        itemRememberZoom = findViewById(R.id.item_remember_zoom)
+
+        switchRememberZoom = findViewById(R.id.switch_remember_zoom)
+
+        itemRememberZoom.setOnClickListener {
+            settingsViewModel.toggleRememberZoom(!switchRememberZoom.isChecked)
+        }
+
+        settingsViewModel.isRememberZoomEnabled.observe(owner) { switchRememberZoom.isChecked = it }
+
         itemDecoder = findViewById(R.id.item_decoder)
 
         textDecoderDesc = findViewById(R.id.text_decoder_desc)
@@ -1046,7 +1086,9 @@ internal class GlobalSettingsScreen(
     }
 
     private fun availableOsdButtons(): List<String> = SettingsRepository.HIDEABLE_BUTTONS.filter {
-        !host.isLunaTv() || it != SettingsRepository.BUTTON_PIP
+        it != SettingsRepository.BUTTON_PIP || (!host.isLunaTv() &&
+            android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
+            host.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE))
     }
 
     private fun getControlButtonLabel(key: String): String = when (key) {
