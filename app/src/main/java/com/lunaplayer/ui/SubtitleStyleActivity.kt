@@ -42,45 +42,26 @@ class SubtitleStyleActivity : AppCompatActivity() {
     private lateinit var repository: SettingsRepository
     private lateinit var preview: SubtitleView
     private var style = SubtitleStyle()
-    private var previewMode = 0
-    private lateinit var previewModeValue: TextView
-    private val previewBackgrounds = listOf(
-        R.drawable.bg_subtitle_preview,
-        R.drawable.bg_luna_subtitle_dark,
-        R.drawable.bg_luna_subtitle_light
-    )
-    private val previewLabels = listOf(
-        R.string.luna_sub_preview_mixed,
-        R.string.luna_sub_preview_dark,
-        R.string.luna_sub_preview_light
-    )
-
-    private val options = listOf(
-        StyleOption(R.string.sub_opt_font, SubtitleStyleOptions.FONTS, true,
-            { it.font.coerceIn(SubtitleStyleOptions.FONTS.indices) },
-            { s, i -> s.copy(font = i) }),
-        StyleOption(R.string.sub_opt_size, SubtitleStyleOptions.SIZES, false,
-            { SubtitleStyleOptions.indexOf(SubtitleStyleOptions.SIZES, it.sizePercent) },
-            { s, i -> s.copy(sizePercent = SubtitleStyleOptions.SIZES[i].value) }),
-        StyleOption(R.string.sub_opt_color, SubtitleStyleOptions.TEXT_COLORS, true,
-            { SubtitleStyleOptions.indexOf(SubtitleStyleOptions.TEXT_COLORS, it.textColor) },
-            { s, i -> s.copy(textColor = SubtitleStyleOptions.TEXT_COLORS[i].value) }),
-        StyleOption(R.string.sub_opt_background, SubtitleStyleOptions.BACKGROUNDS, true,
-            { SubtitleStyleOptions.indexOf(SubtitleStyleOptions.BACKGROUNDS, it.backgroundColor) },
-            { s, i -> s.copy(backgroundColor = SubtitleStyleOptions.BACKGROUNDS[i].value) }),
-        StyleOption(R.string.sub_opt_edge, SubtitleStyleOptions.EDGE_TYPES, true,
-            { SubtitleStyleOptions.indexOf(SubtitleStyleOptions.EDGE_TYPES, it.edgeType) },
-            { s, i -> s.copy(edgeType = SubtitleStyleOptions.EDGE_TYPES[i].value) }),
-        StyleOption(R.string.sub_opt_edge_color, SubtitleStyleOptions.EDGE_COLORS, true,
-            { SubtitleStyleOptions.indexOf(SubtitleStyleOptions.EDGE_COLORS, it.edgeColor) },
-            { s, i -> s.copy(edgeColor = SubtitleStyleOptions.EDGE_COLORS[i].value) }),
-        StyleOption(R.string.sub_opt_position, SubtitleStyleOptions.BOTTOM_OFFSETS, false,
-            { SubtitleStyleOptions.indexOf(SubtitleStyleOptions.BOTTOM_OFFSETS, it.bottomPercent) },
-            { s, i -> s.copy(bottomPercent = SubtitleStyleOptions.BOTTOM_OFFSETS[i].value) }),
-        StyleOption(R.string.sub_opt_embedded, SubtitleStyleOptions.EMBEDDED, true,
-            { SubtitleStyleOptions.indexOf(SubtitleStyleOptions.EMBEDDED, it.applyEmbedded) },
-            { s, i -> s.copy(applyEmbedded = SubtitleStyleOptions.EMBEDDED[i].value) })
-    )
+    private val options by lazy {
+        val sizes = SubtitleStyleOptions.editorSizes(style.sizePercent)
+        val colors = SubtitleStyleOptions.editorColors(style.textColor)
+        val backgrounds = SubtitleStyleOptions.editorBackgrounds(style.backgroundColor)
+        val positions = SubtitleStyleOptions.editorPositions(style.bottomPercent)
+        listOf(
+            StyleOption(R.string.sub_opt_size, sizes, false,
+                { SubtitleStyleOptions.indexOf(sizes, it.sizePercent) },
+                { s, i -> s.copy(sizePercent = sizes[i].value) }),
+            StyleOption(R.string.sub_opt_color, colors, true,
+                { SubtitleStyleOptions.indexOf(colors, it.textColor) },
+                { s, i -> s.copy(textColor = colors[i].value) }),
+            StyleOption(R.string.sub_opt_background, backgrounds, true,
+                { SubtitleStyleOptions.indexOf(backgrounds, it.backgroundColor) },
+                { s, i -> s.copy(backgroundColor = backgrounds[i].value) }),
+            StyleOption(R.string.sub_opt_position, positions, false,
+                { SubtitleStyleOptions.indexOf(positions, it.bottomPercent) },
+                { s, i -> s.copy(bottomPercent = positions[i].value) })
+        )
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -88,7 +69,6 @@ class SubtitleStyleActivity : AppCompatActivity() {
 
         repository = SettingsRepository.getInstance(this)
         style = repository.getSubtitleStyle()
-        previewMode = (savedInstanceState?.getInt(STATE_PREVIEW_MODE) ?: 0).coerceIn(previewBackgrounds.indices)
 
         preview = findViewById(R.id.subtitle_preview)
         preview.setCues(listOf(Cue.Builder().setText(getString(R.string.sub_preview_text)).build()))
@@ -97,17 +77,10 @@ class SubtitleStyleActivity : AppCompatActivity() {
 
         val container = findViewById<LinearLayout>(R.id.subtitle_options)
         options.forEach { option -> container.addView(createOptionRow(container, option)) }
-        container.addView(createPreviewModeRow(container))
         container.addView(createResetRow(container))
 
         updateAll()
-        updatePreviewMode()
         container.getChildAt(0).requestFocus()
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.putInt(STATE_PREVIEW_MODE, previewMode)
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -151,41 +124,6 @@ class SubtitleStyleActivity : AppCompatActivity() {
         return row
     }
 
-    /** Фон предпросмотра не записывается в глобальные настройки. */
-    private fun createPreviewModeRow(container: LinearLayout): View {
-        val row = layoutInflater.inflate(R.layout.item_subtitle_option, container, false)
-        row.findViewById<TextView>(R.id.option_title).setText(R.string.luna_sub_preview_background)
-        previewModeValue = row.findViewById(R.id.option_value)
-
-        fun move(direction: Int) {
-            previewMode = (previewMode + direction + previewBackgrounds.size) % previewBackgrounds.size
-            updatePreviewMode()
-        }
-        row.setOnClickListener {
-            ChoiceDialog.show(this, getString(R.string.luna_sub_preview_background),
-                previewLabels.map { getString(it) }, previewMode) { index ->
-                previewMode = index
-                updatePreviewMode()
-            }
-        }
-        row.findViewById<ImageView>(R.id.option_prev).setOnClickListener { move(-1) }
-        row.findViewById<ImageView>(R.id.option_next).setOnClickListener { move(1) }
-        row.setOnKeyListener { _, key, event ->
-            if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
-            when (key) {
-                KeyEvent.KEYCODE_DPAD_LEFT -> { move(-1); true }
-                KeyEvent.KEYCODE_DPAD_RIGHT -> { move(1); true }
-                else -> false
-            }
-        }
-        return row
-    }
-
-    private fun updatePreviewMode() {
-        findViewById<View>(R.id.subtitle_preview_frame).setBackgroundResource(previewBackgrounds[previewMode])
-        previewModeValue.setText(previewLabels[previewMode])
-    }
-
     private fun createResetRow(container: LinearLayout): View {
         val row = layoutInflater.inflate(R.layout.item_subtitle_option, container, false)
         row.findViewById<TextView>(R.id.option_title).setText(R.string.sub_opt_reset)
@@ -226,7 +164,6 @@ class SubtitleStyleActivity : AppCompatActivity() {
             val color = when (option.titleRes) {
                 R.string.sub_opt_color -> style.textColor
                 R.string.sub_opt_background -> style.backgroundColor
-                R.string.sub_opt_edge_color -> style.edgeColor
                 else -> null
             }
             option.swatch.visibility = if (color == null) View.GONE else View.VISIBLE
@@ -242,7 +179,4 @@ class SubtitleStyleActivity : AppCompatActivity() {
         SubtitleStyleOptions.apply(preview, style)
     }
 
-    private companion object {
-        const val STATE_PREVIEW_MODE = "subtitle_preview_mode"
-    }
 }
