@@ -510,7 +510,7 @@
     <string name="buffer_limit_mb">缓冲内存上限：%d MB</string>
     <string name="pref_down_action">向下键操作</string>
     <string name="pref_down_action_desc">播放控制面板隐藏时的操作。</string>
-    <string name="down_action_controls">显示播放控制</string>
+    <string name="down_action_controls">先显示播放控制，再打开播放列表</string>
     <string name="down_action_playlist">打开播放列表</string>
     <string name="down_action_menu">打开侧边菜单</string>
     <string name="luna_group_seeking">快进与快退</string>
