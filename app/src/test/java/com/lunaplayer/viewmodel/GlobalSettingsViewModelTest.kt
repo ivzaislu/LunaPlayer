@@ -65,4 +65,19 @@ class GlobalSettingsViewModelTest {
             repository.setAutoPipEnabled(old)
         }
     }
+
+    @Test
+    fun `AV1 mode names preserve decoder priorities and audio labels`() {
+        val model = GlobalSettingsViewModel(RuntimeEnvironment.getApplication())
+        val modes = listOf(
+            androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF,
+            androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON,
+            androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
+        )
+        assertEquals(listOf(com.lunaplayer.R.string.av1_decoder_system,
+            com.lunaplayer.R.string.av1_decoder_auto,
+            com.lunaplayer.R.string.av1_decoder_prefer_software),
+            modes.map(model::getAv1DecoderLabelResId))
+        assertEquals(listOf("HW", "HW+", "SW"), modes.map(model::getDecoderValueString))
+    }
 }
