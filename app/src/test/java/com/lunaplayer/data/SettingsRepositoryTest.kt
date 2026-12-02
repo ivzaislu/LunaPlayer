@@ -323,4 +323,45 @@ class SettingsRepositoryTest {
         repo.setAv1ThroughputEnabled(false)
         assertEquals(before, repo.getHardSettingsSignature())
     }
+
+    @Test
+    fun `playback defaults retain auto advance preload and manual segment skip`() {
+        val repo = repo()
+        assertTrue(repo.isAutoAdvanceEnabled())
+        assertTrue(repo.isEpisodePreloadEnabled())
+        assertEquals(SettingsRepository.SEGMENT_SKIP_MANUAL, repo.getSegmentSkipMode())
+        val signature = repo.getHardSettingsSignature()
+        repo.setAutoAdvanceEnabled(false)
+        repo.setEpisodePreloadEnabled(false)
+        assertFalse(repo.isAutoAdvanceEnabled())
+        assertFalse(repo.isEpisodePreloadEnabled())
+        assertEquals(signature, repo.getHardSettingsSignature())
+    }
+
+    @Test
+    fun `matching legacy skip modes migrate without changing user choice`() {
+        prefs.edit {
+            putInt("segment_skip_intro", SettingsRepository.SEGMENT_SKIP_AUTO)
+            putInt("segment_skip_credits", SettingsRepository.SEGMENT_SKIP_AUTO)
+        }
+        val repo = repo()
+        assertEquals(SettingsRepository.SEGMENT_SKIP_AUTO, repo.getSegmentSkipMode())
+        assertFalse(prefs.contains("segment_skip_intro"))
+        assertFalse(prefs.contains("segment_skip_credits"))
+        repo.setSegmentSkipMode(SettingsRepository.SEGMENT_SKIP_OFF)
+        assertEquals(SettingsRepository.SEGMENT_SKIP_OFF, repo.getSegmentSkipMode())
+    }
+
+    @Test
+    fun `conflicting legacy skip modes migrate to button not automatic`() {
+        prefs.edit {
+            putInt("segment_skip_intro", SettingsRepository.SEGMENT_SKIP_AUTO)
+            putInt("segment_skip_credits", SettingsRepository.SEGMENT_SKIP_OFF)
+        }
+        val repo = repo()
+        assertEquals(SettingsRepository.SEGMENT_SKIP_MANUAL, repo.getSegmentSkipMode())
+        assertEquals(SettingsRepository.SEGMENT_SKIP_MANUAL, prefs.getInt("segment_skip_mode", -1))
+        assertFalse(prefs.contains("segment_skip_intro"))
+        assertFalse(prefs.contains("segment_skip_credits"))
+    }
 }
