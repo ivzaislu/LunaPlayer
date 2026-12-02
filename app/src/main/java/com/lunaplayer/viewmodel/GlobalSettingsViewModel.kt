@@ -195,6 +195,20 @@ class GlobalSettingsViewModel(application: Application) : AndroidViewModel(appli
     private val _subtitleAutoMode by refreshable { repository.getSubtitleAutoMode() }
     val subtitleAutoMode: LiveData<Int> get() = _subtitleAutoMode
 
+    private val _subtitleMemoryEnabled by refreshable { repository.isSubtitleMemoryEnabled() }
+    val subtitleMemoryEnabled: LiveData<Boolean> get() = _subtitleMemoryEnabled
+    fun setSubtitleMemoryEnabled(enabled: Boolean) {
+        repository.setSubtitleMemoryEnabled(enabled)
+        _subtitleMemoryEnabled.value = enabled
+    }
+
+    private val _strictSubtitleLanguageEnabled by refreshable { repository.isStrictSubtitleLanguageEnabled() }
+    val strictSubtitleLanguageEnabled: LiveData<Boolean> get() = _strictSubtitleLanguageEnabled
+    fun setStrictSubtitleLanguageEnabled(enabled: Boolean) {
+        repository.setStrictSubtitleLanguageEnabled(enabled)
+        _strictSubtitleLanguageEnabled.value = enabled
+    }
+
     fun setSubtitleAutoMode(mode: Int) {
         repository.setSubtitleAutoMode(mode)
         _subtitleAutoMode.value = mode
