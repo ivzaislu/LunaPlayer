@@ -1231,7 +1231,8 @@ class PlayerFragment : Fragment() {
                 hadZapPreview = true
                 val showIndex = SettingsRepository.getInstance(requireContext().applicationContext).isShowPlaylistIndexEnabled()
                 timerController.stopControlsTimer()
-                ui.showOsdWithData(item, viewModel.currentPlaylist.value?.size ?: 0, showIndex)
+                ui.showOsdWithData(item, viewModel.currentPlaylist.value?.size ?: 0, showIndex,
+                    fitPosters = viewModel.isM3uPlaylist.value == true)
             } else if (hadZapPreview) {
                 // Restore current item data and resume the shared OSD timeout.
                 hadZapPreview = false
@@ -1421,7 +1422,7 @@ class PlayerFragment : Fragment() {
             val showIndex = settingsRepo.isShowPlaylistIndexEnabled()
 
             // Передаем в UI
-            ui.loadPoster(posterUri, index, size, showIndex)
+            ui.loadPoster(posterUri, index, size, showIndex, fitPosters = viewModel.isM3uPlaylist.value == true)
         }
     }
 
@@ -1496,7 +1497,6 @@ class PlayerFragment : Fragment() {
         val tunnel = viewModel.tunnelingActive.value == true
         setInfoBadge(ui.badgeResolution, if (tunnel && resolution.isNotBlank()) "$resolution ↳" else resolution)
         setInfoBadge(ui.badgeCodec, parts?.codec.orEmpty())
-        setInfoBadge(ui.badgeFps, parts?.fps.orEmpty())
         setInfoBadge(ui.badgeHdr, parts?.hdr.orEmpty())
     }
 
