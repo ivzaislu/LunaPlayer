@@ -148,7 +148,7 @@ class PlayerFragment : Fragment() {
 
 
     @SuppressLint("ClickableViewAccessibility")
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View = startupTrace("fragment.createView") {
         val view = startupTrace("fragment.inflate") {
             val root = inflater.inflate(R.layout.player_fragment, container, false)
             StartupOsdInflater.install(root, inflater, (activity as? PlayerActivity)?.takeStartupOsd())
@@ -276,15 +276,16 @@ class PlayerFragment : Fragment() {
             true // Поглощаем событие
         }
 
-        return view
+        view
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) = startupTrace("fragment.viewCreated") {
         super.onViewCreated(view, savedInstanceState)
 
         // Сохраняем оригинальный режим ТВ при старте
-        val afrHelper = AutoFrameRateHelper.instance(requireContext())
-        afrHelper.saveOriginalState(requireActivity())
+        startupTrace("fragment.afrSave") {
+            AutoFrameRateHelper.instance(requireContext()).saveOriginalState(requireActivity())
+        }
 
         view.requestFocus()
         view.viewTreeObserver.addOnWindowFocusChangeListener(skipWindowFocusListener)
@@ -307,8 +308,8 @@ class PlayerFragment : Fragment() {
                 }
             }
         }
-        setupBackPressedHandler()
-        timerController.startClock()
+        startupTrace("fragment.backHandler") { setupBackPressedHandler() }
+        startupTrace("fragment.clock") { timerController.startClock() }
 
         startupTrace("fragment.surface") { viewModel.player?.let(::attachSurfaceToPlayer) }
 
@@ -1671,16 +1672,18 @@ class PlayerFragment : Fragment() {
 
     override fun onStart() {
         startupTrace("fragment.start") {
-            super.onStart()
+            startupTrace("fragment.start.super") { super.onStart() }
             // Возобновляем, только если видео играло при уходе с экрана (или это новый плейлист).
             // Пауза снимается в onStop, а не в onPause, чтобы видео продолжало играть в PiP.
             // Плеер остановлен в onStop ради HDMI-выхода: готовим заново с той же позиции
             if (viewModel.stoppedInBackground) {
                 viewModel.stoppedInBackground = false
-                viewModel.player?.prepare()
+                startupTrace("fragment.start.prepare") { viewModel.player?.prepare() }
             }
             if (viewModel.resumePlayWhenReady && !isSettingsOpen) {
-                viewModel.player?.play()
+                viewModel.player?.let { player ->
+                    if (!player.playWhenReady) startupTrace("fragment.start.play") { player.play() }
+                }
             }
         }
     }
@@ -1691,7 +1694,7 @@ class PlayerFragment : Fragment() {
         startupTrace("fragment.pauseSave") { viewModel.saveCurrentSettings() }
     }
 
-    override fun onStop() {
+    override fun onStop() = startupTrace("fragment.stop") {
         // Retain a visible dashboard for child activities; drop unused pages when the player leaves foreground.
         if (!isSettingsOpen) {
             embeddedSettings?.release()
@@ -1708,7 +1711,7 @@ class PlayerFragment : Fragment() {
                 viewModel.stoppedInBackground = true
             }
         }
-        viewModel.saveCurrentSettings()
+        startupTrace("fragment.stopSave") { viewModel.saveCurrentSettings() }
         super.onStop()
     }
 
@@ -1742,7 +1745,7 @@ class PlayerFragment : Fragment() {
         speedDialog.dismissSilently()
     }
 
-    override fun onDestroyView() {
+    override fun onDestroyView() = startupTrace("fragment.destroyView") {
         startupObserverTimings = null
         closeEmbeddedSettings(resume = false, apply = false)
         closeAuxiliaryDialogs()
