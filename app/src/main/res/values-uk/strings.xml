@@ -258,17 +258,17 @@
     <string name="settings_cat_audio">Звук</string>
     <string name="settings_cat_subtitles">Субтитри</string>
     <string name="settings_cat_control">Керування</string>
-    <string name="pref_subtitle_style">Стиль субтитрів</string>
-    <string name="pref_subtitle_style_desc">Шрифт, розмір, кольори, фон і обведення з попереднім переглядом</string>
+    <string name="pref_subtitle_style">Оформлення субтитрів</string>
+    <string name="pref_subtitle_style_desc">Розмір, колір тексту, підкладка та положення з попереднім переглядом</string>
     <string name="sub_opt_font">Шрифт</string>
-    <string name="sub_opt_size">Розмір</string>
+    <string name="sub_opt_size">Розмір тексту</string>
     <string name="sub_opt_color">Колір тексту</string>
-    <string name="sub_opt_background">Фон</string>
+    <string name="sub_opt_background">Підкладка</string>
     <string name="sub_opt_edge">Обведення</string>
     <string name="sub_opt_edge_color">Колір обведення</string>
-    <string name="sub_opt_position">Відступ знизу</string>
+    <string name="sub_opt_position">Положення</string>
     <string name="sub_opt_embedded">Стилі з файлу (ASS/SSA)</string>
-    <string name="sub_opt_reset">Скинути за замовчуванням</string>
+    <string name="sub_opt_reset">Скинути оформлення</string>
     <string name="sub_option_prev">Попереднє значення</string>
     <string name="sub_option_next">Наступне значення</string>
     <string name="sub_preview_text">Приклад субтитрів\nЧуєш їх, доцю, га? Кумедна ж ти, прощайся без ґольфів!</string>
@@ -479,4 +479,12 @@
     <string name="pref_sound_leveling_desc">Тихі звуки голосніші, гучні піки тихіші. Лише PCM, без passthrough і тунелювання. Зміна перезапускає відтворення з поточної позиції.</string>
     <string name="pref_audio_boost_desc">Підсилення тихого звуку; надто високий рівень може спричинити спотворення.</string>
     <string name="pref_skip_silence_off">Відтворювати без змін</string>
+    <string name="sub_simple_small">Малий</string>
+    <string name="sub_simple_medium">Середній</string>
+    <string name="sub_simple_large">Великий</string>
+    <string name="sub_simple_translucent">Напівпрозора</string>
+    <string name="sub_simple_black">Чорна</string>
+    <string name="sub_simple_lower">Нижче</string>
+    <string name="sub_simple_normal">Звичайне</string>
+    <string name="sub_simple_higher">Вище</string>
 </resources>
