@@ -360,7 +360,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 selected = option.group?.isTrackSelected(option.trackIndex) == true,
                 forced = subtitle && (format.selectionFlags and C.SELECTION_FLAG_FORCED != 0 ||
                     Regex("\\b(forced|signs)\\b").containsMatchIn(name)),
-                sdh = subtitle && Regex("\\b(sdh|cc)\\b").containsMatchIn(name),
+                sdh = subtitle && TrackLogic.isSubtitleSdh(option),
                 commentary = !subtitle && (format.roleFlags and C.ROLE_FLAG_COMMENTARY != 0 ||
                     Regex("\\bcommentary\\b").containsMatchIn(name)), subtitle = subtitle)
         }
@@ -381,7 +381,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         if (tracks.none { it.supported }) return selected
         val choices = if (subtitle) sessionSubtitleChoices else sessionAudioChoices
         val saved = choices[item.uuid]
-        val viewer = if (subtitle) viewerSubtitlePick else viewerAudioPick
+        val viewer = if (subtitle) viewerSubtitlePick.takeIf { repository.isSubtitleMemoryEnabled() } else viewerAudioPick
         val selectedSubs = if (subtitle) options.withIndex().filter { entry ->
             externalSubtitleIndex(entry.value)?.let { item.subtitles.getOrNull(it)?.selected == true } == true
         }.map { it.index }.toSet() else emptySet()
@@ -400,7 +400,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             if (mode == SettingsRepository.SUB_AUTO_DEFAULT) {
                 if (rootOrItemLanguages(itemPrefs, session.trackPreferences).isNullOrEmpty()) 0 else selected
             } else TrackLogic.autoSubtitleIndex(options, mode, preferredSubtitleLanguages(),
-                audioOptions.getOrNull(currentAudioIndex)?.format?.language) ?: 0
+                audioOptions.getOrNull(currentAudioIndex)?.format?.language,
+                repository.isStrictSubtitleLanguageEnabled(), selected) ?: 0
         } else selected
         val memory = if (!subtitle && oldIndex == null && player?.isCurrentMediaItemLive == false) {
             repository.titleDubMemory.get(item.justPlus)?.audio?.takeIf {
@@ -440,7 +441,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         val pick = JustPlusTrackLogic.pick(track, tracks)
         val entry = SessionTrackChoice(pick, "viewer", track?.index ?: -1)
         if (subtitle) {
-            viewerSubtitlePick = pick
+            viewerSubtitlePick = pick.takeIf { repository.isSubtitleMemoryEnabled() }
             sessionSubtitleChoices[item.uuid] = entry
         } else {
             viewerAudioPick = pick
@@ -1196,11 +1197,14 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             // не вызывает playPlaylistItem, но вызывает этот колбэк.
             val builder = p.trackSelectionParameters.buildUpon()
                 .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, false)
+            // A text override/disabled flag belongs to the old item. Restore the
+            // new item's saved or remembered choice only after its tracks arrive.
+            builder.clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+            if (!repository.isSubtitleMemoryEnabled()) viewerSubtitlePick = null
             if (justPlusPlaylist != null) {
                 builder.clearOverridesOfType(C.TRACK_TYPE_AUDIO)
-                    .clearOverridesOfType(C.TRACK_TYPE_TEXT)
                     .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
-                    .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
             }
             val params = builder.build()
             p.trackSelectionParameters = params
@@ -1231,12 +1235,12 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                     if (saved != null) {
                         // Сохраняем ID из базы как отложенные
                         pendingAudioId = saved.audioTrackId
-                        pendingSubtitleId = saved.subtitleTrackId
+                        if (!subtitleResolved) pendingSubtitleId = saved.subtitleTrackId
 
                     }
                     videoSettingsChecked = true
                     // Дорожки могли прийти раньше настроек: применяем автовключение субтитров сейчас
-                    if (!subtitleResolved && repository.getSubtitleAutoMode() != SettingsRepository.SUB_AUTO_DEFAULT) {
+                    if (!subtitleResolved) {
                         player?.let { updateTracksInfo(it.currentTracks) }
                     }
                     if (!isFirstItemLoaded) {
@@ -1489,16 +1493,17 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             subtitleOptions.any { !it.isOff }
         ) {
             subtitleResolved = true
-            val mode = repository.getSubtitleAutoMode()
-            if (mode != SettingsRepository.SUB_AUTO_DEFAULT) {
-                val audioLang = audioOptions.getOrNull(finalAudioIdx)?.format?.language
-                TrackLogic.autoSubtitleIndex(subtitleOptions, mode, preferredSubtitleLanguages(), audioLang)
-                    ?.let { idx ->
-                        if (idx != finalSubIdx) {
-                            finalSubIdx = idx
-                            selectTrackByIndex(C.TRACK_TYPE_TEXT, idx)
-                        }
-                    }
+            val remembered = viewerSubtitlePick.takeIf { repository.isSubtitleMemoryEnabled() }
+                ?.let { JustPlusTrackLogic.resolvePick(it, sessionTracks(subtitleOptions, true), true) }
+            val audioLang = audioOptions.getOrNull(finalAudioIdx)?.format?.language
+            val next = remembered ?: TrackLogic.autoSubtitleIndex(subtitleOptions,
+                repository.getSubtitleAutoMode(), preferredSubtitleLanguages(), audioLang,
+                repository.isStrictSubtitleLanguageEnabled(), finalSubIdx)
+            if (next != null && (next != finalSubIdx ||
+                    (subtitleOptions.getOrNull(next)?.isOff == true &&
+                        player?.trackSelectionParameters?.disabledTrackTypes?.contains(C.TRACK_TYPE_TEXT) != true))) {
+                finalSubIdx = next
+                selectTrackByIndex(C.TRACK_TYPE_TEXT, next)
             }
         }
         currentSubtitleIndex = finalSubIdx
@@ -2214,7 +2219,17 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 currentAudioIndex = index
                 _currentAudioTrack.value = option
             } else {
-                if (fromUser) subtitleResolved = true
+                if (fromUser) {
+                    subtitleResolved = true
+                    pendingSubtitleId = null
+                    if (justPlusPlaylist == null) {
+                        // Imported local subtitle files are specific to their video.
+                        viewerSubtitlePick = if (repository.isSubtitleMemoryEnabled() && option.format?.language != "ext") {
+                            val tracks = sessionTracks(subtitleOptions, true)
+                            JustPlusTrackLogic.pick(tracks.firstOrNull { it.menuIndex == index }, tracks)
+                        } else null
+                    }
+                }
                 currentSubtitleIndex = index
                 _currentSubtitleTrack.value = option
             }
