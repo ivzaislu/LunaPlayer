@@ -459,4 +459,35 @@ class SettingsRepositoryTest {
         repo.setTargetBufferMB(SettingsRepository.BUFFER_SIZE_AUTO)
         assertEquals(SettingsRepository.BUFFER_SIZE_AUTO, repo.getTargetBufferCorrectMB())
     }
+
+    @Test
+    fun `remote seek defaults preserve previous behavior and invalid values are rejected`() {
+        val repo = repo()
+        assertEquals(SettingsRepository.DOWN_ACTION_CONTROLS, repo.getDownButtonAction())
+        assertEquals(15, repo.getSeekBackSeconds())
+        assertEquals(15, repo.getSeekForwardSeconds())
+        assertTrue(repo.isAdaptiveSeekEnabled())
+        assertTrue(repo.isSeekAccelerationEnabled())
+        assertFalse(repo.isSeekOnFirstArrowEnabled())
+        val hardSignature = repo.getHardSettingsSignature()
+        repo.setDownButtonAction(SettingsRepository.DOWN_ACTION_PLAYLIST)
+        repo.setSeekBackSeconds(5)
+        repo.setSeekForwardSeconds(30)
+        repo.setAdaptiveSeekEnabled(false)
+        repo.setSeekAccelerationEnabled(false)
+        repo.setSeekOnFirstArrowEnabled(true)
+        assertEquals(SettingsRepository.DOWN_ACTION_PLAYLIST, repo.getDownButtonAction())
+        assertEquals(5, repo.getSeekBackSeconds())
+        assertEquals(30, repo.getSeekForwardSeconds())
+        assertFalse(repo.isAdaptiveSeekEnabled())
+        assertFalse(repo.isSeekAccelerationEnabled())
+        assertTrue(repo.isSeekOnFirstArrowEnabled())
+        assertEquals(hardSignature, repo.getHardSettingsSignature())
+        repo.setDownButtonAction(-1)
+        repo.setSeekBackSeconds(0)
+        repo.setSeekForwardSeconds(100)
+        assertEquals(SettingsRepository.DOWN_ACTION_CONTROLS, repo.getDownButtonAction())
+        assertEquals(15, repo.getSeekBackSeconds())
+        assertEquals(15, repo.getSeekForwardSeconds())
+    }
 }
