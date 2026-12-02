@@ -123,4 +123,26 @@
             android:focusable="false"
             android:clickable="false" />
     </LinearLayout>
+    <android.widget.TextView
+        style="@style/LunaDashboardSectionLabel"
+        android:text="@string/luna_group_buffering" />
+
+    <LinearLayout android:id="@+id/item_buffer_mode" style="@style/LunaDashboardChoiceCard">
+        <android.widget.TextView android:duplicateParentState="true"
+            style="@style/LunaDashboardTitle" android:text="@string/pref_buffer_mode" />
+        <android.widget.TextView android:duplicateParentState="true"
+            style="@style/LunaDashboardDescription" android:text="@string/pref_buffer_size_desc" />
+        <android.widget.TextView android:id="@+id/text_buffer_limit"
+            android:duplicateParentState="true" style="@style/LunaDashboardDescription" />
+        <android.widget.TextView android:id="@+id/text_buffer_mode_value"
+            style="@style/LunaDashboardChoiceValue" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/item_buffer_size" style="@style/LunaDashboardChoiceCard"
+        android:visibility="gone">
+        <android.widget.TextView android:duplicateParentState="true"
+            style="@style/LunaDashboardTitle" android:text="@string/pref_buffer_size" />
+        <android.widget.TextView android:id="@+id/text_buffer_size_value"
+            style="@style/LunaDashboardChoiceValue" />
+    </LinearLayout>
 </com.lunaplayer.ui.widget.LunaSettingsPage>
