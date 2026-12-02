@@ -31,7 +31,7 @@ class IdentityAuditTest(unittest.TestCase):
         self.write('app/src/main/res/layout/player_fragment.xml', '<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"><SurfaceView android:id="@+id/surface_view_standard"/></FrameLayout>')
         self.write(BRIDGE, 'package top.rootu.dddplayer.player\nnativeConvertDv7RpuToDv81\nnativeIsConversionPathReady\n')
         self.write(FACADE, 'import top.rootu.dddplayer.player.DoviBridge as NativeBridge\n')
-        self.write(CPP, 'Java_top_rootu_dddplayer_player_DoviBridge_nativeConvertDv7RpuToDv81\nJava_top_rootu_dddplayer_player_DoviBridge_nativeIsConversionPathReady\n')
+        self.write(CPP, 'Java_top_rootu_dddplayer_player_DoviBridge_nativeConvertDv7RpuToDv81()\nJava_top_rootu_dddplayer_player_DoviBridge_nativeIsConversionPathReady()\n')
 
     def write(self, path, text):
         target = self.root / path
