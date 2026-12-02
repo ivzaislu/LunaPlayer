@@ -217,7 +217,16 @@ class PlayerUiController(private val rootView: View) {
         val stats = videoStatisticsView ?: if (text == null) return else
             (topInfoPanel.findViewById<ViewStub>(R.id.video_statistics_stub).inflate() as TextView)
                 .also { videoStatisticsView = it }
-        if (text != null && !android.text.TextUtils.equals(stats.text, text)) stats.text = text
+        if (text != null) {
+            // Reserve a stable, bounded right column so each sample does not reflow the title.
+            val metrics = rootView.resources.displayMetrics
+            val available = rootView.width.takeIf { it > 0 } ?: metrics.widthPixels
+            val width = minOf((200 * metrics.density).toInt(), (available * 0.32f).toInt()).coerceAtLeast(1)
+            if (stats.layoutParams.width != width) {
+                stats.layoutParams = stats.layoutParams.apply { this.width = width }
+            }
+            if (!android.text.TextUtils.equals(stats.text, text)) stats.text = text
+        }
         stats.isVisible = text != null
     }
     val badgeAudio: TextView = topInfoPanel.findViewById(R.id.badge_audio)
