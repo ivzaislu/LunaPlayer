@@ -114,4 +114,23 @@ class TitleDubMemoryTest {
         assertNotNull(store.get(meta(imdb = null, tmdb = "1")))
         assertNull(store.get(meta(imdb = null, tmdb = "2")))
     }
+
+    @Test
+    fun `disabled dubbing memory neither reads nor writes persisted choices`() {
+        val store = TitleDubMemory(prefs)
+        store.rememberVoice(meta(), "MVO | LostFilm")
+        store.rememberAudio(meta(), lost)
+        val saved = prefs.getString(TitleDubMemory.PREF_KEY, null)
+        assertNotNull(saved)
+        prefs.edit().putBoolean(TitleDubMemory.ENABLED_KEY, false).apply()
+        assertNull(store.get(meta()))
+        assertNull(store.voiceSnapshot().get(meta()))
+        assertTrue(store.audioHabits("rus").isEmpty())
+        store.rememberVoice(meta(), "Original")
+        store.rememberAudio(meta(), original)
+        assertEquals(saved, prefs.getString(TitleDubMemory.PREF_KEY, null))
+        prefs.edit().putBoolean(TitleDubMemory.ENABLED_KEY, true).apply()
+        assertEquals("MVO | LostFilm", store.get(meta())?.voice?.label)
+        assertEquals("LostFilm", store.get(meta())?.audio?.label)
+    }
 }
