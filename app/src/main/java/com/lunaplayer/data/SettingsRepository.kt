@@ -500,6 +500,19 @@ class SettingsRepository private constructor(context: Context) {
     fun getAudioTrackMemoryMode(): Int = prefs.getInt("audio_track_memory", AUDIO_MEMORY_OFF)
     fun setAudioTrackMemoryMode(mode: Int) = prefs.edit { putInt("audio_track_memory", mode) }
 
+    fun isJustPlusDubMemoryEnabled(): Boolean = prefs.getBoolean(TitleDubMemory.ENABLED_KEY, true)
+    fun setJustPlusDubMemoryEnabled(enabled: Boolean) = synchronized(prefs) {
+        prefs.edit { putBoolean(TitleDubMemory.ENABLED_KEY, enabled) }
+    }
+
+    /** Clear learned preferences only, leaving playback history and current session intact. */
+    fun clearAudioMemory() = synchronized(prefs) {
+        prefs.edit {
+            remove("audio_track_stats")
+            remove(TitleDubMemory.PREF_KEY)
+        }
+    }
+
     /**
      * Наиболее используемые аудиодорожки в порядке приоритета:
      * сначала упорядоченные пользователем, затем по числу выборов.
