@@ -159,7 +159,9 @@ class PlayerFragment : Fragment() {
 
         timerController = PlayerTimerController(
             scope = viewLifecycleOwner.lifecycleScope,
-            onHideControls = { ui.hideControls() },
+            onHideControls = {
+                if (ui.controlsView.isVisible && viewModel.zapPreviewItem.value == null) ui.hideControls()
+            },
             clockViews = listOf(ui.standaloneClock, ui.textClock)
         )
 
@@ -836,6 +838,7 @@ class PlayerFragment : Fragment() {
             }
         }
         startupTrace("settings.open") {
+            viewModel.stopZap()
             timerController.stopControlsTimer()
             sideMenu.dismissSilently()
             ui.hideControls()
@@ -1208,10 +1211,11 @@ class PlayerFragment : Fragment() {
         }
         viewModel.loadingArtworkItemId.observePlayerState("loadingArtworkItemId") { refreshLoadingArtwork() }
 
-        // Инфопанель при смене элемента (по настройке или в эфирном режиме)
+        // Единый OSD при смене элемента (по настройке или в эфирном режиме)
         viewModel.showInfoPanelEvent.observePlayerState("showInfoPanelEvent") { event ->
             event.getContentIfNotHandled()?.let {
-                if (!isSettingsOpen && !sideMenu.isShowing && !ui.isPlaylistDialogShowing) {
+                if (!isSettingsOpen && !sideMenu.isShowing && !speedDialog.isShowing &&
+                    !ui.isPlaylistDialogShowing && resumeDialog?.isShowing != true && groupDialog?.isShowing != true) {
                     ui.showControls(requestControlFocus = false)
                     if (viewModel.zapPreviewItem.value == null && ui.controlsView.isVisible) {
                         timerController.resetControlsTimer()
@@ -1229,7 +1233,7 @@ class PlayerFragment : Fragment() {
                 timerController.stopControlsTimer()
                 ui.showOsdWithData(item, viewModel.currentPlaylist.value?.size ?: 0, showIndex)
             } else if (hadZapPreview) {
-                // Выбор закончен или отменен: возвращаем данные текущего элемента и скрываем панель
+                // Restore current item data and resume the shared OSD timeout.
                 hadZapPreview = false
                 refreshInfoPanelData()
                 if (ui.controlsView.isVisible) timerController.resetControlsTimer()
