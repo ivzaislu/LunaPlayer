@@ -399,7 +399,7 @@
     <string name="luna_page_video_description">Дэкадаванне, HDR і частата абнаўлення экрана</string>
     <string name="luna_page_audio_description">Выбар дарожак, дэкадаванне і вывад гуку</string>
     <string name="luna_page_subtitles_description">Мова, аўтаматычны выбар і афармленне субцітраў</string>
-    <string name="luna_page_network_description">Сеткавы буфер і анлайн-пошук сегментаў</string>
+    <string name="luna_page_network_description">Памер сеткавага буфера</string>
     <string name="luna_page_control_description">Пульт, жэсты і навігацыя</string>
     <string name="luna_page_app_description">Мова, абнаўленні, дыягностыка і абслугоўванне</string>
     <string name="luna_group_playback">Працяг і пераходы</string>
@@ -430,4 +430,12 @@
     <string name="luna_sound_leveling_off">Без выраўноўвання</string>
     <string name="luna_sound_leveling_on">Выраўноўванне гучнасці</string>
     <string name="luna_sound_leveling_desc">Ціхія гукі гучнейшыя, гучныя пікі цішэйшыя. Толькі PCM, без passthrough і тунэлявання. Пры змене прайграванне перазапускаецца з бягучай пазіцыі.</string>
+    <string name="pref_skip_segments">Пропуск заставак і тытраў</string>
+    <string name="pref_skip_segments_desc">Пропуск заставак, тытраў і іншых размечаных сегментаў.</string>
+    <string name="pref_auto_advance">Аўтаматычны пераход да наступнага відэа</string>
+    <string name="pref_auto_advance_desc">Аўтаматычна працягваць плэйліст. Калі выключана, прайграванне прыпыняецца ў канцы відэа.</string>
+    <string name="pref_episode_preload">Папярэдняя загрузка наступнага відэа</string>
+    <string name="pref_episode_preload_desc">Падрыхтоўка наступнай серыі Just+ пасля пачатку прайгравання. Буфер бягучага відэа не змяняецца.</string>
+    <string name="luna_group_segments">Пропуск сегментаў</string>
+    <string name="pref_auto_pip">Аўтаматычны рэжым «Відарыс у відарысе»</string>
 </resources>
