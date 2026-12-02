@@ -149,6 +149,7 @@
 
         <TextView
             android:id="@+id/video_title"
+            android:includeFontPadding="false"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
@@ -164,9 +165,10 @@
 
         <TextView
             android:id="@+id/video_episode_title"
+            android:includeFontPadding="false"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
+            android:layout_marginTop="2dp"
             android:textSize="14sp"
             android:textColor="@color/luna_dashboard_primary"
             android:shadowColor="#E6000000"
@@ -185,7 +187,7 @@
         android:id="@+id/info_badges_container"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="3dp"
         android:orientation="horizontal"
         app:layout_constraintTop_toBottomOf="@id/video_title_group"
         app:layout_constraintStart_toStartOf="@id/video_title_group"
@@ -199,6 +201,7 @@
 
     <TextView
         android:id="@+id/badge_resolution"
+        android:includeFontPadding="false"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:drawableStart="@drawable/ic_osd_resolution"
@@ -220,6 +223,7 @@
 
     <TextView
         android:id="@+id/badge_codec"
+        android:includeFontPadding="false"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:drawableStart="@drawable/ic_osd_codec"
@@ -241,6 +245,7 @@
 
     <TextView
         android:id="@+id/badge_hdr"
+        android:includeFontPadding="false"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:drawableStart="@drawable/ic_osd_hdr"
@@ -262,6 +267,7 @@
 
     <TextView
         android:id="@+id/badge_audio"
+        android:includeFontPadding="false"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:drawableStart="@drawable/ic_osd_audio"
@@ -283,6 +289,7 @@
 
     <TextView
         android:id="@+id/badge_subtitle"
+        android:includeFontPadding="false"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:drawableStart="@drawable/ic_osd_subtitles"
