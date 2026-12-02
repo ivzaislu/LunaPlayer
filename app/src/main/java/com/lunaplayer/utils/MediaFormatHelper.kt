@@ -396,6 +396,10 @@ object MediaFormatHelper {
     /**
      * Определяет, является ли видео HDR (HDR10, HLG, Dolby Vision)
      */
+    fun videoColorFormat(format: Format): String? =
+        getHdrInfo(format).takeIf { it.isNotBlank() }
+            ?: "SDR".takeIf { format.colorInfo?.colorTransfer == C.COLOR_TRANSFER_SDR }
+
     fun getHdrInfo(format: Format): String {
         val codecs = format.codecs ?: ""
         val colorInfo = format.colorInfo
