@@ -612,8 +612,8 @@ class PlayerManager(
             .setAudioAttributes(audioAttributes, true)
             .setSkipSilenceEnabled(settingsRepo.isSkipSilenceEnabled())
             .setHandleAudioBecomingNoisy(true)
-            .setSeekBackIncrementMs(15000)
-            .setSeekForwardIncrementMs(15000)
+            .setSeekBackIncrementMs(settingsRepo.getSeekBackSeconds() * 1000L)
+            .setSeekForwardIncrementMs(settingsRepo.getSeekForwardSeconds() * 1000L)
             .setTrackSelector(trackSelector)
             .setLoadControl(loadControl)
             .setMediaSourceFactory(
@@ -1275,7 +1275,7 @@ class PlayerManager(
 
     fun seekForward() {
         exoPlayer?.let {
-            val target = it.currentPosition + it.seekForwardIncrement
+            val target = it.currentPosition + settingsRepo.getSeekForwardSeconds() * 1000L
             // Для потоков с неизвестной длительностью duration == C.TIME_UNSET,
             // а seekTo(C.TIME_UNSET) означает переход в начало.
             val duration = it.duration
@@ -1284,6 +1284,6 @@ class PlayerManager(
     }
 
     fun seekBack() {
-        exoPlayer?.let { it.seekTo((it.currentPosition - it.seekBackIncrement).coerceAtLeast(0)) }
+        exoPlayer?.let { it.seekTo((it.currentPosition - settingsRepo.getSeekBackSeconds() * 1000L).coerceAtLeast(0)) }
     }
 }
