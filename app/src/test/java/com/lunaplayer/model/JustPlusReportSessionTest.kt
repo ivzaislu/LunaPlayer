@@ -142,6 +142,13 @@ class JustPlusReportSessionTest {
             assertEquals(action, received.single().action)
             assertEquals(12, received.single().getIntExtra("lampa_offset", -1))
             assertArrayEquals(intArrayOf(12, -1, -1), received.single().getIntArrayExtra("positions_sec"))
+            assertTrue(s.needsFinalReport)
+            s.report(context, "user", finish = true)
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            assertTrue(s.isFinalized)
+            assertFalse(s.needsFinalReport)
+            assertEquals(2, received.size)
+
         } finally {
             callback.cancel()
             context.unregisterReceiver(receiver)
@@ -205,5 +212,22 @@ class JustPlusReportSessionTest {
         assertEquals(1, history(r).size)
         s.record("first", null, 47000, 100000, true, 15)
         assertEquals(47000L, s.report(context, "user", finish = true).getLongExtra("position_ms", -1))
+        assertTrue(s.isFinalized)
+        assertTrue(s.needsFinalReport)
+        assertEquals(47000L, s.report(context, "user", finish = true).getLongExtra("position_ms", -1))
+        assertTrue(s.needsFinalReport)
+
+    }
+
+    @Test
+    fun `final report without callback needs no further cleanup serialization`() {
+        val s = session()
+        assertFalse(s.isFinalized)
+        assertTrue(s.needsFinalReport)
+        s.record("first", null, 42000, 100000, true, 10)
+        val r = s.report(context, "user", finish = true)
+        assertTrue(s.isFinalized)
+        assertFalse(s.needsFinalReport)
+        assertEquals(42000L, r.getLongExtra("position_ms", -1))
     }
 }
