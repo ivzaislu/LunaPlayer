@@ -298,4 +298,12 @@ class SettingsNavigationControllerTest {
                 SettingsNavigationController.initialPageLayout(null, id))
         }
     }
+
+    @Test
+    fun `application maintenance and version card route to application page`() {
+        for (id in listOf(R.id.item_clear_cache, R.id.item_clear_history, R.id.item_about)) {
+            assertEquals(R.layout.luna_settings_page_app,
+                SettingsNavigationController.initialPageLayout(null, id))
+        }
+    }
 }
