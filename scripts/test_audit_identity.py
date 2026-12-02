@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from audit_identity import audit, LOCALES, BRIDGE, FACADE, CPP
+from audit_identity import audit, LOCALES, BRIDGE, CPP
 
 
 class IdentityAuditTest(unittest.TestCase):
@@ -29,9 +29,8 @@ class IdentityAuditTest(unittest.TestCase):
         for locale in LOCALES:
             self.write(f'app/src/main/res/{locale}/strings.xml', '<resources><string name="app_name">Luna Player</string></resources>')
         self.write('app/src/main/res/layout/player_fragment.xml', '<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"><SurfaceView android:id="@+id/surface_view_standard"/></FrameLayout>')
-        self.write(BRIDGE, 'package top.rootu.dddplayer.player\nnativeConvertDv7RpuToDv81\nnativeIsConversionPathReady\n')
-        self.write(FACADE, 'import top.rootu.dddplayer.player.DoviBridge as NativeBridge\n')
-        self.write(CPP, 'Java_top_rootu_dddplayer_player_DoviBridge_nativeConvertDv7RpuToDv81()\nJava_top_rootu_dddplayer_player_DoviBridge_nativeIsConversionPathReady()\n')
+        self.write(BRIDGE, 'package com.lunaplayer.player\nnativeConvertDv7RpuToDv81\nnativeIsConversionPathReady\n')
+        self.write(CPP, 'Java_com_lunaplayer_player_DoviBridge_nativeConvertDv7RpuToDv81()\nJava_com_lunaplayer_player_DoviBridge_nativeIsConversionPathReady()\nJava_com_lunaplayer_player_DoviBridge_nativeGetBridgeVersion()\n')
 
     def write(self, path, text):
         target = self.root / path
@@ -41,11 +40,11 @@ class IdentityAuditTest(unittest.TestCase):
     def run_audit(self):
         return audit(self.root, sorted(str(p.relative_to(self.root)) for p in self.root.rglob('*') if p.is_file()))
 
-    def test_baseline_allows_jni_and_reports_gl(self):
+    def test_baseline_uses_luna_jni_and_reports_gl(self):
         self.write('README.md', 'Derived from DDD Video Player (GPLv3)')
         result = self.run_audit()
         self.assertEqual([], result['errors'])
-        self.assertTrue(any(p == BRIDGE for p, _ in result['legacy']))
+        self.assertFalse(any(p in (BRIDGE, CPP) for p, _ in result['legacy']))
         self.assertTrue(any(p == 'README.md' for p, _ in result['legacy']))
         self.assertTrue(any(p.endswith('AndroidManifest.xml') for p, _ in result['graphics']))
 
@@ -61,7 +60,7 @@ class IdentityAuditTest(unittest.TestCase):
         self.assertNotIn('app/libs/example.aar', found)
         self.assertIn('app/libs/example.aar', result['skipped_binary'])
         self.assertIn('docs/dddplayer-history.md', result['legacy_paths'])
-        self.assertIn(BRIDGE, result['legacy_paths'])
+        self.assertNotIn(BRIDGE, result['legacy_paths'])
 
     def test_old_application_id_and_localized_label_fail(self):
         self.write('app/build.gradle.kts', 'namespace = "com.lunaplayer"\napplicationId = "top.rootu.dddplayer"\n')
@@ -75,7 +74,7 @@ class IdentityAuditTest(unittest.TestCase):
         self.write(path, 'package com.lunaplayer\nimport top.rootu.dddplayer.player.DoviBridge\n')
         self.assertIn(f'Unexpected legacy namespace declaration: {path}', self.run_audit()['errors'])
 
-    def test_shipping_references_allow_only_compatibility_and_attribution(self):
+    def test_shipping_references_allow_only_attribution(self):
         db = 'app/src/main/java/com/lunaplayer/data/AppDatabase.kt'
         player = 'app/src/main/java/com/lunaplayer/ui/PlayerActivity.kt'
         legal = 'app/src/main/java/com/lunaplayer/logic/OpenSourceLicenses.kt'
@@ -84,8 +83,7 @@ class IdentityAuditTest(unittest.TestCase):
         self.write(legal, '"Modified from DDD Video Player (usmanec): https://github.com/usmanec/dddplayer.")')
         result = self.run_audit()
         self.assertEqual([], result['errors'])
-        self.assertTrue({legal, BRIDGE, FACADE, CPP} <=
-                        {path for path, _ in result['approved_runtime']})
+        self.assertEqual({legal}, {path for path, _ in result['approved_runtime']})
         self.assertEqual([], result['unexpected_runtime'])
 
     def test_old_database_and_result_action_are_not_allowed(self):
@@ -107,6 +105,15 @@ class IdentityAuditTest(unittest.TestCase):
         self.assertIn(f'Unexpected legacy shipping path: {paths[2]}', result['errors'])
         for path in paths:
             self.assertIn(f'Unexpected legacy shipping reference: {path}:1', result['errors'])
+
+    def test_old_jni_names_are_rejected(self):
+        old = 'app/src/main/java/top/rootu/dddplayer/player/DoviBridge.kt'
+        self.write(old, 'package top.rootu.dddplayer.player')
+        self.write(CPP, 'Java_top_rootu_dddplayer_player_DoviBridge_nativeConvertDv7RpuToDv81()')
+        errors = self.run_audit()['errors']
+        self.assertIn(f'Unexpected legacy shipping path: {old}', errors)
+        self.assertIn('JNI symbol mismatch: nativeConvertDv7RpuToDv81', errors)
+        self.assertIn(f'Unexpected legacy shipping reference: {CPP}:1', errors)
 
     def test_surface_and_jni_mismatch_fail(self):
         self.write('app/src/main/res/layout/player_fragment.xml', '<TextureView xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/surface_view_standard"/>')

@@ -11,8 +11,7 @@ ANDROID = '{http://schemas.android.com/apk/res/android}'
 APP_ID = 'com.justplus.player.luna'
 NAMESPACE = 'com.lunaplayer'
 OLD_PACKAGE = 'top.rootu.dddplayer'
-BRIDGE = 'app/src/main/java/top/rootu/dddplayer/player/DoviBridge.kt'
-FACADE = 'app/src/main/java/com/lunaplayer/player/DoviBridge.kt'
+BRIDGE = 'app/src/main/java/com/lunaplayer/player/DoviBridge.kt'
 CPP = 'dovi/src/main/cpp/dovi_bridge.cpp'
 LOCALES = ('values', 'values-be', 'values-ru', 'values-uk', 'values-zh-rCN')
 LEGACY = re.compile(r'ddd[\s_-]*(?:video[\s_-]*)?player', re.I)
@@ -23,9 +22,6 @@ DECLARATION = re.compile(r'^\s*(?:package|import)\s+top\.rootu\.dddplayer(?:\.|\
 # Compatibility and attribution are not application branding. Any other legacy
 # name in shipping source/configuration must be reviewed before it is accepted.
 RUNTIME_LEGACY = {
-    BRIDGE: re.compile(r'^\s*package top\.rootu\.dddplayer\.player\s*$'),
-    FACADE: re.compile(r'^\s*import top\.rootu\.dddplayer\.player\.DoviBridge as NativeBridge\s*$'),
-    CPP: re.compile(r'^\s*(?:extern "C" JNIEXPORT jint JNICALL )?Java_top_rootu_dddplayer_player_DoviBridge_native(?:ConvertDv7RpuToDv81|IsConversionPathReady|GetBridgeVersion)\('),
     'app/src/main/java/com/lunaplayer/logic/OpenSourceLicenses.kt':
         re.compile(r'^\s*"Modified from DDD Video Player \(usmanec\): https://github\.com/usmanec/dddplayer\.'),
 }
@@ -109,18 +105,19 @@ def audit(root, paths):
     require(len(surfaces) == 1 and surfaces[0].tag.split('.')[-1] == 'SurfaceView' and
             surfaces[0].get(ANDROID + 'id') == '@+id/surface_view_standard', 'Direct video surface changed')
 
-    bridge, facade, native = read(BRIDGE), read(FACADE), read(CPP)
-    require(f'package {OLD_PACKAGE}.player' in bridge, 'Legacy JNI class must remain compatible')
-    require(f'import {OLD_PACKAGE}.player.DoviBridge as NativeBridge' in facade, 'JNI facade must preserve ABI')
+    bridge, native = read(BRIDGE), read(CPP)
+    require(f'package {NAMESPACE}.player' in bridge, 'JNI class must use Luna namespace')
     for symbol in ('nativeConvertDv7RpuToDv81', 'nativeIsConversionPathReady'):
-        require(symbol in bridge and f'Java_top_rootu_dddplayer_player_DoviBridge_{symbol}' in native,
+        require(symbol in bridge and f'Java_com_lunaplayer_player_DoviBridge_{symbol}' in native,
                 f'JNI symbol mismatch: {symbol}')
+    require('Java_com_lunaplayer_player_DoviBridge_nativeGetBridgeVersion' in native,
+            'JNI symbol mismatch: nativeGetBridgeVersion')
 
     # Только пути и номера строк: содержимое конфигурации не попадает в отчёт.
     for path in paths:
         if LEGACY.search(path):
             legacy_paths.append(path)
-            if shipping_path(path) and path != BRIDGE:
+            if shipping_path(path):
                 errors.append(f'Unexpected legacy shipping path: {path}')
         file = root / path
         if file.suffix.lower() in BINARY_SUFFIXES:
@@ -136,7 +133,7 @@ def audit(root, paths):
             unscanned.append(path)
             continue
         if path.startswith('app/src/main/') and file.suffix in ('.kt', '.java'):
-            if DECLARATION.search(content) and path not in (BRIDGE, FACADE):
+            if DECLARATION.search(content):
                 errors.append(f'Unexpected legacy namespace declaration: {path}')
         for number, line in enumerate(content.splitlines(), 1):
             if LEGACY.search(line):
@@ -161,7 +158,7 @@ def report(result):
     for error in result['errors']:
         print(f'- {error}')
     for key, title in (('legacy', 'Legacy references (review, not automatic removal)'),
-                       ('approved_runtime', 'Approved shipping references (native ABI and attribution)'),
+                       ('approved_runtime', 'Approved shipping references (attribution)'),
                        ('unexpected_runtime', 'Unexpected shipping references (must review)'),
                        ('graphics', 'Graphics API references (review, not proof of dependency)')):
         print(f'\n## {title}')

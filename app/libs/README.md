@@ -29,8 +29,8 @@ FFmpeg decoders: Vorbis, Opus, FLAC, ALAC, PCM μ-law/A-law, MP3, AMR-NB/WB, AAC
 ./gradlew -Pdovi=true -PdoviAbis=arm64-v8a,armeabi-v7a,x86_64,x86 :dovi:assembleRelease
 ```
 
-The JNI package `top.rootu.dddplayer.player.DoviBridge` must match the exported native symbols. App code uses the `com.lunaplayer.player.DoviBridge` facade. The original package is kept for compatibility. libdovi is MIT; the bridge and conversion code are ported from [Plezy](https://github.com/edde746/plezy) (GPL-3.0). See the root LICENSE and the native source/license files in this directory.
+The JNI class `com.lunaplayer.player.DoviBridge` must match the exported native symbols. The bridge uses Luna's namespace directly, with no transitional package. The isolated Dolby Vision AAR build verifies all four ABIs and JNI symbols; it does not assemble an APK. libdovi is MIT; the bridge and conversion code are ported from [Plezy](https://github.com/edde746/plezy) (GPL-3.0). See the root LICENSE and the native source/license files in this directory.
 
 ## Русский
 
-Обычная сборка после миграции использует собственные AAR с Media3 1.11.1 без дополнительных параметров Gradle. Для пересборки используйте Linux/WSL и скрипт выше. FFmpeg предназначен только для звука; AV1 обрабатывается системным декодером или dav1d. При замене библиотек сохраняйте `sources.txt`, `SHA256SUMS` и лицензионные файлы. Конвертация Dolby Vision и ее JNI не меняются.
+Обычная сборка после миграции использует собственные AAR с Media3 1.11.1 без дополнительных параметров Gradle. Для пересборки используйте Linux/WSL и скрипт выше. FFmpeg предназначен только для звука; AV1 обрабатывается системным декодером или dav1d. При замене библиотек сохраняйте `sources.txt`, `SHA256SUMS` и лицензионные файлы. Алгоритм конвертации Dolby Vision не изменён; JNI использует собственный namespace Luna.

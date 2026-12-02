@@ -1,0 +1,79 @@
+name: Dolby Vision AAR
+
+on:
+  push:
+    branches:
+      - dev/chatgpt-dovi
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/dev/chatgpt-dovi'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+      - name: Install pinned Android toolchain
+        run: |
+          sdkmanager "platforms;android-36" "ndk;27.0.12077973" "cmake;3.22.1"
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - name: Build Dolby Vision AAR only
+        run: bash ./gradlew --no-daemon -Pdovi=true -PdoviAbis=arm64-v8a,armeabi-v7a,x86_64,x86 :dovi:assembleRelease
+      - name: Check four ABI binaries and JNI exports
+        run: |
+          python3 scripts/verify_dovi_aar.py app/libs/lib-dovi-release.aar "$ANDROID_HOME/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
+          sha256sum app/libs/lib-dovi-release.aar
+      - name: Identity regression tests and audit
+        run: |
+          python3 -B -m unittest discover -s scripts -p test_audit_identity.py
+          python3 -B scripts/audit_identity.py
+      - name: App unit tests with rebuilt AAR (no APK)
+        run: bash ./gradlew --no-daemon testDebugUnitTest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: luna-dovi-aar
+          path: app/libs/lib-dovi-release.aar
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/dev/chatgpt-dovi'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: luna-dovi-aar
+          path: app/libs
+      - name: Commit verified AAR and publish only to development branch
+        env:
+          EXPECTED_BASE: 84790e2c920714f6f0e47bacaec3f9b63bc2c49c
+        run: |
+          set -euo pipefail
+          actual="$(git ls-remote origin refs/heads/dev/chatgpt | cut -f1)"
+          test "$actual" = "$EXPECTED_BASE" || { echo "::error::Development branch advanced; refusing promotion"; exit 1; }
+          test "$(git rev-parse HEAD^)" = "$EXPECTED_BASE"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- app/libs/lib-dovi-release.aar
+          git diff --cached --stat
+          git commit -m "build(dovi): rebuild Luna JNI for all four Android ABIs"
+          git push origin HEAD:refs/heads/dev/chatgpt
