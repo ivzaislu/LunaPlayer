@@ -498,6 +498,13 @@ class GlobalSettingsViewModel(application: Application) : AndroidViewModel(appli
 
     // --- UI Helpers ---
 
+    @StringRes
+    fun getAv1DecoderLabelResId(mode: Int): Int = when (mode) {
+        DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF -> R.string.av1_decoder_system
+        DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER -> R.string.av1_decoder_prefer_software
+        else -> R.string.av1_decoder_auto
+    }
+
     fun getDecoderValueString(mode: Int): String {
         return when (mode) {
             DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF -> "HW"
