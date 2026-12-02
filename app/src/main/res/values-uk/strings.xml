@@ -517,4 +517,17 @@
     <string name="pref_seek_first_arrow">Перемотування з першого натискання</string>
     <string name="pref_seek_first_arrow_desc">Починати перемотування одразу, а не лише відкривати панель керування.</string>
     <string name="luna_group_iptv">IPTV</string>
+    <string name="luna_group_app_general">Основне</string>
+    <string name="luna_group_app_information">Інформація</string>
+    <string name="pref_clear_cache">Очистити кеш</string>
+    <string name="pref_clear_cache_desc">Видалити збережені на диску постери й логотипи каналів. Відтворення та оновлення не зачіпаються.</string>
+    <string name="clear_cache_title">Очистити кеш зображень?</string>
+    <string name="clear_cache_done">Кеш зображень очищено</string>
+    <string name="clear_cache_failed">Не вдалося очистити кеш зображень</string>
+    <string name="pref_clear_history">Очистити історію перегляду</string>
+    <string name="pref_clear_history_desc">Видалити список «Продовжити перегляд». Збережені позиції та плейлисти залишаться.</string>
+    <string name="clear_history_title">Очистити історію перегляду? Позиції відтворення збережуться.</string>
+    <string name="clear_history_done">Історію перегляду очищено</string>
+    <string name="maintenance_clear">Очистити</string>
+    <string name="app_about_legal_hint">Правова інформація</string>
 </resources>
