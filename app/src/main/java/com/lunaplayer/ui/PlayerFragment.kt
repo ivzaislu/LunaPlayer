@@ -1517,12 +1517,23 @@ class PlayerFragment : Fragment() {
         val sourceLabel = sourceFps?.let {
             com.lunaplayer.utils.MediaFormatHelper.formatFrameRate(it)
         } ?: "—"
-        val displayHz = view?.display?.refreshRate?.takeIf { it.isFinite() && it > 0f }
+        fun dimensions(width: Int, height: Int): String =
+            if (width > 0 && height > 0) "$width × $height" else "—"
+        val mode = view?.display?.mode
+        val displaySize = mode?.let { dimensions(it.physicalWidth, it.physicalHeight) } ?: "—"
+        val displayHz = mode?.refreshRate?.takeIf { it.isFinite() && it > 0f }
+        val tunneling = when (stats.tunneling) {
+            true -> getString(R.string.video_statistics_on)
+            false -> getString(R.string.video_statistics_off)
+            null -> "—"
+        }
         ui.updateVideoStatistics(getString(R.string.video_statistics_format,
             stats.decoder ?: "—", sourceLabel, decimal(stats.renderedFps),
             stats.droppedFrames, decimal(stats.elapsedMs / 1000.0),
             decimal(stats.bitrate?.div(1_000_000.0)), decimal(displayHz),
-            viewModel.audioOutputInfo.value?.takeIf { it.isNotBlank() } ?: "—"))
+            viewModel.audioOutputInfo.value?.takeIf { it.isNotBlank() } ?: "—",
+            dimensions(stats.width, stats.height), stats.codec ?: "—",
+            stats.colorFormat ?: "—", displaySize, tunneling))
     }
 
     private fun showPlaylist() {
