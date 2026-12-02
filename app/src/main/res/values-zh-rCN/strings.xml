@@ -411,7 +411,7 @@
     <string name="luna_page_video_description">解码、HDR 和屏幕刷新率</string>
     <string name="luna_page_audio_description">音轨选择、解码和音频输出</string>
     <string name="luna_page_subtitles_description">语言、自动选择和字幕样式</string>
-    <string name="luna_page_network_description">网络缓冲和在线片段查询</string>
+    <string name="luna_page_network_description">网络缓冲大小</string>
     <string name="luna_page_control_description">遥控器、手势和导航</string>
     <string name="luna_page_app_description">语言、更新、诊断和维护</string>
     <string name="luna_group_playback">继续播放和切换</string>
@@ -442,4 +442,12 @@
     <string name="luna_sound_leveling_off">原始动态范围</string>
     <string name="luna_sound_leveling_on">音量均衡</string>
     <string name="luna_sound_leveling_desc">增强较轻的声音并降低响亮峰值。仅适用于 PCM，不适用于直通或隧道模式。更改后从当前位置重新开始播放。</string>
+    <string name="pref_skip_segments">跳过片头和片尾</string>
+    <string name="pref_skip_segments_desc">跳过片头、片尾及其他已标记片段。</string>
+    <string name="pref_auto_advance">自动播放下一个视频</string>
+    <string name="pref_auto_advance_desc">自动继续播放列表。关闭后在每个视频结束时暂停。</string>
+    <string name="pref_episode_preload">预加载下一个视频</string>
+    <string name="pref_episode_preload_desc">当前视频开始播放后准备 Just+ 的下一集。不改变当前视频的缓冲设置。</string>
+    <string name="luna_group_segments">跳过片段</string>
+    <string name="pref_auto_pip">自动画中画</string>
 </resources>
