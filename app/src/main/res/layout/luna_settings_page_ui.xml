@@ -76,6 +76,16 @@
             android:focusable="false" />
     </LinearLayout>
 
+    <LinearLayout android:id="@+id/item_osd_timeout" style="@style/LunaDashboardChoiceCard">
+        <android.widget.TextView android:duplicateParentState="true" style="@style/LunaDashboardTitle" android:text="@string/pref_osd_timeout" />
+        <android.widget.TextView android:duplicateParentState="true" style="@style/LunaDashboardDescription" android:text="@string/pref_osd_timeout_desc" />
+        <android.widget.TextView android:id="@+id/text_osd_timeout_value" style="@style/LunaDashboardChoiceValue" />
+    </LinearLayout>
+
+    <android.widget.TextView
+        style="@style/LunaDashboardSectionLabel"
+        android:text="@string/luna_group_screen_protection" />
+
     <!-- Затемнение на паузе -->
     <LinearLayout
         android:id="@+id/item_pause_dim"
@@ -92,28 +102,10 @@
             tools:text="60%" />
     </LinearLayout>
 
-    <!-- Remember Zoom -->
-    <LinearLayout
-        android:id="@+id/item_remember_zoom"
-        style="@style/LunaDashboardToggleCard">
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:duplicateParentState="true"
-            android:orientation="vertical">
-            <android.widget.TextView
-                style="@style/LunaDashboardTitle"
-                android:text="@string/pref_remember_zoom" />
-            <android.widget.TextView
-                style="@style/LunaDashboardDescription"
-                android:text="@string/pref_remember_zoom_desc" />
-        </LinearLayout>
-        <androidx.appcompat.widget.SwitchCompat app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
-            android:id="@+id/switch_remember_zoom"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:clickable="false"
-            android:focusable="false" />
+    <LinearLayout android:id="@+id/item_pause_dim_delay" style="@style/LunaDashboardChoiceCard">
+        <android.widget.TextView android:duplicateParentState="true" style="@style/LunaDashboardTitle" android:text="@string/pref_pause_dim_delay" />
+        <android.widget.TextView android:duplicateParentState="true" style="@style/LunaDashboardDescription" android:text="@string/pref_pause_dim_delay_desc" />
+        <android.widget.TextView android:id="@+id/text_pause_dim_delay_value" style="@style/LunaDashboardChoiceValue" />
     </LinearLayout>
+
 </com.lunaplayer.ui.widget.LunaSettingsPage>
