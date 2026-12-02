@@ -186,3 +186,18 @@ intent.putParcelableArrayListExtra("video_list.subtitles", subsList)
 
 См. [LICENSE](LICENSE) и [сведения об изменениях и авторстве](NOTICES.md). Luna Player — модифицированная программа на условиях GPLv3. Уведомления об авторстве и лицензии сторонних компонентов сохраняются. Программа предоставляется без гарантий на условиях GPL.
 При переходе в глобальные настройки сохраняется запрошенный плеером режим дисплея ТВ и записывается время до первого кадра; внешний Intent API не изменён. См. [Intent API](docs/INTENT_API.md).
+
+### Происхождение проекта и благодарности
+
+**Кодовая основа Luna Player**
+
+- [**DDD Video Player (DDD Player)**](https://github.com/usmanec/dddplayer) автора **usmanec** (GPL-3.0) — исходная кодовая база Luna Player. Luna Player — самостоятельно развиваемое продолжение DDD Player со своей идентичностью, интерфейсом, архитектурой и интеграцией воспроизведения. Исходные уведомления об авторстве и применимые лицензии сохранены; см. [NOTICES.md](NOTICES.md).
+- [**Plezy**](https://github.com/edde746/plezy) (GPL-3.0) — адаптированный код упаковки аудио IEC 61937 (DTS-HD и TrueHD/MAT) и конвертации Dolby Vision Profile 7. Ссылки на источник сохранены в соответствующих файлах.
+- [**Media3**](https://github.com/androidx/media), [**FFmpeg**](https://ffmpeg.org/), [**dav1d**](https://code.videolan.org/videolan/dav1d), [**libdovi**](https://github.com/quietvoid/dovi_tool) и [**SMBJ**](https://github.com/hierynomus/smbj) — воспроизведение, декодирование, конвертация метаданных Dolby Vision и доступ по SMB. Лицензии компонентов приведены в [уведомлениях о нативных библиотеках](app/libs/README.md) и юридическом разделе приложения.
+
+**Совместимость и источники сведений о реализации**
+
+- [**Just+ Player**](https://github.com/just-plus-player/just-plus-player) и [**LAMPA**](https://github.com/lampa-app/LAMPA) — контракты внешних плейлистов, запуска и отчётов о воспроизведении; совместимость находится в разработке.
+- [**Syntex**](https://github.com/SergeiAK/syntex) — ориентир по публичным форматам онлайн-сервисов поиска вступлений и сегментов; см. [сведения об интеграции](docs/LUNA_INTEGRATION.md).
+
+Luna Player — отдельный проект, а не официальный релиз перечисленных исходных проектов.

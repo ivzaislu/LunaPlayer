@@ -186,3 +186,18 @@ This project is licensed under the **GNU General Public License v3.0 (GPLv3)**.
 
 See [LICENSE](LICENSE) and [modification and attribution notices](NOTICES.md). Luna Player is a modified GPLv3 work; original attribution and third-party license notices remain applicable. The software is provided without warranty as specified in the GPL.
 Internal settings navigation retains the player's requested TV display mode and logs first-draw timing; the external playback Intent API is unchanged. See [Intent API](docs/INTENT_API.md).
+
+### Project lineage and acknowledgements
+
+**The code Luna Player is built on**
+
+- [**DDD Video Player (DDD Player)**](https://github.com/usmanec/dddplayer) by **usmanec** (GPL-3.0) — the original codebase of Luna Player. Luna Player is an independently developed continuation of DDD Player, with its own identity, interface, architecture and playback integration. Original copyright and applicable license notices are retained; see [NOTICES.md](NOTICES.md).
+- [**Plezy**](https://github.com/edde746/plezy) (GPL-3.0) — adapted IEC 61937 audio packers (DTS-HD and TrueHD/MAT) and Dolby Vision Profile 7 conversion code. Source attribution is retained in the relevant files.
+- [**Media3**](https://github.com/androidx/media), [**FFmpeg**](https://ffmpeg.org/), [**dav1d**](https://code.videolan.org/videolan/dav1d), [**libdovi**](https://github.com/quietvoid/dovi_tool) and [**SMBJ**](https://github.com/hierynomus/smbj) — playback, decoding, Dolby Vision metadata conversion and SMB access. See the [native library notices](app/libs/README.md) and the in-app legal information for component licenses.
+
+**Interoperability and implementation references**
+
+- [**Just+ Player**](https://github.com/just-plus-player/just-plus-player) and [**LAMPA**](https://github.com/lampa-app/LAMPA) — the external playlist, launch and playback reporting contracts; compatibility remains in development.
+- [**Syntex**](https://github.com/SergeiAK/syntex) — reference for public online intro/segment service formats; see [integration notes](docs/LUNA_INTEGRATION.md).
+
+Luna Player is a separate project, not an official release of its upstream projects.
