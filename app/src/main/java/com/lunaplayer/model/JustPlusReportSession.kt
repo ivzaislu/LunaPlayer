@@ -27,6 +27,12 @@ internal class JustPlusReportSession(val playlist: JustPlusPlaylist) {
     private var lastSent: Snapshot? = null
     private var final: Snapshot? = null
 
+    // A final snapshot is immutable. Cleanup must not recapture live player tracks or
+    // rebuild a delivered result, but must still retry a failed PendingIntent callback.
+    val isFinalized: Boolean get() = final != null
+    val needsFinalReport: Boolean
+        get() = final == null || (playlist.resultCallback != null && lastSent != final)
+
     private data class Visit(
         val index: Int, val startedAt: Long, val endedAt: Long,
         val positionMs: Long, val durationMs: Long
