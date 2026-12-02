@@ -532,4 +532,17 @@
     <string name="pref_seek_first_arrow">Seek on first arrow press</string>
     <string name="pref_seek_first_arrow_desc">Start seeking immediately instead of only opening the playback controls.</string>
     <string name="luna_group_iptv">IPTV</string>
+    <string name="luna_group_app_general">General</string>
+    <string name="luna_group_app_information">Information</string>
+    <string name="pref_clear_cache">Clear cache</string>
+    <string name="pref_clear_cache_desc">Remove cached posters and channel images from disk. Playback and updates are unaffected.</string>
+    <string name="clear_cache_title">Clear cached images?</string>
+    <string name="clear_cache_done">Image cache cleared</string>
+    <string name="clear_cache_failed">Could not clear image cache</string>
+    <string name="pref_clear_history">Clear watch history</string>
+    <string name="pref_clear_history_desc">Remove the Continue watching list. Saved positions and playlists are kept.</string>
+    <string name="clear_history_title">Clear watch history? Saved playback positions will be kept.</string>
+    <string name="clear_history_done">Watch history cleared</string>
+    <string name="maintenance_clear">Clear</string>
+    <string name="app_about_legal_hint">Legal information</string>
 </resources>
