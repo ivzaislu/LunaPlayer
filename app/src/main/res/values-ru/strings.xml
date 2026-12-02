@@ -425,7 +425,7 @@
     <string name="luna_page_video_description">Декодирование, HDR и частота обновления экрана</string>
     <string name="luna_page_audio_description">Выбор дорожек, декодирование и вывод звука</string>
     <string name="luna_page_subtitles_description">Язык, автоматический выбор и оформление субтитров</string>
-    <string name="luna_page_network_description">Сетевой буфер и онлайн-поиск сегментов</string>
+    <string name="luna_page_network_description">Размер сетевого буфера</string>
     <string name="luna_page_control_description">Пульт, жесты и навигация</string>
     <string name="luna_page_app_description">Язык, обновления, диагностика и обслуживание</string>
     <string name="luna_group_playback">Продолжение и переходы</string>
@@ -456,4 +456,11 @@
     <string name="luna_sound_leveling_off">Без выравнивания</string>
     <string name="luna_sound_leveling_on">Выравнивание громкости</string>
     <string name="luna_sound_leveling_desc">Тихие звуки громче, громкие пики тише. Только PCM, без passthrough и туннелирования. При изменении плеер перезапускается с текущей позиции.</string>
+    <string name="pref_skip_segments">Пропуск заставок и титров</string>
+    <string name="pref_skip_segments_desc">Пропуск заставок, титров и других размеченных сегментов.</string>
+    <string name="pref_auto_advance">Автоматический переход к следующему видео</string>
+    <string name="pref_auto_advance_desc">Продолжать плейлист автоматически. Если выключено, воспроизведение ставится на паузу в конце видео.</string>
+    <string name="pref_episode_preload">Предзагрузка следующего видео</string>
+    <string name="pref_episode_preload_desc">Подготовка следующей серии Just+ после начала воспроизведения. Буфер текущего видео не меняется.</string>
+    <string name="luna_group_segments">Пропуск сегментов</string>
 </resources>
