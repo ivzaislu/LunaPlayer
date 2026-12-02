@@ -278,14 +278,22 @@ object MediaFormatHelper {
     /**
      * Форматирует разрешение видео
      */
-    /** Краткая строка OSD, без указания контейнера и повторения Dolby Vision. */
-    fun shortVideoBadge(format: Format, fps: Float): String {
+    data class VideoBadgeParts(val resolution: String, val codec: String, val sourceFps: Float?, val hdr: String) {
+        val fps: String get() = sourceFps?.let { "${formatFrameRate(it)}fps" }.orEmpty()
+        fun shortLabel(): String = listOf(resolution, codec, fps, hdr)
+            .filter { it.isNotBlank() }.joinToString(" · ")
+    }
+
+    /** Separate OSD fields preserve the format classification and avoid parsing display text. */
+    fun videoBadgeParts(format: Format, fps: Float): VideoBadgeParts {
         val resolution = if (format.width > 0 && format.height > 0) "${format.height}p" else ""
         val hdr = getHdrInfo(format)
         val codec = getShortVideoCodecName(format).takeUnless { it == "DV" && hdr.startsWith("DV") }.orEmpty()
-        val rate = if (fps.isFinite() && fps > 0f) "${formatFrameRate(fps)}fps" else ""
-        return listOf(resolution, codec, rate, hdr).filter { it.isNotBlank() }.joinToString(" · ")
+        return VideoBadgeParts(resolution, codec, fps.takeIf { it.isFinite() && it > 0f }, hdr)
     }
+
+    /** Краткая строка OSD, без указания контейнера и повторения Dolby Vision. */
+    fun shortVideoBadge(format: Format, fps: Float): String = videoBadgeParts(format, fps).shortLabel()
 
     fun formatResolution(width: Int, height: Int): String {
         return when {
