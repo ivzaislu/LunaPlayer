@@ -179,4 +179,28 @@ class TrackLogicTest {
             .setCodecs("dvhe.07.06").build()
         assertEquals("DV.7", com.lunaplayer.utils.MediaFormatHelper.videoColorFormat(dv))
     }
+
+    @Test
+    fun `strict subtitle language never falls back to another language`() {
+        assertEquals(0, TrackLogic.autoSubtitleIndex(subs, SettingsRepository.SUB_AUTO_FULL,
+            listOf("de"), "en", strictLanguage = true))
+        assertEquals(2, TrackLogic.autoSubtitleIndex(subs, SettingsRepository.SUB_AUTO_FORCED,
+            listOf("ru"), "en", strictLanguage = true))
+        assertEquals(3, TrackLogic.autoSubtitleIndex(subs, SettingsRepository.SUB_AUTO_DEFAULT,
+            listOf("ru"), "en", strictLanguage = true, selectedIndex = 1))
+        assertNull(TrackLogic.autoSubtitleIndex(subs, SettingsRepository.SUB_AUTO_DEFAULT,
+            listOf("ru"), "en", strictLanguage = true, selectedIndex = 0))
+    }
+
+    @Test
+    fun `automatic subtitles prefer ordinary tracks without changing requested language`() {
+        val sdh = option(Format.Builder().setLanguage("ru").setLabel("Russian SDH")
+            .setSelectionFlags(C.SELECTION_FLAG_DEFAULT).setSampleMimeType(MimeTypes.APPLICATION_SUBRIP).build())
+        val choices = listOf(option(null, isOff = true), sdh, sub("en"), sub("ru"))
+        assertEquals(3, TrackLogic.autoSubtitleIndex(choices, SettingsRepository.SUB_AUTO_FULL, listOf("ru"), null))
+        assertEquals(3, TrackLogic.autoSubtitleIndex(choices, SettingsRepository.SUB_AUTO_DEFAULT,
+            listOf("ru"), null, selectedIndex = 1))
+        assertEquals(1, TrackLogic.autoSubtitleIndex(choices.take(2), SettingsRepository.SUB_AUTO_FULL,
+            listOf("ru"), null))
+    }
 }
