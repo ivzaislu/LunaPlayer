@@ -166,6 +166,8 @@ class PlayerFragment : Fragment() {
         // Используем Application Context для репозитория, чтобы избежать утечек
         val settingsRepo = SettingsRepository.getInstance(requireContext().applicationContext)
 
+        timerController.controlsTimeoutMs = settingsRepo.getOsdTimeoutSeconds() * 1000L
+
         // Устанавливаем видимость часов на основе настроек
         ui.updateClockTransparency(settingsRepo.getClockTransparency())
         applyBufferDisplayMode(settingsRepo.getBufferDisplayMode())
@@ -1072,10 +1074,12 @@ class PlayerFragment : Fragment() {
         // после ошибки или в конце видео playWhenReady остается true.
         val isPausedByUser = viewModel.player?.playWhenReady == false
         if (isPausedByUser) {
-            val dimLevel = SettingsRepository.getInstance(requireContext()).getPauseDimLevel()
+            val repo = SettingsRepository.getInstance(requireContext())
+            val dimLevel = repo.getPauseDimLevel()
+            val delayMs = repo.getPauseDimDelaySeconds() * 1000L
             if (dimLevel > 0) {
                 dimJob = viewLifecycleOwner.lifecycleScope.launch {
-                    delay(5000) // Ждем 5 секунд бездействия на паузе
+                    delay(delayMs)
                     ui.animateDimming(dimLevel / 100f)
                 }
             }
@@ -1207,7 +1211,12 @@ class PlayerFragment : Fragment() {
         // Инфопанель при смене элемента (по настройке или в эфирном режиме)
         viewModel.showInfoPanelEvent.observePlayerState("showInfoPanelEvent") { event ->
             event.getContentIfNotHandled()?.let {
-                if (!ui.controlsView.isVisible) ui.showInfoPanelOnly()
+                if (!isSettingsOpen && !sideMenu.isShowing && !ui.isPlaylistDialogShowing) {
+                    ui.showControls(requestControlFocus = false)
+                    if (viewModel.zapPreviewItem.value == null && ui.controlsView.isVisible) {
+                        timerController.resetControlsTimer()
+                    }
+                }
             }
         }
 
@@ -1217,12 +1226,13 @@ class PlayerFragment : Fragment() {
             if (item != null) {
                 hadZapPreview = true
                 val showIndex = SettingsRepository.getInstance(requireContext().applicationContext).isShowPlaylistIndexEnabled()
-                ui.showInfoPanelWithData(item, viewModel.currentPlaylist.value?.size ?: 0, showIndex)
+                timerController.stopControlsTimer()
+                ui.showOsdWithData(item, viewModel.currentPlaylist.value?.size ?: 0, showIndex)
             } else if (hadZapPreview) {
                 // Выбор закончен или отменен: возвращаем данные текущего элемента и скрываем панель
                 hadZapPreview = false
                 refreshInfoPanelData()
-                if (ui.controlsView.isVisible) ui.hideInfoPanel() else ui.showInfoPanelOnly()
+                if (ui.controlsView.isVisible) timerController.resetControlsTimer()
             }
         }
 
@@ -1619,6 +1629,8 @@ class PlayerFragment : Fragment() {
                     return
                 }
                 if (ui.controlsView.isVisible) {
+                    viewModel.stopZap()
+                    timerController.stopControlsTimer()
                     ui.hideControls()
                 } else if (shouldAskExitConfirmation()) {
                     // Первое нажатие только предупреждает, выход - повторным нажатием
@@ -1647,6 +1659,9 @@ class PlayerFragment : Fragment() {
         hiddenControlButtons = settingsRepo.getHiddenControlButtons()
         ui.buttonBack.isVisible = settingsRepo.isBackButtonEnabled()
         updateControlButtonsVisibility()
+
+        timerController.controlsTimeoutMs = settingsRepo.getOsdTimeoutSeconds() * 1000L
+        if (ui.controlsView.isVisible && viewModel.zapPreviewItem.value == null) timerController.resetControlsTimer()
 
         // Обновляем видимость часов и стиль субтитров (на случай, если изменили в настройках)
         ui.updateClockTransparency(settingsRepo.getClockTransparency())
