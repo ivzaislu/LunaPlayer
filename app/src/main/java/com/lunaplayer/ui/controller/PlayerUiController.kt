@@ -84,7 +84,7 @@ class PlayerUiController(private val rootView: View) {
 
     // Info Panel
     val videoTitleTextView: TextView = topInfoPanel.findViewById(R.id.video_title)
-    private val videoLogo: ImageView = topInfoPanel.findViewById(R.id.video_logo)
+    private val videoEpisodeTextView: TextView = topInfoPanel.findViewById(R.id.video_episode_title)
     private val loadingArtwork: ImageView = rootView.findViewById(R.id.loading_artwork)
     private var currentArtwork: PlayerArtwork? = null
     private var pendingArtwork: PlayerArtwork? = null
@@ -105,25 +105,17 @@ class PlayerUiController(private val rootView: View) {
         val artwork = pendingArtwork ?: return
         if (artwork == currentArtwork) return
         currentArtwork = artwork
-        videoLogo.dispose()
-        videoLogo.setImageDrawable(null)
-        videoLogo.isVisible = false
-        videoTitleTextView.isVisible = true
-        videoTitleTextView.text = artwork.fallbackTitle
-        val logo = artwork.logo ?: return
-        videoLogo.contentDescription = artwork.title
-        videoLogo.load(logo) {
-            size(480, 180)
-            crossfade(false)
-            listener(onSuccess = { _, result ->
-                if (currentArtwork == artwork && PlayerArtwork.isWideLogo(
-                    result.drawable.intrinsicWidth, result.drawable.intrinsicHeight)) {
-                    videoLogo.isVisible = true
-                    videoTitleTextView.text = artwork.episode
-                    videoTitleTextView.isVisible = !artwork.episode.isNullOrBlank()
-                }
-            })
-        }
+        videoTitleTextView.text = artwork.title.orEmpty()
+        videoTitleTextView.isVisible = !artwork.title.isNullOrBlank()
+        val context = rootView.context
+        val numbers = listOfNotNull(
+            artwork.seasonNumber?.let { context.getString(R.string.osd_season_number, it) },
+            artwork.episodeNumber?.let { context.getString(R.string.osd_episode_number, it) }
+        ).joinToString("  ")
+        val episode = listOfNotNull(numbers.takeIf { it.isNotBlank() }, artwork.episode)
+            .joinToString(" — ")
+        videoEpisodeTextView.text = episode
+        videoEpisodeTextView.isVisible = episode.isNotBlank()
     }
 
     fun bindLoadingArtwork(uri: android.net.Uri?) {
@@ -193,8 +185,6 @@ class PlayerUiController(private val rootView: View) {
         loadingArtworkUri = null
         posterKey = null
         pendingPoster = null
-        videoLogo.dispose()
-        videoLogo.setImageDrawable(null)
         loadingArtwork.dispose()
         loadingArtwork.setImageDrawable(null)
         videoPoster.dispose()
@@ -210,6 +200,9 @@ class PlayerUiController(private val rootView: View) {
     val textClock: TextView = topInfoPanel.findViewById(R.id.text_clock)
     val textEndsAt: TextView = topInfoPanel.findViewById(R.id.text_ends_at)
     val badgeResolution: TextView = topInfoPanel.findViewById(R.id.badge_resolution)
+    val badgeCodec: TextView = topInfoPanel.findViewById(R.id.badge_codec)
+    val badgeFps: TextView = topInfoPanel.findViewById(R.id.badge_fps)
+    val badgeHdr: TextView = topInfoPanel.findViewById(R.id.badge_hdr)
     private var videoStatisticsText: String? = null
     private var videoStatisticsView: TextView? = null
 
