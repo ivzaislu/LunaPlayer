@@ -268,6 +268,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private var audioChosenByUser = false
     // Выбор пользователя еще не учтен в статистике дорожек (учитываем один раз на видео)
     private var audioChoicePendingStat = false
+    private var pendingAudioMemoryGeneration = -1L
     // Дорожка, выбранная пользователем в текущем плейлисте (для следующих элементов)
     private var sessionAudioSignature: String? = null
     // Дорожка для текущего видео уже определена (сохраненная, выбранная или найденная среди последних)
@@ -329,6 +330,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private var viewerAudioPick: JustPlusTrackLogic.Pick? = null
     private var viewerSubtitlePick: JustPlusTrackLogic.Pick? = null
     private val habitualVoiceItems = mutableSetOf<String>()
+    private var habitualVoiceMemoryGeneration = -1L
     private val seededAudioItems = mutableSetOf<String>()
 
     private fun resetSessionTrackChoices() {
@@ -465,7 +467,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         val audio = report(false)
         justPlusReport?.updateTracks(item.uuid, audio, report(true))
         if (player?.isPlaying == true && player?.isCurrentMediaItemLive == false) {
-            if (habitualVoiceItems.remove(item.uuid)) {
+            if (habitualVoiceItems.remove(item.uuid) && habitualVoiceMemoryGeneration == repository.audioMemoryGeneration) {
                 item.justPlus?.voiceLabel?.let { repository.titleDubMemory.rememberVoice(item.justPlus, it, manual = false) }
             }
             // Записываем автоматический выбор только если привычка действительно совпала
@@ -1610,6 +1612,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         setHistorySource(null)
         // Внешний плейлист не разворачиваем как M3U: его индексы принадлежат LAMPA.
         val preferred by lazy { preferredVoiceLanguages() }
+        habitualVoiceMemoryGeneration = repository.audioMemoryGeneration
         val resolved = startupTrace("intent.resolveVoices") {
             val memory by lazy { repository.titleDubMemory.voiceSnapshot() }
             playlist.items.map { item ->
@@ -1861,7 +1864,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
         // Выбранную вручную дорожку учитываем в статистике для других видео: один раз на видео
         // и итоговый выбор, а не каждую дорожку при переборе в OSD
-        if (audioChoicePendingStat && repository.getAudioTrackMemoryMode() == SettingsRepository.AUDIO_MEMORY_ALL) {
+        if (audioChoicePendingStat && pendingAudioMemoryGeneration == repository.audioMemoryGeneration &&
+            repository.getAudioTrackMemoryMode() == SettingsRepository.AUDIO_MEMORY_ALL) {
             _currentAudioTrack.value?.let { option ->
                 TrackLogic.audioTrackSignature(option)?.let { signature ->
                     repository.recordAudioTrackChoice(signature, TrackLogic.buildTrackLabel(option, getApplication<Application>()))
@@ -2203,6 +2207,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 if (fromUser) {
                     audioChosenByUser = true
                     audioChoicePendingStat = true
+                    pendingAudioMemoryGeneration = repository.audioMemoryGeneration
                     audioTrackResolved = true
                     sessionAudioSignature = TrackLogic.audioTrackSignature(option)
                 }
