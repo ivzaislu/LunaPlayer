@@ -284,17 +284,17 @@
     <string name="settings_cat_audio">Звук</string>
     <string name="settings_cat_subtitles">Субтитры</string>
     <string name="settings_cat_control">Управление</string>
-    <string name="pref_subtitle_style">Стиль субтитров</string>
-    <string name="pref_subtitle_style_desc">Шрифт, размер, цвета, фон и обводка с предпросмотром</string>
+    <string name="pref_subtitle_style">Оформление субтитров</string>
+    <string name="pref_subtitle_style_desc">Размер, цвет текста, подложка и положение с предпросмотром</string>
     <string name="sub_opt_font">Шрифт</string>
-    <string name="sub_opt_size">Размер</string>
+    <string name="sub_opt_size">Размер текста</string>
     <string name="sub_opt_color">Цвет текста</string>
-    <string name="sub_opt_background">Фон</string>
+    <string name="sub_opt_background">Подложка</string>
     <string name="sub_opt_edge">Обводка</string>
     <string name="sub_opt_edge_color">Цвет обводки</string>
-    <string name="sub_opt_position">Отступ снизу</string>
+    <string name="sub_opt_position">Положение</string>
     <string name="sub_opt_embedded">Стили из файла (ASS/SSA)</string>
-    <string name="sub_opt_reset">Сбросить по умолчанию</string>
+    <string name="sub_opt_reset">Сбросить оформление</string>
     <string name="sub_option_prev">Предыдущее значение</string>
     <string name="sub_option_next">Следующее значение</string>
     <string name="sub_preview_text">Пример субтитров\nСъешь же ещё этих мягких французских булок</string>
@@ -503,4 +503,12 @@
     <string name="clear_audio_memory_done">Память аудио очищена</string>
     <string name="pref_sound_leveling">Выравнивание громкости (DRC)</string>
     <string name="pref_sound_leveling_desc">Тихие звуки громче, громкие пики тише. Только PCM, без passthrough и туннелирования. При изменении плеер перезапускается с текущей позиции.</string>
+    <string name="sub_simple_small">Маленький</string>
+    <string name="sub_simple_medium">Средний</string>
+    <string name="sub_simple_large">Большой</string>
+    <string name="sub_simple_translucent">Полупрозрачная</string>
+    <string name="sub_simple_black">Чёрная</string>
+    <string name="sub_simple_lower">Ниже</string>
+    <string name="sub_simple_normal">Обычное</string>
+    <string name="sub_simple_higher">Выше</string>
 </resources>
