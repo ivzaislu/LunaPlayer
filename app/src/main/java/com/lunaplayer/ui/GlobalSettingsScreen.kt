@@ -981,7 +981,63 @@ internal class GlobalSettingsScreen(
         }
     }
 
+    private fun bindRemoteSeekSettings() {
+        val downLabels = listOf(R.string.down_action_controls, R.string.down_action_playlist, R.string.down_action_menu)
+        findViewById<View>(R.id.item_down_action).setOnClickListener {
+            showSingleChoiceDialog(getString(R.string.pref_down_action), downLabels.map { getString(it) },
+                settingsViewModel.downButtonAction.value ?: SettingsRepository.DOWN_ACTION_CONTROLS) {
+                settingsViewModel.setDownButtonAction(it)
+            }
+        }
+        settingsViewModel.downButtonAction.observe(owner) { action ->
+            findViewById<TextView>(R.id.text_down_action_value).setText(downLabels[action])
+        }
+
+        fun bindStep(itemId: Int, valueId: Int, title: Int, state: androidx.lifecycle.LiveData<Int>, set: (Int) -> Unit) {
+            val values = SettingsRepository.SEEK_STEP_OPTIONS
+            findViewById<View>(itemId).setOnClickListener {
+                showSingleChoiceDialog(getString(title), values.map { getString(R.string.interface_seconds, it) },
+                    values.indexOf(state.value ?: SettingsRepository.DEFAULT_SEEK_STEP)) { set(values[it]) }
+            }
+            state.observe(owner) { findViewById<TextView>(valueId).text = getString(R.string.interface_seconds, it) }
+        }
+        bindStep(R.id.item_seek_back, R.id.text_seek_back_value, R.string.pref_seek_back,
+            settingsViewModel.seekBackSeconds, settingsViewModel::setSeekBackSeconds)
+        bindStep(R.id.item_seek_forward, R.id.text_seek_forward_value, R.string.pref_seek_forward,
+            settingsViewModel.seekForwardSeconds, settingsViewModel::setSeekForwardSeconds)
+
+        findViewById<View>(R.id.item_arrow_seek_mode).setOnClickListener {
+            showSingleChoiceDialog(getString(R.string.pref_arrow_seek_mode),
+                listOf(getString(R.string.arrow_seek_adaptive), getString(R.string.arrow_seek_fixed)),
+                if (settingsViewModel.adaptiveSeekEnabled.value != false) 0 else 1) {
+                settingsViewModel.setAdaptiveSeekEnabled(it == 0)
+            }
+        }
+        settingsViewModel.adaptiveSeekEnabled.observe(owner) { adaptive ->
+            findViewById<TextView>(R.id.text_arrow_seek_mode_value).setText(
+                if (adaptive) R.string.arrow_seek_adaptive else R.string.arrow_seek_fixed)
+        }
+
+        val acceleration = findViewById<SwitchCompat>(R.id.switch_seek_acceleration)
+        findViewById<View>(R.id.item_seek_acceleration).setOnClickListener {
+            settingsViewModel.setSeekAccelerationEnabled(!acceleration.isChecked)
+        }
+        settingsViewModel.seekAccelerationEnabled.observe(owner) { acceleration.isChecked = it }
+
+        val firstArrow = findViewById<SwitchCompat>(R.id.switch_seek_first_arrow)
+        findViewById<View>(R.id.item_seek_first_arrow).setOnClickListener {
+            settingsViewModel.setSeekOnFirstArrowEnabled(!firstArrow.isChecked)
+        }
+        settingsViewModel.seekOnFirstArrowEnabled.observe(owner) { firstArrow.isChecked = it }
+    }
+
     private fun bindControl() {
+        bindRemoteSeekSettings()
+        val hasTouch = host.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_TOUCHSCREEN)
+        for (id in listOf(R.id.group_touch_controls, R.id.item_swipe_action,
+            R.id.item_gesture_volume, R.id.item_back_button)) {
+            findViewById<View>(id).isVisible = hasTouch
+        }
         itemLiveMode = findViewById(R.id.item_live_mode)
         switchLiveMode = findViewById(R.id.switch_live_mode)
         itemLiveMode.setOnClickListener { settingsViewModel.toggleLiveMode(!switchLiveMode.isChecked) }
