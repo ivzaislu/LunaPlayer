@@ -898,6 +898,17 @@ internal class GlobalSettingsScreen(
 
         textSubtitleAutoValue = findViewById(R.id.text_subtitle_auto_value)
 
+        val memorySwitch = findViewById<androidx.appcompat.widget.SwitchCompat>(R.id.switch_subtitle_memory)
+        val strictSwitch = findViewById<androidx.appcompat.widget.SwitchCompat>(R.id.switch_subtitle_strict_language)
+        findViewById<View>(R.id.item_subtitle_memory).setOnClickListener {
+            settingsViewModel.setSubtitleMemoryEnabled(!memorySwitch.isChecked)
+        }
+        findViewById<View>(R.id.item_subtitle_strict_language).setOnClickListener {
+            settingsViewModel.setStrictSubtitleLanguageEnabled(!strictSwitch.isChecked)
+        }
+        settingsViewModel.subtitleMemoryEnabled.observe(owner) { memorySwitch.isChecked = it }
+        settingsViewModel.strictSubtitleLanguageEnabled.observe(owner) { strictSwitch.isChecked = it }
+
         itemSubtitleStyle.setOnClickListener {
             host.startActivity(Intent(host, SubtitleStyleActivity::class.java))
         }
