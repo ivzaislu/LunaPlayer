@@ -1253,6 +1253,20 @@ class PlayerFragment : Fragment() {
         viewModel.trackCounts.observePlayerState("trackCounts") { updateControlButtonsVisibility() }
 
         viewModel.videoResolution.observePlayerState("videoResolution") { updateVideoBadge() }
+        viewModel.videoStatistics.observePlayerState("videoStatistics") { stats ->
+            if (stats == null) {
+                ui.updateVideoStatistics(null)
+            } else {
+                fun decimal(value: Number?): String = value?.let {
+                    String.format(java.util.Locale.getDefault(), "%.2f", it.toDouble())
+                } ?: "—"
+                val displayHz = view?.display?.refreshRate?.takeIf { it.isFinite() && it > 0f }
+                ui.updateVideoStatistics(getString(R.string.video_statistics_format,
+                    stats.decoder ?: "—", decimal(stats.sourceFps), decimal(stats.renderedFps),
+                    stats.droppedFrames, decimal(stats.elapsedMs / 1000.0),
+                    decimal(stats.bitrate?.div(1_000_000.0)), decimal(displayHz)))
+            }
+        }
         viewModel.tunnelingActive.observePlayerState("tunnelingActive") { updateVideoBadge() }
         viewModel.videoAspectRatio.observePlayerState("videoAspectRatio") { ui.setAspectRatio(it) }
         viewModel.audioOutputInfo.observePlayerState("audioOutputInfo") { updateAudioBadge() }
