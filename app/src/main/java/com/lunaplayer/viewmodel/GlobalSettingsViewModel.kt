@@ -134,14 +134,26 @@ class GlobalSettingsViewModel(application: Application) : AndroidViewModel(appli
         _onlineSegmentSearch.value = enabled
     }
 
-    private val _introSkipMode by refreshable { repository.getSegmentSkipMode(false) }
-    val introSkipMode: LiveData<Int> get() = _introSkipMode
-    private val _creditsSkipMode by refreshable { repository.getSegmentSkipMode(true) }
-    val creditsSkipMode: LiveData<Int> get() = _creditsSkipMode
+    private val _segmentSkipMode by refreshable { repository.getSegmentSkipMode() }
+    val segmentSkipMode: LiveData<Int> get() = _segmentSkipMode
 
-    fun setSegmentSkipMode(credits: Boolean, mode: Int) {
-        repository.setSegmentSkipMode(credits, mode)
-        (if (credits) _creditsSkipMode else _introSkipMode).value = repository.getSegmentSkipMode(credits)
+    fun setSegmentSkipMode(mode: Int) {
+        repository.setSegmentSkipMode(mode)
+        _segmentSkipMode.value = repository.getSegmentSkipMode()
+    }
+
+    private val _autoAdvance by refreshable { repository.isAutoAdvanceEnabled() }
+    val autoAdvance: LiveData<Boolean> get() = _autoAdvance
+    fun setAutoAdvance(enabled: Boolean) {
+        repository.setAutoAdvanceEnabled(enabled)
+        _autoAdvance.value = enabled
+    }
+
+    private val _episodePreload by refreshable { repository.isEpisodePreloadEnabled() }
+    val episodePreload: LiveData<Boolean> get() = _episodePreload
+    fun setEpisodePreload(enabled: Boolean) {
+        repository.setEpisodePreloadEnabled(enabled)
+        _episodePreload.value = enabled
     }
 
     private val _resumeModeAction by refreshable { repository.getResumeMode() }
