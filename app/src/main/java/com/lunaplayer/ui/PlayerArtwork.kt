@@ -31,10 +31,10 @@ internal data class PlayerArtwork(
             val meta = item.justPlus
             val fallback = item.title ?: item.filename ?: item.uri.lastPathSegment
             if (meta == null) return PlayerArtwork(fallback, null, null, null, item.posterUri)
-            val title = meta.seriesTitle?.takeIf { it.isNotBlank() }
+            val title = meta.seriesTitle?.takeIf { it.isNotBlank() } ?: fallback
             val episode = meta.episodeTitle?.takeIf { it.isNotBlank() && !it.equals(title, true) }
             val background = remote(meta.background)
-            return PlayerArtwork(title ?: fallback, episode, remote(meta.logo), background,
+            return PlayerArtwork(title, episode, remote(meta.logo), background,
                 remote(item.posterUri) ?: background,
                 meta.season?.takeIf { it >= 0 }, meta.episode?.takeIf { it > 0 })
         }
