@@ -248,7 +248,6 @@ internal class GlobalSettingsScreen(
             R.id.section_video -> bindVideo()
             R.id.section_audio -> bindAudio()
             R.id.section_subtitles -> bindSubtitles()
-            R.id.section_network -> bindNetwork()
             R.id.section_control -> bindControl()
             R.id.section_app -> bindApp()
         }
@@ -270,6 +269,7 @@ internal class GlobalSettingsScreen(
     }
 
     private fun bindPlayback() {
+        bindBuffering()
         itemAutoPip = findViewById(R.id.item_auto_pip)
 
         itemAutoPip.isVisible = !host.isLunaTv() && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
@@ -944,26 +944,40 @@ internal class GlobalSettingsScreen(
         }
     }
 
-    private fun bindNetwork() {
+    private fun bindBuffering() {
         itemBufferSize = findViewById(R.id.item_buffer_size)
-
         textBufferSizeValue = findViewById(R.id.text_buffer_size_value)
+        val modeRow = findViewById<View>(R.id.item_buffer_mode)
+        val modeValue = findViewById<TextView>(R.id.text_buffer_mode_value)
+        val manualSizes = settingsViewModel.targetBufferOptions.filter { it > 0 }
+        val limit = settingsViewModel.repository.getBufferLimitMB()
+        findViewById<TextView>(R.id.text_buffer_limit).text =
+            getString(R.string.buffer_limit_mb, limit)
 
-        itemBufferSize.setOnClickListener {
-            val availableOptions = settingsViewModel.targetBufferOptions
-            val optionsLabels = availableOptions.map {
-                if (it == SettingsRepository.BUFFER_SIZE_AUTO) getString(R.string.buffer_size_auto) else getString(R.string.buffer_size_mb, it)
-            }
-            val currentVal = settingsViewModel.targetBufferMB.value ?: SettingsRepository.BUFFER_SIZE_AUTO
-            val currentIndex = availableOptions.indexOf(currentVal).coerceAtLeast(0)
-
-            showSingleChoiceDialog(getString(R.string.pref_buffer_size), optionsLabels, currentIndex) {
-                settingsViewModel.setTargetBufferMB(availableOptions[it])
+        fun chooseSize() {
+            if (manualSizes.isEmpty()) return
+            val current = settingsViewModel.targetBufferMB.value ?: SettingsRepository.BUFFER_SIZE_AUTO
+            val selected = manualSizes.indexOf(current).takeIf { it >= 0 }
+                ?: manualSizes.indexOfLast { it <= 128 }.coerceAtLeast(0)
+            showSingleChoiceDialog(getString(R.string.pref_buffer_size),
+                manualSizes.map { getString(R.string.buffer_size_mb, it) }, selected) {
+                settingsViewModel.setTargetBufferMB(manualSizes[it])
             }
         }
 
+        modeRow.setOnClickListener {
+            val current = settingsViewModel.targetBufferMB.value ?: SettingsRepository.BUFFER_SIZE_AUTO
+            val options = listOf(getString(R.string.buffer_mode_auto), getString(R.string.buffer_mode_manual))
+            showSingleChoiceDialog(getString(R.string.pref_buffer_mode), options, if (current > 0) 1 else 0) {
+                if (it == 0) settingsViewModel.setTargetBufferMB(SettingsRepository.BUFFER_SIZE_AUTO)
+                else if (current <= 0) chooseSize()
+            }
+        }
+        itemBufferSize.setOnClickListener { chooseSize() }
         settingsViewModel.targetBufferMB.observe(owner) { size ->
-            textBufferSizeValue.text = if (size == SettingsRepository.BUFFER_SIZE_AUTO) getString(R.string.buffer_size_auto) else getString(R.string.buffer_size_mb, size)
+            modeValue.setText(if (size > 0) R.string.buffer_mode_manual else R.string.buffer_mode_auto)
+            itemBufferSize.isVisible = size > 0
+            textBufferSizeValue.text = if (size > 0) getString(R.string.buffer_size_mb, size) else ""
         }
     }
 
