@@ -172,8 +172,8 @@
     <string name="save">保存</string>
     <string name="pref_live_mode">直播模式控制</string>
     <string name="pref_live_mode_desc">适用于含直播流的播放列表：确定 - 列表，左右 - 切换频道，上 - 信息面板</string>
-    <string name="pref_track_change_info">切换曲目时显示信息</string>
-    <string name="pref_track_change_info_desc">切换曲目时显示顶部信息面板</string>
+    <string name="pref_track_change_info">切换视频时显示 OSD</string>
+    <string name="pref_track_change_info_desc">切换播放列表中的视频时同时显示信息面板和控制面板。</string>
     <string name="pref_buffer_display">缓冲显示</string>
     <string name="pref_buffer_display_desc">选择显示缓冲和网络统计信息的位置</string>
     <string name="buffer_off">关闭</string>
@@ -450,4 +450,12 @@
     <string name="pref_episode_preload_desc">当前视频开始播放后准备 Just+ 的下一集。不改变当前视频的缓冲设置。</string>
     <string name="luna_group_segments">跳过片段</string>
     <string name="pref_auto_pip">自动画中画</string>
+    <string name="pref_osd_timeout">OSD 显示时间</string>
+    <string name="pref_osd_timeout_desc">两个面板自动隐藏前的时间。</string>
+    <string name="osd_hide_manual">手动隐藏</string>
+    <string name="interface_seconds">%d 秒</string>
+    <string name="pref_pause_dim_delay">变暗前的延迟</string>
+    <string name="pref_pause_dim_delay_desc">暂停后无操作至屏幕变暗的时间。</string>
+    <string name="luna_group_screen_protection">屏幕保护</string>
+    <string name="luna_group_image">画面</string>
 </resources>
