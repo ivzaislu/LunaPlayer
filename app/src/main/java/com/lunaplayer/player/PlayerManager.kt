@@ -748,6 +748,7 @@ class PlayerManager(
         })
 
         this.exoPlayer = player
+        player.setPauseAtEndOfMediaItems(!settingsRepo.isAutoAdvanceEnabled())
         suspendEpisodePreload(player)
 
         // 6. Restore State
@@ -865,6 +866,10 @@ class PlayerManager(
      */
     fun applyLiveSettings() {
         val player = exoPlayer ?: return
+        player.setPauseAtEndOfMediaItems(!settingsRepo.isAutoAdvanceEnabled())
+        if (!settingsRepo.isEpisodePreloadEnabled() && episodePreloadEnabled) {
+            suspendEpisodePreload(player)
+        }
         updateTrackSelectionParameters()
         player.skipSilenceEnabled = settingsRepo.isSkipSilenceEnabled()
         if (player.audioSessionId != C.AUDIO_SESSION_ID_UNSET) {
@@ -1150,7 +1155,8 @@ class PlayerManager(
     }
 
     private fun enableEpisodePreloadAfterStartup(player: ExoPlayer) {
-        if (player !== exoPlayer || !preloadNextEpisode || episodePreloadEnabled || !player.isPlaying) return
+        if (player !== exoPlayer || !preloadNextEpisode || episodePreloadEnabled || !player.isPlaying ||
+            !settingsRepo.isEpisodePreloadEnabled()) return
         episodePreloadEnabled = true
         player.setPreloadConfiguration(ExoPlayer.PreloadConfiguration(10_000_000L))
         Log.i("LunaNetwork", "episodePreload enabled after playback startup")
