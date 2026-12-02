@@ -40,13 +40,13 @@ jobs:
         run: |
           python3 -B -m unittest discover -s scripts -p test_audit_identity.py
           python3 -B scripts/audit_identity.py
-      - name: App unit tests with rebuilt AAR (no APK)
-        run: bash ./gradlew --no-daemon testDebugUnitTest
       - uses: actions/upload-artifact@v4
         with:
           name: luna-dovi-aar
           path: app/libs/lib-dovi-release.aar
           if-no-files-found: error
+      - name: App unit tests with rebuilt AAR (no APK)
+        run: bash ./gradlew --no-daemon testDebugUnitTest
 
   publish:
     needs: build
@@ -70,7 +70,26 @@ jobs:
           set -euo pipefail
           actual="$(git ls-remote origin refs/heads/dev/chatgpt | cut -f1)"
           test "$actual" = "$EXPECTED_BASE" || { echo "::error::Development branch advanced; refusing promotion"; exit 1; }
-          test "$(git rev-parse HEAD^)" = "$EXPECTED_BASE"
+          git merge-base --is-ancestor "$EXPECTED_BASE" HEAD
+          # Allow a user-triggered empty push, but never promote unrelated changes.
+          python3 - <<'PY'
+          import subprocess
+          expected = {
+              '.github/workflows/dolby-vision-aar.yml',
+              'AGENTS.md', 'app/libs/README.md', 'docs/LUNA_INTEGRATION.md',
+              'app/src/main/java/com/lunaplayer/player/DoviBridge.kt',
+              'app/src/main/java/top/rootu/dddplayer/player/DoviBridge.kt',
+              'dovi/src/main/cpp/dovi_bridge.cpp',
+              'scripts/audit_identity.py', 'scripts/test_audit_identity.py',
+              'scripts/verify_dovi_aar.py',
+          }
+          import os
+          changed = set(subprocess.check_output(
+              ['git', 'diff', '--name-only', os.environ['EXPECTED_BASE'], 'HEAD'],
+              text=True).splitlines())
+          if changed != expected:
+              raise SystemExit(f'Unexpected staging changes: {changed ^ expected}')
+          PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -- app/libs/lib-dovi-release.aar
