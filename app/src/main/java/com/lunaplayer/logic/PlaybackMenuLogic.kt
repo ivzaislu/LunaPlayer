@@ -54,8 +54,7 @@ internal object PlaybackMenuLogic {
         audioCount: Int,
         subtitleCount: Int,
         currentSpeed: Float,
-        introMode: Int,
-        creditsMode: Int,
+        segmentMode: Int,
         levelingEnabled: Boolean
     ): List<MenuItem> {
         val speed = PlaybackSpeed.label(currentSpeed)
@@ -64,9 +63,8 @@ internal object PlaybackMenuLogic {
                 audio, R.drawable.ic_luna_audio),
             MenuItem("subtitles", context.getString(R.string.menu_subtitle_title,
                 subtitleCount), subtitle, R.drawable.ic_luna_subtitles),
-            MenuItem("segments", context.getString(R.string.luna_menu_segments),
-                skipModeLabel(context, introMode) + " / " +
-                    skipModeLabel(context, creditsMode), R.drawable.ic_luna_menu_segments),
+            MenuItem("segments", context.getString(R.string.pref_skip_segments),
+                skipModeLabel(context, segmentMode), R.drawable.ic_luna_menu_segments),
             MenuItem("sound", context.getString(R.string.luna_menu_sound),
                 context.getString(if (levelingEnabled)
                     R.string.luna_sound_leveling_on else R.string.luna_sound_leveling_off),
@@ -76,13 +74,6 @@ internal object PlaybackMenuLogic {
                 context.getString(R.string.menu_global_settings_desc), R.drawable.ic_luna_library_settings)
         )
     }
-
-    fun segmentItems(context: Context, introMode: Int, creditsMode: Int): List<MenuItem> = listOf(
-        MenuItem("intro", context.getString(R.string.pref_skip_intro_mode),
-            skipModeLabel(context, introMode), R.drawable.ic_luna_menu_segments),
-        MenuItem("credits", context.getString(R.string.pref_skip_credits_mode),
-            skipModeLabel(context, creditsMode), R.drawable.ic_luna_menu_segments)
-    )
 
     fun segmentModeItems(context: Context, selectedMode: Int): List<MenuItem> =
         (SettingsRepository.SEGMENT_SKIP_OFF..SettingsRepository.SEGMENT_SKIP_AUTO).map { mode ->
