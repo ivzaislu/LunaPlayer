@@ -1328,8 +1328,10 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
 
         val parts = MediaFormatHelper.videoBadgeParts(format, fps)
-        videoBadgeParts = parts
-        _videoResolution.postValue(parts.shortLabel())
+        if (videoBadgeParts != parts) {
+            videoBadgeParts = parts
+            _videoResolution.postValue(parts.shortLabel())
+        }
 
         // ЛОГИКА ТРИГГЕРА AFR
         if (!afrAppliedForCurrentItem) {
