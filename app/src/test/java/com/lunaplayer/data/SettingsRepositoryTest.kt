@@ -409,4 +409,29 @@ class SettingsRepositoryTest {
         assertTrue(repo.isVideoStatisticsEnabled())
         assertEquals(signature, repo.getHardSettingsSignature())
     }
+
+    @Test
+    fun `audio memory cleanup leaves settings and viewing history intact`() {
+        val repo = repo()
+        assertTrue(repo.isJustPlusDubMemoryEnabled())
+        repo.setJustPlusDubMemoryEnabled(false)
+        repo.setAudioTrackMemoryMode(SettingsRepository.AUDIO_MEMORY_ALL)
+        repo.setPreferredAudioLang("ru")
+        repo.setDynamicRangeCompressionEnabled(true)
+        repo.recordAudioTrackChoice("track", "Track")
+        prefs.edit {
+            putString(TitleDubMemory.PREF_KEY, "[]")
+            putString("watch_history", "[]")
+        }
+        val generation = repo.audioMemoryGeneration
+        repo.clearAudioMemory()
+        assertTrue(repo.getAudioTrackStats().isEmpty())
+        assertFalse(prefs.contains(TitleDubMemory.PREF_KEY))
+        assertEquals(generation + 1, repo.audioMemoryGeneration)
+        assertFalse(repo.isJustPlusDubMemoryEnabled())
+        assertEquals(SettingsRepository.AUDIO_MEMORY_ALL, repo.getAudioTrackMemoryMode())
+        assertEquals("ru", repo.getPreferredAudioLang())
+        assertTrue(repo.isDynamicRangeCompressionEnabled())
+        assertEquals("[]", prefs.getString("watch_history", null))
+    }
 }
