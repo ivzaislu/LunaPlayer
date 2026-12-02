@@ -67,7 +67,7 @@
     <string name="close_settings">关闭设置</string>
     <string name="exit">退出</string>
     <string name="pref_general_header">播放</string>
-    <string name="pref_video_decoder">视频解码器（AV1）</string>
+    <string name="pref_video_decoder">AV1 解码</string>
     <string name="pref_audio_decoder">音频解码器（FFmpeg）</string>
     <string name="decoder_video_prefer_device">优先使用设备解码器，内置 AV1（dav1d）作为备用</string>
     <string name="decoder_video_prefer_app">优先使用内置 AV1（dav1d），其次是设备解码器</string>
@@ -458,4 +458,7 @@
     <string name="pref_pause_dim_delay_desc">暂停后无操作至屏幕变暗的时间。</string>
     <string name="luna_group_screen_protection">屏幕保护</string>
     <string name="luna_group_image">画面</string>
+    <string name="av1_decoder_system">系统解码</string>
+    <string name="av1_decoder_auto">自动</string>
+    <string name="av1_decoder_prefer_software">优先软件解码</string>
 </resources>
