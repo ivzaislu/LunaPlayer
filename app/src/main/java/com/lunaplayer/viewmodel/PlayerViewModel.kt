@@ -200,13 +200,16 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     // Quality & Info
     private val _videoResolution = MutableLiveData<String>()
     val videoResolution: LiveData<String> = _videoResolution
+    private val _videoStatistics = MutableLiveData<PlayerManager.VideoStatistics?>()
+    internal val videoStatistics: LiveData<PlayerManager.VideoStatistics?> = _videoStatistics
     private val _tunnelingActive = MutableLiveData(false)
     val tunnelingActive: LiveData<Boolean> = _tunnelingActive
     // Соотношение сторон для отображения: принудительное (если выбрано) или из видео
     private val _videoAspectRatio = MutableLiveData(1.777f)
     val videoAspectRatio: LiveData<Float> = _videoAspectRatio
     private var naturalAspectRatio = 1.777f
-    private val _aspectRatioMode = MutableLiveData(AspectRatioMode.AUTO)
+    private var lastDefaultAspectRatio = repository.getDefaultAspectRatioMode()
+    private val _aspectRatioMode = MutableLiveData(lastDefaultAspectRatio)
     val aspectRatioMode: LiveData<AspectRatioMode> = _aspectRatioMode
     private val _videoQualityOptions = MutableLiveData<List<VideoQualityOption>>()
     val videoQualityOptions: LiveData<List<VideoQualityOption>> = _videoQualityOptions
@@ -242,7 +245,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     // Скорость взята из настройки по умолчанию, а не выбрана в меню: в прямом эфире ее сбрасываем на 1.00x
     private var speedFromDefault = true
 
-    private val _resizeMode = MutableLiveData(ResizeMode.FIT)
+    private var lastDefaultResizeMode = repository.getDefaultResizeMode()
+    private val _resizeMode = MutableLiveData(repository.getInitialResizeMode())
     val resizeMode: LiveData<ResizeMode> = _resizeMode
 
     private val _zoomScale = MutableLiveData(repository.getZoomScalePercent())
@@ -972,6 +976,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             _duration.postValue(newPlayer.duration)
         }
 
+        playerManager.videoStatisticsEnabled = repository.isVideoStatisticsEnabled()
+        playerManager.onVideoStatisticsChanged = { _videoStatistics.value = it }
         playerManager.onVideoFormatChanged = { format ->
             updateVideoInfoBadge(format)
         }
@@ -992,12 +998,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         // Инициализируем плеер сразу
         startupTrace("model.initializePlayer") { playerManager.initializePlayer(deferMediaSession = true) }
 
-        if (repository.isRememberZoomEnabled()) {
-            val savedModeOrd = repository.getGlobalResizeMode()
-            val savedMode = ResizeMode.entries.getOrNull(savedModeOrd) ?: ResizeMode.FIT
-            _resizeMode.value = savedMode
-            // ZoomScale уже загружается в поле _zoomScale при инициализации
-        }
+        _aspectRatioMode.value?.ratio?.let { _videoAspectRatio.value = it }
     }
 
     fun publishMediaSession() = playerManager.publishMediaSession()
@@ -2254,6 +2255,20 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     // --- Hot Restart Logic ---
 
     fun checkSettingsAndRestart() {
+        val defaultResize = repository.getDefaultResizeMode()
+        if (lastDefaultResizeMode != defaultResize) {
+            lastDefaultResizeMode = defaultResize
+            _resizeMode.value = repository.getInitialResizeMode()
+        }
+        val defaultAspect = repository.getDefaultAspectRatioMode()
+        if (lastDefaultAspectRatio != defaultAspect) {
+            lastDefaultAspectRatio = defaultAspect
+            setAspectRatioMode(defaultAspect)
+        }
+        val scale = repository.getZoomScalePercent()
+        if (_zoomScale.value != scale) _zoomScale.value = scale
+        playerManager.videoStatisticsEnabled = repository.isVideoStatisticsEnabled()
+
         val currentHash = repository.getHardSettingsSignature()
 
         if (currentHash != lastSettingsHash) {
