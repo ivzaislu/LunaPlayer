@@ -483,8 +483,10 @@
     <string name="pref_default_aspect_ratio_desc">Начальное соотношение сторон при воспроизведении.</string>
     <string name="pref_video_statistics">Расширенная информация о видео</string>
     <string name="pref_video_statistics_desc">Показывать декодер, FPS, пропуски за интервал, битрейт и частоту экрана в OSD.</string>
-    <string name="video_statistics_format">Декодер: %1$s\nFPS видео: %2$s\nFPS вывода: %3$s\nПропуски: %4$d / %5$s сек\nБитрейт: %6$s Мбит/с\nЭкран: %7$s Гц\nАудиовыход: %8$s</string>
+    <string name="video_statistics_format">Разрешение: %9$s\nВидеокодек: %10$s\nЦветовой формат: %11$s\nДекодер: %1$s\nFPS видео: %2$s\nFPS вывода: %3$s\nПропуски кадров: %4$d / %5$s сек\nБитрейт видео: %6$s Мбит/с\nРежим экрана: %12$s / %7$s Гц\nТуннелирование: %13$s\nАудиовыход: %8$s</string>
     <string name="luna_group_hdr">HDR</string>
     <string name="osd_season_number">Сезон %d</string>
     <string name="osd_episode_number">Серия %d</string>
+    <string name="video_statistics_on">Вкл.</string>
+    <string name="video_statistics_off">Выкл.</string>
 </resources>
