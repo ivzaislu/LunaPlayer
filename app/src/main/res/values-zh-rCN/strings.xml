@@ -89,7 +89,7 @@
     <string name="pref_hdr10plus">HDR10+ 元数据</string>
     <string name="pref_hdr10plus_desc">HDR10+ 动态元数据。如果电视显示 HDR10+ 不正确请关闭：此类视频将按 HDR10 播放（MKV、MP4、TS）</string>
     <string name="pref_tunneling">隧道播放</string>
-    <string name="pref_tunneling_summary">隧道播放允许视频绕过应用程序和 Android 框架代码，从而可以更有效地渲染 4K/HDR 内容，但可能并非在所有设备上都能使用。\n注意！！！在隧道播放模式下，视频的处理和同步由终端设备负责，因此部分播放器功能将无法使用。</string>
+    <string name="pref_tunneling_summary">对受支持的音视频使用设备的隧道播放模式。可能改善兼容设备的播放表现，但部分处理和播放器功能可能不可用。</string>
     <string name="pref_hd_audio_iec">无损 HD 音频（IEC 61937）</string>
     <string name="pref_hd_audio_iec_summary">通过 HDMI 将 DTS-HD MA 和 TrueHD/Atmos 原样传送到功放，与 Kodi 相同。Fire TV 否则只传送 DTS 核心。如果功放出现噪音或无声，请关闭。</string>
     <string name="pref_map_dv">Dolby Vision 模式</string>
@@ -103,8 +103,8 @@
     <string name="pref_afr_fps_correction_desc">将 24/30/60 转换为 23.976/29.97/59.94</string>
     <string name="pref_afr_double_refresh">刷新率倍增</string>
     <string name="pref_afr_double_refresh_desc">使用倍速刷新率以获得更流畅的界面（推荐）</string>
-    <string name="pref_afr_skip_24">跳过 24Hz</string>
-    <string name="pref_afr_skip_24_desc">如果视频为 24fps，则不切换刷新率</string>
+    <string name="pref_afr_skip_24">24 FPS 时不切换刷新率</string>
+    <string name="pref_afr_skip_24_desc">播放 24 FPS 视频时不改变屏幕刷新率。</string>
     <string name="pref_afr_skip_shorts">跳过短视频</string>
     <string name="pref_afr_skip_shorts_desc">不对时长低于 60 秒的视频应用 AFR</string>
     <string name="pref_afr_pause">AFR 切换时暂停</string>
@@ -399,7 +399,7 @@
     <string name="settings_cat_network">网络与缓冲</string>
     <string name="update_channel_unconfigured">未配置更新渠道</string>
     <string name="osd_subtitle_badge">字幕: %s</string>
-    <string name="pref_av1_throughput">AV1：并行解码（实验）</string>
+    <string name="pref_av1_throughput">AV1：提高 dav1d 吞吐量（实验）</string>
     <string name="pref_av1_throughput_desc">提高 dav1d 软件解码的帧并行度，可能增加内存占用。视频画质不变。</string>
     <string name="track_number">音轨 %d</string>
     <string name="track_forced">强制字幕</string>
@@ -417,7 +417,7 @@
     <string name="luna_group_playback">继续播放和切换</string>
     <string name="luna_group_modes">播放模式</string>
     <string name="luna_group_osd">屏幕显示</string>
-    <string name="luna_group_decoding">解码和 HDR</string>
+    <string name="luna_group_decoding">解码</string>
     <string name="luna_group_tracks">音轨选择</string>
     <string name="luna_group_processing">音频处理</string>
     <string name="luna_group_remote">遥控器</string>
@@ -461,4 +461,14 @@
     <string name="av1_decoder_system">系统解码</string>
     <string name="av1_decoder_auto">自动</string>
     <string name="av1_decoder_prefer_software">优先软件解码</string>
+    <string name="pref_default_resize_mode">默认缩放</string>
+    <string name="pref_default_resize_mode_desc">没有优先使用的已记忆缩放模式时生效。</string>
+    <string name="pref_default_zoom_scale">自定义放大比例</string>
+    <string name="pref_default_zoom_scale_desc">自定义放大模式的比例（100–200%）。</string>
+    <string name="pref_default_aspect_ratio">默认宽高比</string>
+    <string name="pref_default_aspect_ratio_desc">播放时的初始宽高比。</string>
+    <string name="pref_video_statistics">扩展视频信息</string>
+    <string name="pref_video_statistics_desc">在 OSD 中显示解码器、帧率、采样期间丢帧、码率及屏幕刷新率。</string>
+    <string name="video_statistics_format">解码器：%1$s · 视频：%2$s FPS · 输出：%3$s FPS\n丢帧：%4$d / %5$s 秒 · 码率：%6$s Mbps · 屏幕：%7$s Hz</string>
+    <string name="luna_group_hdr">HDR</string>
 </resources>
