@@ -500,7 +500,7 @@
     <string name="buffer_limit_mb">Разліковы ліміт буфера: %d МБ</string>
     <string name="pref_down_action">Дзеянне кнопкі «Уніз»</string>
     <string name="pref_down_action_desc">Дзеянне пры схаванай панэлі кіравання.</string>
-    <string name="down_action_controls">Паказаць панэль кіравання</string>
+    <string name="down_action_controls">Панэль кіравання, затым плэйліст</string>
     <string name="down_action_playlist">Адкрыць плэйліст</string>
     <string name="down_action_menu">Адкрыць бакавое меню</string>
     <string name="luna_group_seeking">Перамотка</string>
