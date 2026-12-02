@@ -202,6 +202,24 @@ class GlobalSettingsViewModel(application: Application) : AndroidViewModel(appli
 
     private val _audioTrackMemoryMode by refreshable { repository.getAudioTrackMemoryMode() }
     val audioTrackMemoryMode: LiveData<Int> get() = _audioTrackMemoryMode
+    private val _justPlusDubMemoryEnabled by refreshable { repository.isJustPlusDubMemoryEnabled() }
+    val justPlusDubMemoryEnabled: LiveData<Boolean> get() = _justPlusDubMemoryEnabled
+    fun setJustPlusDubMemoryEnabled(enabled: Boolean) {
+        repository.setJustPlusDubMemoryEnabled(enabled)
+        _justPlusDubMemoryEnabled.value = enabled
+    }
+
+    fun clearAudioMemory() {
+        repository.clearAudioMemory()
+        _audioTrackStats.value = repository.getAudioTrackStats()
+    }
+
+    private val _soundLevelingEnabled by refreshable { repository.isDynamicRangeCompressionEnabled() }
+    val soundLevelingEnabled: LiveData<Boolean> get() = _soundLevelingEnabled
+    fun setSoundLevelingEnabled(enabled: Boolean) {
+        repository.setDynamicRangeCompressionEnabled(enabled)
+        _soundLevelingEnabled.value = enabled
+    }
 
     fun setAudioTrackMemoryMode(mode: Int) {
         repository.setAudioTrackMemoryMode(mode)
@@ -301,10 +319,18 @@ class GlobalSettingsViewModel(application: Application) : AndroidViewModel(appli
         _videoDecoderPriority.value = mode
     }
 
-    fun toggleAudioDecoderPriority() {
-        val next = nextDecoderPriority(_audioDecoderPriority.value)
-        repository.setAudioDecoderPriority(next)
-        _audioDecoderPriority.value = next
+    fun toggleAudioDecoderPriority() = setAudioDecoderPriority(nextDecoderPriority(_audioDecoderPriority.value))
+
+    fun setAudioDecoderPriority(mode: Int) {
+        repository.setAudioDecoderPriority(mode)
+        _audioDecoderPriority.value = mode
+    }
+
+    @StringRes
+    fun getAudioDecoderLabelResId(mode: Int): Int = when (mode) {
+        DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF -> R.string.decoder_audio_system
+        DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER -> R.string.decoder_audio_ffmpeg
+        else -> R.string.decoder_audio_auto
     }
 
     fun toggleHdr10Plus(enabled: Boolean) {
@@ -375,8 +401,13 @@ class GlobalSettingsViewModel(application: Application) : AndroidViewModel(appli
     fun cycleLoudnessBoost() {
         val current = _loudnessBoost.value ?: 0
         val next = if (current >= 1000) 0 else current + 200
-        repository.setLoudnessBoost(next)
-        _loudnessBoost.value = next
+        setLoudnessBoost(next)
+    }
+
+    fun setLoudnessBoost(boost: Int) {
+        val value = boost.coerceIn(0, 1000)
+        repository.setLoudnessBoost(value)
+        _loudnessBoost.value = value
     }
 
     fun setPreferredAudioLang(langCode: String) {
