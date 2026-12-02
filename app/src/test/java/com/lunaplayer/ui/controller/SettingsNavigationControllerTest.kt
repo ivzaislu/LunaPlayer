@@ -258,4 +258,13 @@ class SettingsNavigationControllerTest {
         assertEquals(R.layout.luna_settings_page_video,
             SettingsNavigationController.initialPageLayout(null, R.id.item_remember_zoom))
     }
+
+    @Test
+    fun `new video preferences route to video page`() {
+        for (id in listOf(R.id.item_default_resize_mode, R.id.item_default_zoom_scale,
+            R.id.item_default_aspect_ratio, R.id.item_video_statistics)) {
+            assertEquals(R.layout.luna_settings_page_video,
+                SettingsNavigationController.initialPageLayout(null, id))
+        }
+    }
 }
