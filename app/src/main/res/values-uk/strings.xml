@@ -498,4 +498,23 @@
     <string name="buffer_mode_auto">Автоматична (рекомендовано)</string>
     <string name="buffer_mode_manual">Ручна</string>
     <string name="buffer_limit_mb">Розрахунковий ліміт буфера: %d МБ</string>
+    <string name="pref_down_action">Дія кнопки «Вниз»</string>
+    <string name="pref_down_action_desc">Дія при прихованій панелі керування.</string>
+    <string name="down_action_controls">Показати панель керування</string>
+    <string name="down_action_playlist">Відкрити плейлист</string>
+    <string name="down_action_menu">Відкрити бічне меню</string>
+    <string name="luna_group_seeking">Перемотування</string>
+    <string name="pref_seek_back">Перемотування назад</string>
+    <string name="pref_seek_back_desc">Крок для кнопки перемотування назад і подвійного дотику.</string>
+    <string name="pref_seek_forward">Перемотування вперед</string>
+    <string name="pref_seek_forward_desc">Крок для кнопки перемотування вперед і подвійного дотику.</string>
+    <string name="pref_arrow_seek_mode">Перемотування стрілками</string>
+    <string name="pref_arrow_seek_mode_desc">Адаптивний крок за тривалістю відео або вибрані фіксовані інтервали.</string>
+    <string name="arrow_seek_adaptive">Адаптивне</string>
+    <string name="arrow_seek_fixed">Фіксоване</string>
+    <string name="pref_seek_acceleration">Прискорення перемотування</string>
+    <string name="pref_seek_acceleration_desc">Збільшувати крок при повторних натисканнях стрілок.</string>
+    <string name="pref_seek_first_arrow">Перемотування з першого натискання</string>
+    <string name="pref_seek_first_arrow_desc">Починати перемотування одразу, а не лише відкривати панель керування.</string>
+    <string name="luna_group_iptv">IPTV</string>
 </resources>
