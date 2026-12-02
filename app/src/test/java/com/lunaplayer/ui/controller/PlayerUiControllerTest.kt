@@ -283,4 +283,37 @@ class PlayerUiControllerTest {
             ui.releaseArtwork()
         }
     }
+
+    @Test
+    fun `diagnostic labels are bold but values stay regular`() {
+        val context = ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.AppTheme)
+        val root = LayoutInflater.from(context).inflate(R.layout.player_fragment, null, false)
+        val ui = PlayerUiController(root)
+        try {
+            ui.showControls()
+            val value = "Resolution: 1920 × 1080\nDecoder： OMX.example"
+            ui.updateVideoStatistics(value)
+            val text = root.findViewById<TextView>(R.id.video_statistics_stub).text as android.text.Spanned
+            val spans = text.getSpans(0, text.length, android.text.style.StyleSpan::class.java)
+            assertEquals(value, text.toString())
+            assertEquals(listOf("Resolution:", "Decoder："), spans.map {
+                assertEquals(android.graphics.Typeface.BOLD, it.style)
+                text.subSequence(text.getSpanStart(it), text.getSpanEnd(it)).toString()
+            })
+        } finally {
+            ui.releaseArtwork()
+        }
+    }
+
+    @Test
+    fun `expanded diagnostics format contains all eleven fields`() {
+        val context = RuntimeEnvironment.getApplication()
+        val text = context.getString(R.string.video_statistics_format,
+            "decoder", "23.976", "23.98", 0, "5.00", "10.00", "59.94", "PCM 2.0",
+            "1920 × 1080", "AVC", "SDR", "3840 × 2160", "Off")
+        assertEquals(11, text.lines().size)
+        for (value in listOf("decoder", "1920 × 1080", "AVC", "SDR", "3840 × 2160", "59.94", "PCM 2.0", "Off")) {
+            assertTrue(text.contains(value))
+        }
+    }
 }
