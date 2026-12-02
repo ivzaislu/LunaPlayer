@@ -364,4 +364,21 @@ class SettingsRepositoryTest {
         assertFalse(prefs.contains("segment_skip_intro"))
         assertFalse(prefs.contains("segment_skip_credits"))
     }
+
+    @Test
+    fun `interface timers preserve defaults and do not require engine restart`() {
+        val repo = repo()
+        assertEquals(5, repo.getOsdTimeoutSeconds())
+        assertEquals(5, repo.getPauseDimDelaySeconds())
+        val signature = repo.getHardSettingsSignature()
+        repo.setOsdTimeoutSeconds(0)
+        repo.setPauseDimDelaySeconds(60)
+        assertEquals(0, repo.getOsdTimeoutSeconds())
+        assertEquals(60, repo.getPauseDimDelaySeconds())
+        assertEquals(signature, repo.getHardSettingsSignature())
+        repo.setOsdTimeoutSeconds(-1)
+        repo.setPauseDimDelaySeconds(0)
+        assertEquals(5, repo.getOsdTimeoutSeconds())
+        assertEquals(5, repo.getPauseDimDelaySeconds())
+    }
 }
