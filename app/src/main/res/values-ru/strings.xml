@@ -186,7 +186,7 @@
     <string name="buffer_panel">Над панелью управления</string>
     <string name="buffer_clock">Рядом с часами и в инфопанели</string>
     <string name="pref_buffer_size">Размер буфера</string>
-    <string name="pref_buffer_size_desc">Память для буферизации сетевого видео. «Авто» держит запас 15–50 секунд: догружает видео, когда впереди остаётся меньше 15 с, и останавливается на 50 с. С размером в МБ плеер загружает вперёд, пока не заполнит этот объём. Локальные файлы всегда используют «Авто»</string>
+    <string name="pref_buffer_size_desc">Авто: запас видео до 50 секунд с учётом лимита памяти. В ручном режиме загрузка до выбранного объёма. Локальные файлы не затрагиваются.</string>
     <string name="buffer_size_auto">Авто</string>
     <string name="buffer_size_mb">%d МБ</string>
     <string name="buffer_percentage">Буфер: %d%%</string>
@@ -420,7 +420,7 @@
     <string name="track_external_voice">Внешняя озвучка</string>
     <string name="track_quality_auto">Авто</string>
     <string name="track_video_bitrate">%.1f Мбит/с</string>
-    <string name="luna_page_playback_description">Продолжение просмотра, переходы между сериями и режимы</string>
+    <string name="luna_page_playback_description">Воспроизведение, серии, заставки и буферизация</string>
     <string name="luna_page_ui_description">Информация на экране и элементы управления плеером</string>
     <string name="luna_page_video_description">Декодирование, HDR и частота обновления экрана</string>
     <string name="luna_page_audio_description">Выбор дорожек, декодирование и вывод звука</string>
@@ -517,4 +517,9 @@
     <string name="pref_subtitle_memory_desc">Переносить ручной выбор, включая выключенные субтитры, на подходящие дорожки текущего плейлиста.</string>
     <string name="pref_subtitle_strict_language">Только предпочтительный язык</string>
     <string name="pref_subtitle_strict_language_desc">При автовыборе учитывать только заданный предпочтительный язык. Ручной и явный внешний выбор не ограничиваются.</string>
+    <string name="luna_group_buffering">Буферизация</string>
+    <string name="pref_buffer_mode">Буферизация сетевого видео</string>
+    <string name="buffer_mode_auto">Автоматическая (рекомендуется)</string>
+    <string name="buffer_mode_manual">Ручная</string>
+    <string name="buffer_limit_mb">Расчётный лимит буфера: %d МБ</string>
 </resources>
