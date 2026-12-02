@@ -508,4 +508,23 @@
     <string name="buffer_mode_auto">自动（推荐）</string>
     <string name="buffer_mode_manual">手动</string>
     <string name="buffer_limit_mb">缓冲内存上限：%d MB</string>
+    <string name="pref_down_action">向下键操作</string>
+    <string name="pref_down_action_desc">播放控制面板隐藏时的操作。</string>
+    <string name="down_action_controls">显示播放控制</string>
+    <string name="down_action_playlist">打开播放列表</string>
+    <string name="down_action_menu">打开侧边菜单</string>
+    <string name="luna_group_seeking">快进与快退</string>
+    <string name="pref_seek_back">快退</string>
+    <string name="pref_seek_back_desc">快退按钮和双击的时间间隔。</string>
+    <string name="pref_seek_forward">快进</string>
+    <string name="pref_seek_forward_desc">快进按钮和双击的时间间隔。</string>
+    <string name="pref_arrow_seek_mode">方向键跳转</string>
+    <string name="pref_arrow_seek_mode_desc">根据视频时长自适应或使用选定的固定间隔。</string>
+    <string name="arrow_seek_adaptive">自适应</string>
+    <string name="arrow_seek_fixed">固定</string>
+    <string name="pref_seek_acceleration">跳转加速</string>
+    <string name="pref_seek_acceleration_desc">连续按方向键时增大跳转步长。</string>
+    <string name="pref_seek_first_arrow">首次按键即跳转</string>
+    <string name="pref_seek_first_arrow_desc">首次按方向键立即开始跳转，而不只是打开播放控制。</string>
+    <string name="luna_group_iptv">IPTV</string>
 </resources>
