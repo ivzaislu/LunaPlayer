@@ -172,9 +172,20 @@ class PlayerUiController(private val rootView: View) {
     fun releaseArtwork() {
         controlsShowGeneration++
         playlistGeneration++
-        playlistDialog?.setOnDismissListener(null)
-        playlistDialog?.dismiss()
-        playlistDialog?.findViewById<RecyclerView>(R.id.playlist_recycler)?.adapter = null
+        playlistDialog?.let { dialog ->
+            dialog.setOnDismissListener(null)
+            dialog.setOnKeyListener(null)
+            dialog.findViewById<View>(R.id.playlist_header)?.setOnClickListener(null)
+            dialog.findViewById<RecyclerView>(R.id.playlist_recycler)?.apply {
+                stopScroll()
+                adapter = null
+                recycledViewPool.clear()
+            }
+            dialog.dismiss()
+        }
+        // Invalidate pending AsyncListDiffer results and release the old playlist
+        // synchronously; the detached adapter is not reused by another screen.
+        playlistAdapter?.submitList(null)
         playlistDialog = null
         playlistAdapter = null
         playlistOnItemSelected = null
