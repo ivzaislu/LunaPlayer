@@ -768,7 +768,40 @@ internal class GlobalSettingsScreen(
 
         textAudioPriorityValue = findViewById(R.id.text_audio_priority_value)
 
-        findViewById<View>(R.id.item_audio_decoder).setOnClickListener { settingsViewModel.toggleAudioDecoderPriority() }
+        val decoderModes = listOf(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF,
+            DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON, DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
+        val decoderValue = findViewById<TextView>(R.id.text_audio_decoder_value)
+        val decoderDesc = findViewById<TextView>(R.id.text_audio_decoder_desc)
+        findViewById<View>(R.id.item_audio_decoder).setOnClickListener {
+            val current = settingsViewModel.audioDecoderPriority.value ?: DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
+            showSingleChoiceDialog(getString(R.string.pref_audio_decoder),
+                decoderModes.map { mode ->
+                    getString(settingsViewModel.getAudioDecoderLabelResId(mode)) + "\n" +
+                        getString(settingsViewModel.getDecoderDescResId(mode, video = false))
+                }, decoderModes.indexOf(current)) { settingsViewModel.setAudioDecoderPriority(decoderModes[it]) }
+        }
+
+        val dubMemorySwitch = findViewById<androidx.appcompat.widget.SwitchCompat>(R.id.switch_just_plus_dub_memory)
+        findViewById<View>(R.id.item_just_plus_dub_memory).setOnClickListener {
+            settingsViewModel.setJustPlusDubMemoryEnabled(!dubMemorySwitch.isChecked)
+        }
+        settingsViewModel.justPlusDubMemoryEnabled.observe(owner) { dubMemorySwitch.isChecked = it }
+
+        findViewById<View>(R.id.item_clear_audio_memory).setOnClickListener {
+            showSingleChoiceDialog(getString(R.string.pref_clear_audio_memory),
+                listOf(getString(R.string.cancel), getString(R.string.clear_audio_memory_confirm)), -1) { index ->
+                if (index == 1) {
+                    settingsViewModel.clearAudioMemory()
+                    Toast.makeText(host, R.string.clear_audio_memory_done, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
+        val levelingSwitch = findViewById<androidx.appcompat.widget.SwitchCompat>(R.id.switch_sound_leveling)
+        findViewById<View>(R.id.item_sound_leveling).setOnClickListener {
+            settingsViewModel.setSoundLevelingEnabled(!levelingSwitch.isChecked)
+        }
+        settingsViewModel.soundLevelingEnabled.observe(owner) { levelingSwitch.isChecked = it }
 
         itemDownmix.setOnClickListener {
             settingsViewModel.toggleStereoDownmix(!switchDownmix.isChecked)
@@ -787,7 +820,13 @@ internal class GlobalSettingsScreen(
             settingsViewModel.toggleSkipSilence(!switchSkipSilence.isChecked)
         }
 
-        itemBoost.setOnClickListener { settingsViewModel.cycleLoudnessBoost() }
+        itemBoost.setOnClickListener {
+            val current = settingsViewModel.loudnessBoost.value ?: 0
+            val values = ((0..1000 step 200).toList() + current).distinct().sorted()
+            showSingleChoiceDialog(getString(R.string.pref_audio_boost),
+                values.map { if (it == 0) getString(R.string.track_off) else getString(R.string.loudness_boost_format, it / 100) },
+                values.indexOf(current)) { settingsViewModel.setLoudnessBoost(values[it]) }
+        }
 
         itemRememberAudio.setOnClickListener {
             // Порядок пунктов совпадает с SettingsRepository.AUDIO_MEMORY_*
@@ -806,8 +845,8 @@ internal class GlobalSettingsScreen(
         }
 
         settingsViewModel.audioDecoderPriority.observe(owner) { mode ->
-            findViewById<TextView>(R.id.text_audio_decoder_value).text = settingsViewModel.getDecoderValueString(mode)
-            findViewById<TextView>(R.id.text_audio_decoder_desc).setText(settingsViewModel.getDecoderDescResId(mode, video = false))
+            decoderValue.setText(settingsViewModel.getAudioDecoderLabelResId(mode))
+            decoderDesc.setText(settingsViewModel.getDecoderDescResId(mode, video = false))
         }
 
         settingsViewModel.isHdAudioIecEnabled.observe(owner) { switchHdAudioIec.isChecked = it }
