@@ -275,17 +275,17 @@
     <string name="settings_cat_audio">Audio</string>
     <string name="settings_cat_subtitles">Subtitles</string>
     <string name="settings_cat_control">Controls</string>
-    <string name="pref_subtitle_style">Subtitle style</string>
-    <string name="pref_subtitle_style_desc">Font, size, colors, background and outline with preview</string>
+    <string name="pref_subtitle_style">Subtitle appearance</string>
+    <string name="pref_subtitle_style_desc">Size, text color, background and position with live preview</string>
     <string name="sub_opt_font">Font</string>
-    <string name="sub_opt_size">Size</string>
+    <string name="sub_opt_size">Text size</string>
     <string name="sub_opt_color">Text color</string>
     <string name="sub_opt_background">Background</string>
     <string name="sub_opt_edge">Outline</string>
     <string name="sub_opt_edge_color">Outline color</string>
-    <string name="sub_opt_position">Bottom offset</string>
+    <string name="sub_opt_position">Position</string>
     <string name="sub_opt_embedded">Styles from file (ASS/SSA)</string>
-    <string name="sub_opt_reset">Reset to default</string>
+    <string name="sub_opt_reset">Reset appearance</string>
     <string name="sub_option_prev">Previous value</string>
     <string name="sub_option_next">Next value</string>
     <string name="sub_preview_text">Subtitle preview\nThe quick brown fox jumps over the lazy dog</string>
@@ -494,4 +494,12 @@
     <string name="clear_audio_memory_done">Audio memory cleared</string>
     <string name="pref_sound_leveling">Volume leveling (DRC)</string>
     <string name="pref_sound_leveling_desc">Boost quiet sounds and reduce loud peaks. PCM only, not passthrough or tunneling. Changing this restarts playback at the current position.</string>
+    <string name="sub_simple_small">Small</string>
+    <string name="sub_simple_medium">Medium</string>
+    <string name="sub_simple_large">Large</string>
+    <string name="sub_simple_translucent">Translucent</string>
+    <string name="sub_simple_black">Black</string>
+    <string name="sub_simple_lower">Lower</string>
+    <string name="sub_simple_normal">Normal</string>
+    <string name="sub_simple_higher">Higher</string>
 </resources>
