@@ -8,6 +8,8 @@
     android:descendantFocusability="afterDescendants"
     android:visibility="gone">
 
+    <android.widget.TextView style="@style/LunaDashboardSectionLabel" android:text="@string/luna_group_subtitle_selection" />
+
     <!-- Субтитры язык -->
     <LinearLayout
         android:id="@+id/item_sub_lang"
@@ -45,6 +47,32 @@
             style="@style/LunaDashboardChoiceValue"
             tools:text="Полные" />
     </LinearLayout>
+
+    <LinearLayout android:id="@+id/item_subtitle_memory" style="@style/LunaDashboardToggleCard">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:orientation="vertical" android:duplicateParentState="true">
+            <android.widget.TextView style="@style/LunaDashboardTitle" android:text="@string/pref_subtitle_memory" />
+            <android.widget.TextView style="@style/LunaDashboardDescription" android:text="@string/pref_subtitle_memory_desc" />
+        </LinearLayout>
+        <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_subtitle_memory"
+            app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:focusable="false" android:clickable="false" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/item_subtitle_strict_language" style="@style/LunaDashboardToggleCard">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:orientation="vertical" android:duplicateParentState="true">
+            <android.widget.TextView style="@style/LunaDashboardTitle" android:text="@string/pref_subtitle_strict_language" />
+            <android.widget.TextView style="@style/LunaDashboardDescription" android:text="@string/pref_subtitle_strict_language_desc" />
+        </LinearLayout>
+        <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_subtitle_strict_language"
+            app:thumbTint="@color/luna_settings_switch_thumb" app:trackTint="@color/luna_settings_switch_track"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:focusable="false" android:clickable="false" />
+    </LinearLayout>
+
+    <android.widget.TextView style="@style/LunaDashboardSectionLabel" android:text="@string/luna_group_subtitle_appearance" />
 
     <!-- Стиль субтитров (отдельный экран с предпросмотром) -->
     <LinearLayout android:id="@+id/item_subtitle_style" style="@style/LunaDashboardActionCard">
