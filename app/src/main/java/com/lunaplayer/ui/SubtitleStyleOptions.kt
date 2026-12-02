@@ -72,6 +72,39 @@ object SubtitleStyleOptions {
         Choice(false, res(R.string.sub_embedded_off))
     )
 
+    // Keep a previously saved custom value selectable for this editing session.
+    private fun withCurrent(
+        choices: List<Choice<Int>>, current: Int, legacy: () -> Choice<Int>
+    ): List<Choice<Int>> = if (choices.any { it.value == current }) choices else choices + legacy()
+
+    internal fun editorSizes(current: Int): List<Choice<Int>> = withCurrent(listOf(
+        Choice(80, res(R.string.sub_simple_small)),
+        Choice(100, res(R.string.sub_simple_medium)),
+        Choice(130, res(R.string.sub_simple_large))
+    ), current) { Choice(current) { "$current%" } }.sortedBy { it.value }
+
+    internal fun editorColors(current: Int): List<Choice<Int>> = withCurrent(
+        TEXT_COLORS.filter { it.value == Color.WHITE || it.value == 0xFFFFEB3B.toInt() }, current
+    ) { TEXT_COLORS.firstOrNull { it.value == current } ?: Choice(current) {
+        String.format(java.util.Locale.ROOT, "#%08X", current)
+    } }
+
+    internal fun editorBackgrounds(current: Int): List<Choice<Int>> = withCurrent(listOf(
+        Choice(Color.TRANSPARENT, res(R.string.sub_bg_none)),
+        Choice(0x80000000.toInt(), res(R.string.sub_simple_translucent)),
+        Choice(Color.BLACK, res(R.string.sub_simple_black))
+    ), current) {
+        BACKGROUNDS.firstOrNull { it.value == current } ?: Choice(current) {
+            String.format(java.util.Locale.ROOT, "#%08X", current)
+        }
+    }
+
+    internal fun editorPositions(current: Int): List<Choice<Int>> = withCurrent(listOf(
+        Choice(2, res(R.string.sub_simple_lower)),
+        Choice(8, res(R.string.sub_simple_normal)),
+        Choice(15, res(R.string.sub_simple_higher))
+    ), current) { Choice(current) { "$current%" } }.sortedBy { it.value }
+
     /** Индекс значения в списке вариантов (или ближайший по умолчанию - первый). */
     fun <T> indexOf(choices: List<Choice<T>>, value: T): Int =
         choices.indexOfFirst { it.value == value }.coerceAtLeast(0)
