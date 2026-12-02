@@ -70,7 +70,7 @@
     <string name="exit">Exit</string>
     <string name="pref_general_header">Playback</string>
     <string name="pref_video_decoder">AV1 decoding</string>
-    <string name="pref_audio_decoder">Audio decoder (FFmpeg)</string>
+    <string name="pref_audio_decoder">Audio decoding</string>
     <string name="decoder_video_prefer_device">Device decoders first, the built-in AV1 decoder (dav1d) as a fallback</string>
     <string name="decoder_video_prefer_app">The built-in AV1 decoder (dav1d) first, then device decoders</string>
     <string name="decoder_audio_prefer_device">Device decoders first, the built-in FFmpeg as a fallback</string>
@@ -78,10 +78,10 @@
     <string name="decoder_only_device">Device decoders only</string>
     <string name="pref_audio_decoder_sw_desc">FFmpeg codecs: vorbis, opus, flac, alac, pcm_mulaw, pcm_alaw, mp3, amrnb, amrwb, aac, ac3, eac3, dca (DTS), mlp, truehd</string>
     <string name="pref_auto_pip_desc">Automatically open a small video window when minimizing during playback.</string>
-    <string name="pref_downmix">Downmix to Stereo</string>
-    <string name="pref_downmix_desc">When using the SW decoder, this allows converting multi-channel audio into a properly¹ mixed stereo, which can solve the problem of missing voice/translation (usually present on the center channel).\n¹ - The downmix matrices are calculated similarly to RFC 7845 (Section 5.1.1.5).</string>
-    <string name="pref_downmix_config">Downmix Correction</string>
-    <string name="pref_downmix_config_desc">You can adjust the volume of audio channels (front, center, rear, side, subwoofer) for the downmix to your liking.</string>
+    <string name="pref_downmix">Convert to stereo</string>
+    <string name="pref_downmix_desc">Mix decoded multichannel PCM to stereo for clearer dialogue. Does not mix direct bitstream output.</string>
+    <string name="pref_downmix_config">Stereo mix settings</string>
+    <string name="pref_downmix_config_desc">Adjust front, center, rear, side and subwoofer levels in the stereo mix.</string>
     <string name="pref_downmix_preset">Preset:</string>
     <string name="pref_downmix_front">Front (L/R)</string>
     <string name="pref_downmix_center">Center (Voice)</string>
@@ -92,7 +92,7 @@
     <string name="pref_hdr10plus_desc">Dynamic HDR10+ metadata. Turn off if the TV shows HDR10+ wrong: such videos then play as HDR10 (MKV, MP4, TS)</string>
     <string name="pref_tunneling">Tunneled Playback</string>
     <string name="pref_tunneling_summary">Uses the device tunneling path for supported audio and video. May improve playback on compatible devices; some processing and player features may be unavailable.</string>
-    <string name="pref_hd_audio_iec">Lossless HD audio (IEC 61937)</string>
+    <string name="pref_hd_audio_iec">HD audio over HDMI (IEC 61937)</string>
     <string name="pref_hd_audio_iec_summary">Send DTS-HD MA and TrueHD/Atmos to the receiver unchanged over HDMI, the way Kodi does. Needed on Fire TV, which otherwise sends only the DTS core. Turn off if the receiver plays noise or silence.</string>
     <string name="pref_map_dv">Dolby Vision mode</string>
     <string name="pref_afr_sec">AFR</string>
@@ -480,4 +480,18 @@
     <string name="osd_episode_number">Episode %d</string>
     <string name="video_statistics_on">On</string>
     <string name="video_statistics_off">Off</string>
+    <string name="luna_group_audio_tracks">Audio tracks and dubbing</string>
+    <string name="luna_group_audio_decoding">Decoding</string>
+    <string name="luna_group_audio_output">Audio output</string>
+    <string name="decoder_audio_system">System</string>
+    <string name="decoder_audio_auto">Auto</string>
+    <string name="decoder_audio_ffmpeg">FFmpeg preferred</string>
+    <string name="pref_just_plus_dub_memory">Remember Just+ dubbing</string>
+    <string name="pref_just_plus_dub_memory_desc">Remember dubbing and audio choices across titles. Explicit external selections take priority.</string>
+    <string name="pref_clear_audio_memory">Clear audio track and dubbing memory</string>
+    <string name="pref_clear_audio_memory_desc">Delete saved audio priorities and Just+ dubbing preferences, not viewing history.</string>
+    <string name="clear_audio_memory_confirm">Clear saved preferences</string>
+    <string name="clear_audio_memory_done">Audio memory cleared</string>
+    <string name="pref_sound_leveling">Volume leveling (DRC)</string>
+    <string name="pref_sound_leveling_desc">Boost quiet sounds and reduce loud peaks. PCM only, not passthrough or tunneling. Changing this restarts playback at the current position.</string>
 </resources>
