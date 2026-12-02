@@ -120,11 +120,11 @@
     <string name="pref_language_audio_desc">开始播放视频时的首选音轨</string>
     <string name="pref_language_track_default">默认（来自文件）</string>
     <string name="pref_language_track_device">设备语言</string>
-    <string name="pref_sub_lang_default">默认字幕语言</string>
+    <string name="pref_sub_lang_default">首选字幕语言</string>
     <string name="pref_sub_lang_default_desc">首选字幕（如果可用）</string>
-    <string name="pref_subtitle_auto">自动启用字幕</string>
-    <string name="pref_subtitle_auto_desc">视频开始时。为该视频保存的字幕和手动选择优先</string>
-    <string name="sub_auto_default">由播放器决定</string>
+    <string name="pref_subtitle_auto">字幕模式</string>
+    <string name="pref_subtitle_auto_desc">视频开始时。已保存的选择和手动选择优先。</string>
+    <string name="sub_auto_default">自动</string>
     <string name="sub_auto_off">关闭</string>
     <string name="sub_auto_forced">仅强制字幕</string>
     <string name="sub_auto_full">完整字幕</string>
@@ -497,4 +497,10 @@
     <string name="sub_simple_lower">较低</string>
     <string name="sub_simple_normal">默认</string>
     <string name="sub_simple_higher">较高</string>
+    <string name="luna_group_subtitle_selection">字幕选择</string>
+    <string name="luna_group_subtitle_appearance">外观</string>
+    <string name="pref_subtitle_memory">记住剧集间的选择</string>
+    <string name="pref_subtitle_memory_desc">将手动字幕选择（包括关闭）应用于当前播放列表中匹配的字幕轨道。</string>
+    <string name="pref_subtitle_strict_language">仅首选语言</string>
+    <string name="pref_subtitle_strict_language_desc">设置首选语言后，自动选择仅限该语言。手动选择及外部明确指定的选项不受限制。</string>
 </resources>
