@@ -73,7 +73,7 @@
     <string name="close_settings">Закрыть настройки</string>
     <string name="exit">Выход</string>
     <string name="pref_general_header">Воспроизведение</string>
-    <string name="pref_video_decoder">Декодер видео (AV1)</string>
+    <string name="pref_video_decoder">Декодирование AV1</string>
     <string name="pref_audio_decoder">Декодер аудио (FFmpeg)</string>
     <string name="decoder_video_prefer_device">Сначала декодеры устройства, встроенный AV1 (dav1d) — запасной</string>
     <string name="decoder_video_prefer_app">Сначала встроенный AV1 (dav1d), затем декодеры устройства</string>
@@ -472,4 +472,7 @@
     <string name="pref_pause_dim_delay_desc">Время бездействия на паузе перед затемнением экрана.</string>
     <string name="luna_group_screen_protection">Защита экрана</string>
     <string name="luna_group_image">Изображение</string>
+    <string name="av1_decoder_system">Системное</string>
+    <string name="av1_decoder_auto">Авто</string>
+    <string name="av1_decoder_prefer_software">Программное в приоритете</string>
 </resources>
