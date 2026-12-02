@@ -505,8 +505,13 @@ class SettingsRepository private constructor(context: Context) {
         prefs.edit { putBoolean(TitleDubMemory.ENABLED_KEY, enabled) }
     }
 
+    @Volatile
+    internal var audioMemoryGeneration: Long = 0
+        private set
+
     /** Clear learned preferences only, leaving playback history and current session intact. */
     fun clearAudioMemory() = synchronized(prefs) {
+        audioMemoryGeneration++
         prefs.edit {
             remove("audio_track_stats")
             remove(TitleDubMemory.PREF_KEY)
