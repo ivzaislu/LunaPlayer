@@ -66,7 +66,7 @@
     <string name="exit">Вихід</string>
     <string name="pref_general_header">Відтворення</string>
     <string name="pref_video_decoder">Декодування AV1</string>
-    <string name="pref_audio_decoder">Декодер аудіо (FFmpeg)</string>
+    <string name="pref_audio_decoder">Декодування аудіо</string>
     <string name="decoder_video_prefer_device">Спочатку декодери пристрою, вбудований AV1 (dav1d) — запасний</string>
     <string name="decoder_video_prefer_app">Спочатку вбудований AV1 (dav1d), потім декодери пристрою</string>
     <string name="decoder_audio_prefer_device">Спочатку декодери пристрою, вбудований FFmpeg — запасний</string>
@@ -74,10 +74,10 @@
     <string name="decoder_only_device">Тільки декодери пристрою</string>
     <string name="pref_audio_decoder_sw_desc">Кодеки FFmpeg: vorbis, opus, flac, alac, pcm_mulaw, pcm_alaw, mp3, amrnb, amrwb, aac, ac3, eac3, dca (DTS), mlp, truehd</string>
     <string name="pref_auto_pip_desc">Автоматично відкривати невелике вікно з відео під час згортання застосунку, коли триває відтворення.</string>
-    <string name="pref_downmix">Downmix у стерео</string>
-    <string name="pref_downmix_desc">При використанні SW декодера, дозволяє перетворити багатоканальний звук у правильно¹ зміксоване стерео, що вирішує проблему з відсутністю голосу/перекладу (зазвичай на центральному каналі).\n¹ - Матриці для downmix розраховані аналогічно RFC 7845 (Section 5.1.1.5).</string>
-    <string name="pref_downmix_config">Корекція Downmix</string>
-    <string name="pref_downmix_config_desc">Ви можете змінити налаштування гучності аудіоканалів (фронт, центр, тили, бічні, сабвуфер) при downmix на свій смак.</string>
+    <string name="pref_downmix">Перетворення на стерео</string>
+    <string name="pref_downmix_desc">Змішувати декодований багатоканальний PCM у стерео. Не застосовується до прямого бітстриму.</string>
+    <string name="pref_downmix_config">Налаштування стереоміксу</string>
+    <string name="pref_downmix_config_desc">Налаштування рівнів фронтальних, центрального, тилових, бічних каналів і сабвуфера.</string>
     <string name="pref_downmix_preset">Пресет:</string>
     <string name="pref_downmix_front">Фронт (L/R)</string>
     <string name="pref_downmix_center">Центр (Голос)</string>
@@ -88,7 +88,7 @@
     <string name="pref_hdr10plus_desc">Динамічні метадані HDR10+. Вимкніть, якщо телевізор неправильно показує HDR10+: такі відео відтворюватимуться як HDR10 (MKV, MP4, TS)</string>
     <string name="pref_tunneling">Тунельне відтворення</string>
     <string name="pref_tunneling_summary">Використовує тунельний режим пристрою для підтримуваних аудіо та відео. Може покращити відтворення; частина обробки та функцій плеєра може бути недоступною.</string>
-    <string name="pref_hd_audio_iec">HD-звук без втрат (IEC 61937)</string>
+    <string name="pref_hd_audio_iec">Передача HD-аудіо через HDMI (IEC 61937)</string>
     <string name="pref_hd_audio_iec_summary">Передавати DTS-HD MA і TrueHD/Atmos на ресивер через HDMI без змін, як це робить Kodi. Потрібно на Fire TV, який інакше передає лише ядро DTS. Вимкніть, якщо ресивер видає шум або тишу.</string>
     <string name="pref_map_dv">Режим Dolby Vision</string>
     <string name="pref_afr_sec">AFR</string>
@@ -463,4 +463,18 @@
     <string name="osd_episode_number">Серія %d</string>
     <string name="video_statistics_on">Увімк.</string>
     <string name="video_statistics_off">Вимк.</string>
+    <string name="luna_group_audio_tracks">Аудіодоріжки й озвучення</string>
+    <string name="luna_group_audio_decoding">Декодування</string>
+    <string name="luna_group_audio_output">Аудіовихід</string>
+    <string name="decoder_audio_system">Системне</string>
+    <string name="decoder_audio_auto">Авто</string>
+    <string name="decoder_audio_ffmpeg">FFmpeg у пріоритеті</string>
+    <string name="pref_just_plus_dub_memory">Запам’ятовувати озвучення Just+</string>
+    <string name="pref_just_plus_dub_memory_desc">Запам’ятовувати озвучення й доріжки між запусками. Явний вибір зовнішньої програми має пріоритет.</string>
+    <string name="pref_clear_audio_memory">Очистити пам’ять доріжок і озвучень</string>
+    <string name="pref_clear_audio_memory_desc">Видалити збережені пріоритети аудіодоріжок та озвучення Just+. Історія перегляду зберігається.</string>
+    <string name="clear_audio_memory_confirm">Очистити збережені вподобання</string>
+    <string name="clear_audio_memory_done">Пам’ять аудіо очищено</string>
+    <string name="pref_sound_leveling">Вирівнювання гучності (DRC)</string>
+    <string name="pref_sound_leveling_desc">Тихі звуки голосніші, гучні піки тихіші. Лише PCM, без passthrough і тунелювання. Зміна перезапускає відтворення з поточної позиції.</string>
 </resources>
