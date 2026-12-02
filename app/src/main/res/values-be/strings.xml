@@ -457,6 +457,8 @@
     <string name="pref_default_aspect_ratio_desc">Пачатковыя суадносіны бакоў пры прайграванні.</string>
     <string name="pref_video_statistics">Пашыраная інфармацыя пра відэа</string>
     <string name="pref_video_statistics_desc">Паказваць дэкодэр, FPS, пропускі за інтэрвал, бітрэйт і частату экрана ў OSD.</string>
-    <string name="video_statistics_format">Дэкодэр: %1$s · Відэа: %2$s FPS · Вывад: %3$s FPS\nПропускі: %4$d / %5$s с · Бітрэйт: %6$s Мбіт/с · Экран: %7$s Гц</string>
+    <string name="video_statistics_format">Дэкодэр: %1$s\nFPS відэа: %2$s\nFPS вываду: %3$s\nПропускі: %4$d / %5$s с\nБітрэйт: %6$s Мбіт/с\nЭкран: %7$s Гц\nАўдыявыхад: %8$s</string>
     <string name="luna_group_hdr">HDR</string>
+    <string name="osd_season_number">Сезон %d</string>
+    <string name="osd_episode_number">Серыя %d</string>
 </resources>
