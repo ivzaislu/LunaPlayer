@@ -8,7 +8,7 @@ Luna Player is a modified version of [DDD Video Player](https://github.com/usman
 
 Current source: https://github.com/ivzaislu/LunaPlayer/tree/master
 
-Third-party components retain their respective licenses; see the in-app **Application → Licenses** screen and [native library notices](app/libs/README.md). The software is provided without warranty as specified by the GPL.
+Third-party components retain their respective licenses; see the in-app **Application → Luna Player → Legal information** dialog and [native library notices](app/libs/README.md). The software is provided without warranty as specified by the GPL.
 
 ## Сведения на русском
 
