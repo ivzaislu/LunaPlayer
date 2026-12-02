@@ -266,7 +266,7 @@ class PlayerActivity : AppCompatActivity() {
             viewModel.publishMediaSession()
             startupTrace("activity.stopReport") { viewModel.reportJustPlus() }
         }
-        super.onStop()
+        startupTrace("activity.stop.super") { super.onStop() }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -479,7 +479,7 @@ class PlayerActivity : AppCompatActivity() {
         }
         pipPlayer?.removeListener(pipListener)
         pipPlayer = null
-        super.onDestroy()
+        startupTrace("activity.destroy.super") { super.onDestroy() }
     }
 
     private fun isLaunchedFromLauncher(intent: Intent): Boolean {
@@ -621,11 +621,15 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     override fun finish() {
-        // Стек показывает, кто закрыл плеер
-        Log.i(PIP_TAG, "finish ${describe()}", Throwable("finish caller"))
+        val startedAt = SystemClock.elapsedRealtime()
+        // Stack traces are opt-in for lifecycle debugging, not allocated on each Back press.
+        if (Log.isLoggable(PIP_TAG, Log.DEBUG)) {
+            Log.d(PIP_TAG, "finish ${describe()}", Throwable("finish caller"))
+        } else Log.i(PIP_TAG, "finish ${describe()}")
         // У служебного запуска нет плеера: не создаем ViewModel ради сохранения
-        if (!isTrampoline) prepareFinish()
-        super.finish()
+        if (!isTrampoline) startupTrace("finish.prepare") { prepareFinish() }
+        startupTrace("finish.framework") { super.finish() }
+        Log.i("LunaStartup", "finish.return: ms=${SystemClock.elapsedRealtime() - startedAt}")
     }
 
     /**
@@ -650,11 +654,13 @@ class PlayerActivity : AppCompatActivity() {
 
     /** Сохраняет настройки видео и готовит результат для вызвавшего приложения. */
     private fun prepareFinish() {
-        viewModel.saveCurrentSettings()
-        val sessionResult = viewModel.reportJustPlus(
-            if (isCompleted || viewModel.player?.playbackState == Player.STATE_ENDED) "completion" else "user",
-            finish = true
-        )
+        startupTrace("finish.save") { viewModel.saveCurrentSettings() }
+        val sessionResult = startupTrace("finish.report") {
+            viewModel.reportJustPlus(
+                if (isCompleted || viewModel.player?.playbackState == Player.STATE_ENDED) "completion" else "user",
+                finish = true
+            )
+        }
         if (sessionResult != null) {
             setResult(RESULT_OK, sessionResult)
             return
