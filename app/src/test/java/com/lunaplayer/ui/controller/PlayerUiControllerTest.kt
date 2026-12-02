@@ -273,6 +273,14 @@ class PlayerUiControllerTest {
             assertEquals(R.id.time_container, (stats.parent as android.view.View).id)
             assertEquals(android.view.Gravity.START,
                 stats.gravity and android.view.Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK)
+            // Android возвращает разрешённое выравнивание после измерения View.
+            // Проверяем фактическое свойство, не подменяя заданное в XML значение.
+            root.layoutDirection = android.view.View.LAYOUT_DIRECTION_LTR
+            root.measure(
+                android.view.View.MeasureSpec.makeMeasureSpec(1920, android.view.View.MeasureSpec.EXACTLY),
+                android.view.View.MeasureSpec.makeMeasureSpec(1080, android.view.View.MeasureSpec.EXACTLY)
+            )
+            root.layout(0, 0, root.measuredWidth, root.measuredHeight)
             assertEquals(android.view.View.TEXT_ALIGNMENT_VIEW_START, stats.textAlignment)
             val background = stats.background as android.graphics.drawable.GradientDrawable
             assertEquals(0x80000000.toInt(), requireNotNull(background.color).defaultColor)

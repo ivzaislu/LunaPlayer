@@ -47,6 +47,13 @@ jobs:
           if-no-files-found: error
       - name: App unit tests with rebuilt AAR (no APK)
         run: bash ./gradlew --no-daemon testDebugUnitTest
+      - name: Upload unit test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dovi-unit-test-reports
+          path: app/build/reports/tests/
+          if-no-files-found: warn
 
   publish:
     needs: build
@@ -80,6 +87,7 @@ jobs:
               'app/src/main/java/com/lunaplayer/player/DoviBridge.kt',
               'app/src/main/java/top/rootu/dddplayer/player/DoviBridge.kt',
               'dovi/src/main/cpp/dovi_bridge.cpp',
+              'app/src/test/java/com/lunaplayer/ui/controller/PlayerUiControllerTest.kt',
               'scripts/audit_identity.py', 'scripts/test_audit_identity.py',
               'scripts/verify_dovi_aar.py',
           }
