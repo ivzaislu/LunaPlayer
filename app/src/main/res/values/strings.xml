@@ -513,4 +513,23 @@
     <string name="buffer_mode_auto">Automatic (recommended)</string>
     <string name="buffer_mode_manual">Manual</string>
     <string name="buffer_limit_mb">Buffer memory limit: %d MB</string>
+    <string name="pref_down_action">Down button action</string>
+    <string name="pref_down_action_desc">Action when the playback controls are closed.</string>
+    <string name="down_action_controls">Show playback controls</string>
+    <string name="down_action_playlist">Open playlist</string>
+    <string name="down_action_menu">Open side menu</string>
+    <string name="luna_group_seeking">Seeking</string>
+    <string name="pref_seek_back">Seek backward</string>
+    <string name="pref_seek_back_desc">Step for the rewind button and double tap.</string>
+    <string name="pref_seek_forward">Seek forward</string>
+    <string name="pref_seek_forward_desc">Step for the forward button and double tap.</string>
+    <string name="pref_arrow_seek_mode">Arrow key seeking</string>
+    <string name="pref_arrow_seek_mode_desc">Adaptive step based on video length, or the chosen fixed intervals.</string>
+    <string name="arrow_seek_adaptive">Adaptive</string>
+    <string name="arrow_seek_fixed">Fixed</string>
+    <string name="pref_seek_acceleration">Seek acceleration</string>
+    <string name="pref_seek_acceleration_desc">Increase the step during repeated arrow presses.</string>
+    <string name="pref_seek_first_arrow">Seek on first arrow press</string>
+    <string name="pref_seek_first_arrow_desc">Start seeking immediately instead of only opening the playback controls.</string>
+    <string name="luna_group_iptv">IPTV</string>
 </resources>
