@@ -10,7 +10,9 @@ internal data class PlayerArtwork(
     val episode: String?,
     val logo: Uri?,
     val background: Uri?,
-    val poster: Uri?
+    val poster: Uri?,
+    val seasonNumber: Int? = null,
+    val episodeNumber: Int? = null
 ) {
     val fallbackTitle: String?
         get() = listOfNotNull(title, episode).distinct().joinToString(" · ").takeIf { it.isNotBlank() }
@@ -33,7 +35,8 @@ internal data class PlayerArtwork(
             val episode = meta.episodeTitle?.takeIf { it.isNotBlank() && !it.equals(title, true) }
             val background = remote(meta.background)
             return PlayerArtwork(title ?: fallback, episode, remote(meta.logo), background,
-                remote(item.posterUri) ?: background)
+                remote(item.posterUri) ?: background,
+                meta.season?.takeIf { it >= 0 }, meta.episode?.takeIf { it > 0 })
         }
     }
 }
