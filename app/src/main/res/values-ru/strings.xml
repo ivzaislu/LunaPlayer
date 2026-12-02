@@ -126,12 +126,12 @@
     <string name="pref_language_audio_desc">Предпочитаемая дорожка при старте видео</string>
     <string name="pref_language_track_default">По умолчанию (из файла)</string>
     <string name="pref_language_track_device">Настройки устроства</string>
-    <string name="pref_sub_lang_default">Язык субтитров по умолчанию</string>
+    <string name="pref_sub_lang_default">Предпочитаемый язык</string>
     <string name="pref_sub_lang_default_desc">Предпочитаемые субтитры (если есть)</string>
-    <string name="pref_subtitle_auto">Автовключение субтитров</string>
-    <string name="pref_subtitle_auto_desc">При запуске видео. Сохраненные для видео субтитры и ручной выбор важнее</string>
-    <string name="sub_auto_default">Как решит плеер</string>
-    <string name="sub_auto_off">Нет</string>
+    <string name="pref_subtitle_auto">Режим субтитров</string>
+    <string name="pref_subtitle_auto_desc">При запуске видео. Сохранённые для видео субтитры и ручной выбор важнее.</string>
+    <string name="sub_auto_default">Авто</string>
+    <string name="sub_auto_off">Выключены</string>
     <string name="sub_auto_forced">Только форсированные</string>
     <string name="sub_auto_full">Полные</string>
     <string name="pref_sec_app">Приложение</string>
@@ -511,4 +511,10 @@
     <string name="sub_simple_lower">Ниже</string>
     <string name="sub_simple_normal">Обычное</string>
     <string name="sub_simple_higher">Выше</string>
+    <string name="luna_group_subtitle_selection">Выбор субтитров</string>
+    <string name="luna_group_subtitle_appearance">Внешний вид</string>
+    <string name="pref_subtitle_memory">Запоминать выбор между сериями</string>
+    <string name="pref_subtitle_memory_desc">Переносить ручной выбор, включая выключенные субтитры, на подходящие дорожки текущего плейлиста.</string>
+    <string name="pref_subtitle_strict_language">Только предпочтительный язык</string>
+    <string name="pref_subtitle_strict_language_desc">При автовыборе учитывать только заданный предпочтительный язык. Ручной и явный внешний выбор не ограничиваются.</string>
 </resources>
