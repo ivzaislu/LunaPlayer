@@ -354,7 +354,7 @@ class PlayerFragment : Fragment() {
             doubleTapSeekSeconds = 0
         }
 
-        val step = 15
+        val step = if (forward) settingsRepo.getSeekForwardSeconds() else settingsRepo.getSeekBackSeconds()
         if (forward) doubleTapSeekSeconds += step else doubleTapSeekSeconds -= step
 
         ui.showDoubleTapOverlay(doubleTapSeekSeconds > 0, abs(doubleTapSeekSeconds))
