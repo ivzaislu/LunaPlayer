@@ -618,7 +618,7 @@ internal class GlobalSettingsScreen(
         }
 
         settingsViewModel.videoDecoderPriority.observe(owner) { mode ->
-            textDecoderValue.text = settingsViewModel.getDecoderValueString(mode)
+            textDecoderValue.setText(settingsViewModel.getAv1DecoderLabelResId(mode))
             textDecoderDesc.setText(settingsViewModel.getDecoderDescResId(mode, video = true))
         }
 
