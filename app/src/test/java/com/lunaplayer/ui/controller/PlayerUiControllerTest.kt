@@ -239,4 +239,30 @@ class PlayerUiControllerTest {
             ui.releaseArtwork()
         }
     }
+
+    @Test
+    fun `top OSD keeps series and episode visible and puts diagnostics below clock`() {
+        val context = ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.AppTheme)
+        val root = LayoutInflater.from(context).inflate(R.layout.player_fragment, null, false)
+        val ui = PlayerUiController(root)
+        try {
+            val uri = android.net.Uri.parse("https://example.com/video")
+            val item = com.lunaplayer.model.MediaItem(uri, title = "Pilot",
+                justPlus = com.lunaplayer.model.JustPlusItem(uri, "Series", "Pilot", null, null,
+                    null, null, 1, 1, null, null, emptyList(), emptyList(), null))
+            ui.bindInfoArtwork(item)
+            ui.showControls()
+            assertEquals("Series", ui.videoTitleTextView.text.toString())
+            val episode = root.findViewById<TextView>(R.id.video_episode_title)
+            assertTrue(episode.isVisible)
+            assertTrue(episode.text.toString().contains("Pilot"))
+            assertEquals(android.widget.ImageView.ScaleType.FIT_CENTER, ui.videoPoster.scaleType)
+            ui.updateVideoStatistics("Video FPS: 23.976")
+            val stats = root.findViewById<TextView>(R.id.video_statistics_stub)
+            assertEquals(R.id.time_container, (stats.parent as android.view.View).id)
+            assertTrue(stats.isVisible)
+        } finally {
+            ui.releaseArtwork()
+        }
+    }
 }
