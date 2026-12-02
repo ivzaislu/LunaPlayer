@@ -159,9 +159,30 @@ class SettingsRepository private constructor(context: Context) {
     fun getGlobalResizeMode(): Int = prefs.getInt("global_resize_mode", 0) // 0 = FIT
     fun setGlobalResizeMode(modeOrdinal: Int) = prefs.edit { putInt("global_resize_mode", modeOrdinal) }
 
+    // Defaults are independent from the last manually remembered resize mode.
+    fun getDefaultResizeMode(): com.lunaplayer.model.ResizeMode =
+        com.lunaplayer.model.ResizeMode.entries.firstOrNull { it.name == prefs.getString("default_resize_mode", null) }
+            ?: com.lunaplayer.model.ResizeMode.FIT
+    fun setDefaultResizeMode(mode: com.lunaplayer.model.ResizeMode) =
+        prefs.edit { putString("default_resize_mode", mode.name) }
+
+    fun getInitialResizeMode(): com.lunaplayer.model.ResizeMode =
+        if (isRememberZoomEnabled() && prefs.contains("global_resize_mode"))
+            com.lunaplayer.model.ResizeMode.entries.getOrNull(getGlobalResizeMode()) ?: getDefaultResizeMode()
+        else getDefaultResizeMode()
+
+    fun getDefaultAspectRatioMode(): com.lunaplayer.model.AspectRatioMode =
+        com.lunaplayer.model.AspectRatioMode.entries.firstOrNull { it.name == prefs.getString("default_aspect_ratio_mode", null) }
+            ?: com.lunaplayer.model.AspectRatioMode.AUTO
+    fun setDefaultAspectRatioMode(mode: com.lunaplayer.model.AspectRatioMode) =
+        prefs.edit { putString("default_aspect_ratio_mode", mode.name) }
+
+    fun isVideoStatisticsEnabled(): Boolean = prefs.getBoolean("video_statistics", false)
+    fun setVideoStatisticsEnabled(enabled: Boolean) = prefs.edit { putBoolean("video_statistics", enabled) }
+
     // Custom Video Zoom Scale
-    fun getZoomScalePercent(): Int = prefs.getInt("video_zoom_scale", 115)
-    fun setZoomScalePercent(percent: Int) = prefs.edit { putInt("video_zoom_scale", percent) }
+    fun getZoomScalePercent(): Int = prefs.getInt("video_zoom_scale", 115).coerceIn(100, 200)
+    fun setZoomScalePercent(percent: Int) = prefs.edit { putInt("video_zoom_scale", percent.coerceIn(100, 200)) }
 
     // Скорость, с которой начинается воспроизведение (прямой эфир всегда идет на 1.00x)
     fun getDefaultPlaybackSpeed(): Float = prefs.getFloat("default_playback_speed", 1.0f)
