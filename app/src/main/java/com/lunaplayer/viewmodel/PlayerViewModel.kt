@@ -743,15 +743,19 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     fun reportJustPlus(reason: String = "user", finish: Boolean = false): Intent? {
         val session = justPlusReport ?: return null
-        captureJustPlusProgress(completed = reason == "completion")
+        if (!session.isFinalized) {
+            startupTrace("report.capture") { captureJustPlusProgress(completed = reason == "completion") }
+        }
         if (finish) handler.removeCallbacks(justPlusReportTimer)
-        return session.report(getApplication<Application>(), reason, finish)
+        return startupTrace("report.result") { session.report(getApplication<Application>(), reason, finish) }
     }
 
     private fun isJustPlusCompleted(): Boolean = player?.playbackState == Player.STATE_ENDED
 
     private fun finishPreviousJustPlus() {
-        reportJustPlus(if (isJustPlusCompleted()) "completion" else "user", finish = true)
+        if (justPlusReport?.needsFinalReport == true) {
+            reportJustPlus(if (isJustPlusCompleted()) "completion" else "user", finish = true)
+        }
         justPlusReport = null
         handler.removeCallbacks(justPlusReportTimer)
     }
@@ -2280,6 +2284,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         resetOnlineSegments()
         resetFileChapters()
         clearSkipUndo()
-        playerManager.releasePlayer(isFinalRelease = true, saveState = false)
+        startupTrace("model.releasePlayer") { playerManager.releasePlayer(isFinalRelease = true, saveState = false) }
     }
 }
