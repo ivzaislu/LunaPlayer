@@ -91,6 +91,10 @@ class SettingsRepository private constructor(context: Context) {
 
         // Прозрачность часов: -1 = часы выключены, 0..80 = прозрачность в %
         const val CLOCK_OFF = -1
+        val OSD_TIMEOUT_OPTIONS = listOf(3, 5, 10, 15, 30, 0)
+        val PAUSE_DIM_DELAY_OPTIONS = listOf(5, 10, 15, 30, 60)
+        const val DEFAULT_OSD_TIMEOUT = 5
+        const val DEFAULT_PAUSE_DIM_DELAY = 5
 
         // Отображение процента буфера
         const val BUFFER_DISPLAY_OFF = 0
@@ -331,6 +335,16 @@ class SettingsRepository private constructor(context: Context) {
     fun setTargetBufferMB(sizeInMB: Int) = prefs.edit { putInt("target_buffer_mb", sizeInMB) }
 
     // --- UI Settings ---
+    fun getOsdTimeoutSeconds(): Int = prefs.getInt("osd_timeout_seconds", DEFAULT_OSD_TIMEOUT)
+        .takeIf { it in OSD_TIMEOUT_OPTIONS } ?: DEFAULT_OSD_TIMEOUT
+    fun setOsdTimeoutSeconds(seconds: Int) = prefs.edit {
+        putInt("osd_timeout_seconds", seconds.takeIf { it in OSD_TIMEOUT_OPTIONS } ?: DEFAULT_OSD_TIMEOUT)
+    }
+    fun getPauseDimDelaySeconds(): Int = prefs.getInt("pause_dim_delay_seconds", DEFAULT_PAUSE_DIM_DELAY)
+        .takeIf { it in PAUSE_DIM_DELAY_OPTIONS } ?: DEFAULT_PAUSE_DIM_DELAY
+    fun setPauseDimDelaySeconds(seconds: Int) = prefs.edit {
+        putInt("pause_dim_delay_seconds", seconds.takeIf { it in PAUSE_DIM_DELAY_OPTIONS } ?: DEFAULT_PAUSE_DIM_DELAY)
+    }
     fun getPauseDimLevel(): Int = prefs.getInt("pause_dim_level", 60)
     fun setPauseDimLevel(level: Int) = prefs.edit { putInt("pause_dim_level", level) }
     fun isShowPlaylistIndexEnabled(): Boolean = prefs.getBoolean("show_playlist_index", true)
