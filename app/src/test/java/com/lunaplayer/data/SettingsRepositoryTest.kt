@@ -490,4 +490,24 @@ class SettingsRepositoryTest {
         assertEquals(15, repo.getSeekBackSeconds())
         assertEquals(15, repo.getSeekForwardSeconds())
     }
+
+    @Test
+    fun `clearing watch history does not remove saved sources or preferences`() {
+        val repo = repo()
+        repo.recordWatchHistory(HistoryEntry(HistoryEntry.KIND_FOLDER, "/series", "Series",
+            "Episode", "/series/e1.mkv", 5, 10, 0))
+        repo.setResumeMode(SettingsRepository.RESUME_ALWAYS)
+        prefs.edit {
+            putString("saved_playlists", "[]")
+            putString("smb_servers", "[]")
+            putString("last_channel_uri", "https://example.com/channel")
+        }
+        assertEquals(1, repo.getWatchHistory().size)
+        repo.clearWatchHistory()
+        assertTrue(repo.getWatchHistory().isEmpty())
+        assertEquals("[]", prefs.getString("saved_playlists", null))
+        assertEquals("[]", prefs.getString("smb_servers", null))
+        assertEquals("https://example.com/channel", prefs.getString("last_channel_uri", null))
+        assertEquals(SettingsRepository.RESUME_ALWAYS, repo.getResumeMode())
+    }
 }
