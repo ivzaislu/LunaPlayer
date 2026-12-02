@@ -75,6 +75,31 @@ class IdentityAuditTest(unittest.TestCase):
         self.write(path, 'package com.lunaplayer\nimport top.rootu.dddplayer.player.DoviBridge\n')
         self.assertIn(f'Unexpected legacy namespace declaration: {path}', self.run_audit()['errors'])
 
+    def test_shipping_references_allow_only_compatibility_and_attribution(self):
+        db = 'app/src/main/java/com/lunaplayer/data/AppDatabase.kt'
+        player = 'app/src/main/java/com/lunaplayer/ui/PlayerActivity.kt'
+        legal = 'app/src/main/java/com/lunaplayer/logic/OpenSourceLicenses.kt'
+        self.write(db, 'AppDatabase::class.java, "ddd_player_db"')
+        self.write(player, 'val resultIntent = Intent("top.rootu.dddplayer.intent.result.VIEW")')
+        self.write(legal, '"Modified from DDD Video Player (usmanec): https://github.com/usmanec/dddplayer.")')
+        result = self.run_audit()
+        self.assertEqual([], result['errors'])
+        self.assertTrue({db, player, legal, BRIDGE, FACADE, CPP} <=
+                        {path for path, _ in result['approved_runtime']})
+        self.assertEqual([], result['unexpected_runtime'])
+
+    def test_legacy_branding_in_shipping_code_resources_and_paths_fails(self):
+        paths = ('app/src/main/java/com/lunaplayer/Old.kt',
+                 'app/src/main/res/values/legacy.xml',
+                 'app/src/main/java/com/lunaplayer/dddplayer/Old.kt')
+        for path in paths:
+            self.write(path, 'DDDPlayer')
+        result = self.run_audit()
+        self.assertEqual(set(paths), {path for path, _ in result['unexpected_runtime']})
+        self.assertIn(f'Unexpected legacy shipping path: {paths[2]}', result['errors'])
+        for path in paths:
+            self.assertIn(f'Unexpected legacy shipping reference: {path}:1', result['errors'])
+
     def test_surface_and_jni_mismatch_fail(self):
         self.write('app/src/main/res/layout/player_fragment.xml', '<TextureView xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/surface_view_standard"/>')
         self.write(CPP, '')

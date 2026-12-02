@@ -7,6 +7,8 @@
 | SharedPreferences `global_prefs` | Глобальные настройки приложения | `data/SettingsRepository` |
 | Room `ddd_player_db`, таблица `video_settings` | Позиция, длительность, ID аудио- и субтитровой дорожек по URI | `data/VideoSettings`, `data/AppDatabase` |
 
+Физическое имя файла Room сохранено для совместимости с уже установленными версиями Luna. Не переименовывайте его без проверенной миграции данных: это может лишить пользователя истории и сохранённых дорожек.
+
 Записи Room старше 30 дней удаляются при загрузке плейлиста (`cleanupOldSettings`).
 
 `SettingsRepository` — синглтон (`getInstance(context)`). На каждую настройку в нем есть пара
