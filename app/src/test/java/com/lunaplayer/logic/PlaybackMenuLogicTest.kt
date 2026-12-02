@@ -17,13 +17,13 @@ class PlaybackMenuLogicTest {
     fun `quick menu preserves order labels and segment settings`() {
         val items = PlaybackMenuLogic.mainItems(
             context, "Studio", "en", 3, 2, 1.25f,
-            SettingsRepository.SEGMENT_SKIP_MANUAL, SettingsRepository.SEGMENT_SKIP_AUTO, true
+            SettingsRepository.SEGMENT_SKIP_MANUAL, true
         )
         assertEquals(listOf("audio", "subtitles", "segments", "sound", "speed", "global_settings"), items.map { it.id })
         assertEquals(context.getString(R.string.menu_audio_title, 3), items[0].title)
         assertEquals("Studio", items[0].description)
         assertEquals("en", items[1].description)
-        assertEquals(context.getString(R.string.skip_mode_manual) + " / " + context.getString(R.string.skip_mode_auto), items[2].description)
+        assertEquals(context.getString(R.string.skip_mode_manual), items[2].description)
         assertEquals(context.getString(R.string.luna_sound_leveling_on), items[3].description)
         assertEquals("1.25x", items[4].description)
     }
@@ -35,10 +35,9 @@ class PlaybackMenuLogicTest {
             assertEquals(listOf("0", "1", "2"), items.map { it.id })
             assertEquals(mode.toString(), items.single { it.isSelected }.id)
         }
-        val sections = PlaybackMenuLogic.segmentItems(context, SettingsRepository.SEGMENT_SKIP_OFF, SettingsRepository.SEGMENT_SKIP_AUTO)
-        assertEquals(listOf("intro", "credits"), sections.map { it.id })
-        assertEquals(context.getString(R.string.skip_mode_off), sections[0].description)
-        assertEquals(context.getString(R.string.skip_mode_auto), sections[1].description)
+        assertEquals(context.getString(R.string.pref_skip_segments), PlaybackMenuLogic.mainItems(
+            context, "", "", 0, 0, 1f, SettingsRepository.SEGMENT_SKIP_AUTO, false
+        ).single { it.id == "segments" }.title)
     }
 
     @Test
