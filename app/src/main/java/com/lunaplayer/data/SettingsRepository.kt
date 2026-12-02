@@ -74,6 +74,12 @@ class SettingsRepository private constructor(context: Context) {
         const val OK_ACTION_PAUSE_PANEL = 1
         const val OK_ACTION_PANEL = 2
 
+        const val DOWN_ACTION_CONTROLS = 0
+        const val DOWN_ACTION_PLAYLIST = 1
+        const val DOWN_ACTION_MENU = 2
+        val SEEK_STEP_OPTIONS = listOf(5, 10, 15, 30, 60)
+        const val DEFAULT_SEEK_STEP = 15
+
         // Горизонтальный свайп
         const val SWIPE_NONE = 0
         const val SWIPE_SEEK = 1
@@ -651,6 +657,25 @@ class SettingsRepository private constructor(context: Context) {
     // Действие кнопки "OK" (OK_ACTION_*). По умолчанию - пауза + панель (текущее поведение)
     fun getOkButtonAction(): Int = prefs.getInt("ok_button_action", OK_ACTION_PAUSE_PANEL)
     fun setOkButtonAction(action: Int) = prefs.edit { putInt("ok_button_action", action) }
+
+    fun getDownButtonAction(): Int = prefs.getInt("down_button_action", DOWN_ACTION_CONTROLS)
+        .takeIf { it in DOWN_ACTION_CONTROLS..DOWN_ACTION_MENU } ?: DOWN_ACTION_CONTROLS
+    fun setDownButtonAction(action: Int) = prefs.edit {
+        putInt("down_button_action", action.takeIf { it in DOWN_ACTION_CONTROLS..DOWN_ACTION_MENU } ?: DOWN_ACTION_CONTROLS)
+    }
+
+    private fun validSeekStep(seconds: Int): Int =
+        seconds.takeIf { it in SEEK_STEP_OPTIONS } ?: DEFAULT_SEEK_STEP
+    fun getSeekBackSeconds(): Int = validSeekStep(prefs.getInt("seek_back_seconds", DEFAULT_SEEK_STEP))
+    fun getSeekForwardSeconds(): Int = validSeekStep(prefs.getInt("seek_forward_seconds", DEFAULT_SEEK_STEP))
+    fun setSeekBackSeconds(seconds: Int) = prefs.edit { putInt("seek_back_seconds", validSeekStep(seconds)) }
+    fun setSeekForwardSeconds(seconds: Int) = prefs.edit { putInt("seek_forward_seconds", validSeekStep(seconds)) }
+    fun isAdaptiveSeekEnabled(): Boolean = prefs.getBoolean("adaptive_arrow_seek", true)
+    fun setAdaptiveSeekEnabled(enabled: Boolean) = prefs.edit { putBoolean("adaptive_arrow_seek", enabled) }
+    fun isSeekAccelerationEnabled(): Boolean = prefs.getBoolean("arrow_seek_acceleration", true)
+    fun setSeekAccelerationEnabled(enabled: Boolean) = prefs.edit { putBoolean("arrow_seek_acceleration", enabled) }
+    fun isSeekOnFirstArrowEnabled(): Boolean = prefs.getBoolean("seek_on_first_arrow", false)
+    fun setSeekOnFirstArrowEnabled(enabled: Boolean) = prefs.edit { putBoolean("seek_on_first_arrow", enabled) }
     // Горизонтальный свайп ( 0 = None, 1 = Seek, 2 = Playlist)
     /**
      * Сброс всех настроек к значениям по умолчанию. Пользовательские данные ([USER_DATA_KEYS]: история,
