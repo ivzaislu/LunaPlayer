@@ -95,6 +95,11 @@
             style="@style/LunaDashboardChoiceValue" />
     </LinearLayout>
 
+    <android.widget.TextView
+        android:id="@+id/group_auto_pip"
+        style="@style/LunaDashboardSectionLabel"
+        android:text="@string/luna_group_modes" />
+
     <LinearLayout
         android:id="@+id/item_auto_pip"
         style="@style/LunaDashboardToggleCard">
@@ -106,7 +111,7 @@
             android:orientation="vertical">
             <android.widget.TextView
                 style="@style/LunaDashboardTitle"
-                android:text="@string/picture_in_picture" />
+                android:text="@string/pref_auto_pip" />
             <android.widget.TextView
                 style="@style/LunaDashboardDescription"
                 android:text="@string/pref_auto_pip_desc" />
