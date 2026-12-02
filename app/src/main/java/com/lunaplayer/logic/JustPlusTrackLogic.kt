@@ -117,10 +117,12 @@ internal object JustPlusTrackLogic {
     fun choose(tracks: List<Track>, item: JustPlusTrackRequest, root: JustPlusTrackRequest,
                subtitle: Boolean, viewer: Pick?, selectedSubtitle: Set<Int> = emptySet(),
                fallbackMenuIndex: Int? = null, remembered: TitleDubMemory.Audio? = null,
+               preferExplicitSubtitle: Boolean = false,
                habits: (String) -> List<String> = { emptyList() }): Choice? {
         val playable = tracks.filter { it.supported }
         if (playable.isEmpty()) return null
-        viewer?.let { resolvePick(it, tracks, subtitle) }?.let { return Choice(it, "viewer") }
+        val inheritedSubtitle = subtitle && preferExplicitSubtitle
+        if (!inheritedSubtitle) viewer?.let { resolvePick(it, tracks, subtitle) }?.let { return Choice(it, "viewer") }
         fun explicit(request: JustPlusTrackRequest, selected: Boolean): Choice? {
             if (subtitle && request.index == -1) return Choice(0, "index")
             if (subtitle && request.languages?.isEmpty() == true) return Choice(0, "languages")
@@ -145,6 +147,7 @@ internal object JustPlusTrackLogic {
         }
         explicit(item, subtitle)?.let { return it }
         explicit(root, false)?.let { return it }
+        if (inheritedSubtitle) viewer?.let { resolvePick(it, tracks, subtitle) }?.let { return Choice(it, "viewer") }
         if (!subtitle && remembered?.label != null) {
             val candidates = playable.filter {
                 (remembered.language == null || inferredLanguage(it) == remembered.language) &&
