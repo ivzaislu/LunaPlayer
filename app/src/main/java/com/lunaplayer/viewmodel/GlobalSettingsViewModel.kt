@@ -265,18 +265,23 @@ class GlobalSettingsViewModel(application: Application) : AndroidViewModel(appli
         _isShowPlaylistIndexEnabled.value = enabled
     }
 
-    fun cycleClockTransparency() {
-        val current = _clockTransparency.value ?: SettingsRepository.CLOCK_OFF
+    fun setClockTransparency(transparency: Int) {
+        repository.setClockTransparency(transparency)
+        _clockTransparency.value = transparency
+    }
 
-        // цикл: Выкл (-1) -> 0% -> 20% -> 40% -> 60% -> 80% -> Выкл (-1)
-        val next = when {
-            current == SettingsRepository.CLOCK_OFF -> 0 // С Выкл. переходим на 0% прозрачности (полностью видимо)
-            current >= 80 -> SettingsRepository.CLOCK_OFF // С 80% прозрачности переходим на Выкл.
-            else -> current + 20    // Увеличиваем прозрачность
-        }
+    private val _osdTimeoutSeconds by refreshable { repository.getOsdTimeoutSeconds() }
+    val osdTimeoutSeconds: LiveData<Int> get() = _osdTimeoutSeconds
+    fun setOsdTimeoutSeconds(seconds: Int) {
+        repository.setOsdTimeoutSeconds(seconds)
+        _osdTimeoutSeconds.value = repository.getOsdTimeoutSeconds()
+    }
 
-        repository.setClockTransparency(next)
-        _clockTransparency.value = next
+    private val _pauseDimDelaySeconds by refreshable { repository.getPauseDimDelaySeconds() }
+    val pauseDimDelaySeconds: LiveData<Int> get() = _pauseDimDelaySeconds
+    fun setPauseDimDelaySeconds(seconds: Int) {
+        repository.setPauseDimDelaySeconds(seconds)
+        _pauseDimDelaySeconds.value = repository.getPauseDimDelaySeconds()
     }
 
     // Перебор режимов по кругу: HW+ -> SW -> HW
@@ -366,12 +371,9 @@ class GlobalSettingsViewModel(application: Application) : AndroidViewModel(appli
         _isSkipSilenceEnabled.value = enabled
     }
 
-    fun cyclePauseDimLevel() {
-        val current = _pauseDimLevel.value ?: 60
-        // Цикл: 0 (Выкл) -> 10 -> 20 -> ... -> 80 -> 90 -> 100 -> 0
-        val next = if (current >= 100) 0 else current + 10
-        repository.setPauseDimLevel(next)
-        _pauseDimLevel.value = next
+    fun setPauseDimLevel(level: Int) {
+        repository.setPauseDimLevel(level)
+        _pauseDimLevel.value = level
     }
 
     fun cycleLoudnessBoost() {
