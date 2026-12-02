@@ -276,4 +276,12 @@ class SettingsNavigationControllerTest {
                 SettingsNavigationController.initialPageLayout(null, id))
         }
     }
+
+    @Test
+    fun `subtitle memory and language restriction route to subtitles page`() {
+        for (id in listOf(R.id.item_subtitle_memory, R.id.item_subtitle_strict_language)) {
+            assertEquals(R.layout.luna_settings_page_subtitles,
+                SettingsNavigationController.initialPageLayout(null, id))
+        }
+    }
 }
