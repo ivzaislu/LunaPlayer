@@ -89,7 +89,7 @@ class PlayerUiController(private val rootView: View) {
     private var currentArtwork: PlayerArtwork? = null
     private var pendingArtwork: PlayerArtwork? = null
     private var loadingArtworkUri: android.net.Uri? = null
-    private data class PosterKey(val uri: android.net.Uri?, val index: Int, val size: Int, val showIndex: Boolean)
+    private data class PosterKey(val uri: android.net.Uri?, val index: Int, val size: Int, val showIndex: Boolean, val fitPosters: Boolean)
     private var posterKey: PosterKey? = null
     private var pendingPoster: PosterKey? = null
 
@@ -201,7 +201,6 @@ class PlayerUiController(private val rootView: View) {
     val textEndsAt: TextView = topInfoPanel.findViewById(R.id.text_ends_at)
     val badgeResolution: TextView = topInfoPanel.findViewById(R.id.badge_resolution)
     val badgeCodec: TextView = topInfoPanel.findViewById(R.id.badge_codec)
-    val badgeFps: TextView = topInfoPanel.findViewById(R.id.badge_fps)
     val badgeHdr: TextView = topInfoPanel.findViewById(R.id.badge_hdr)
     private var videoStatisticsText: String? = null
     private var videoStatisticsView: TextView? = null
@@ -345,10 +344,10 @@ class PlayerUiController(private val rootView: View) {
     }
 
     /** Show the complete OSD for a channel preview without taking remote focus. */
-    fun showOsdWithData(item: MediaItem, playlistSize: Int, showIndex: Boolean) {
+    fun showOsdWithData(item: MediaItem, playlistSize: Int, showIndex: Boolean, fitPosters: Boolean = false) {
         if (inPictureInPicture || isInitialLoading) return
         bindInfoArtwork(item)
-        loadPoster(PlayerArtwork.from(item).poster, item.absoluteIndex, playlistSize, showIndex)
+        loadPoster(PlayerArtwork.from(item).poster, item.absoluteIndex, playlistSize, showIndex, fitPosters)
         showControls(requestControlFocus = false)
     }
 
@@ -622,8 +621,8 @@ class PlayerUiController(private val rootView: View) {
         rootView.findViewById<View>(R.id.root_container).requestFocus()
     }
 
-    fun loadPoster(uri: android.net.Uri?, playlistIndex: Int, playlistSize: Int, showIndex: Boolean) {
-        pendingPoster = PosterKey(uri, playlistIndex, playlistSize, showIndex)
+    fun loadPoster(uri: android.net.Uri?, playlistIndex: Int, playlistSize: Int, showIndex: Boolean, fitPosters: Boolean = false) {
+        pendingPoster = PosterKey(uri, playlistIndex, playlistSize, showIndex, fitPosters)
         if (topInfoPanel.isVisible) renderPoster()
     }
 
@@ -631,6 +630,7 @@ class PlayerUiController(private val rootView: View) {
         val key = pendingPoster ?: return
         if (posterKey == key) return
         posterKey = key
+        videoPoster.scaleType = if (key.fitPosters) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
         PosterCard.bind(videoPoster, posterPlaceholderText, posterNumberBadge, key.uri, key.index, key.size <= 1, key.showIndex)
     }
 
