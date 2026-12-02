@@ -537,14 +537,35 @@ class SettingsRepository private constructor(context: Context) {
     fun isOnlineSegmentSearchEnabled(): Boolean = prefs.getBoolean("online_segment_search", false)
     fun setOnlineSegmentSearchEnabled(enabled: Boolean) = prefs.edit { putBoolean("online_segment_search", enabled) }
 
-    fun getSegmentSkipMode(credits: Boolean): Int =
-        prefs.getInt(if (credits) "segment_skip_credits" else "segment_skip_intro", SEGMENT_SKIP_MANUAL)
+    fun getSegmentSkipMode(): Int {
+        if (prefs.contains("segment_skip_mode")) {
+            return prefs.getInt("segment_skip_mode", SEGMENT_SKIP_MANUAL)
+                .coerceIn(SEGMENT_SKIP_OFF, SEGMENT_SKIP_AUTO)
+        }
+        // Preserve matching legacy preferences. Conflicts fall back to a button:
+        // never introduce automatic skipping for a previously manual/off segment.
+        val intro = prefs.getInt("segment_skip_intro", SEGMENT_SKIP_MANUAL)
             .coerceIn(SEGMENT_SKIP_OFF, SEGMENT_SKIP_AUTO)
-
-    fun setSegmentSkipMode(credits: Boolean, mode: Int) = prefs.edit {
-        putInt(if (credits) "segment_skip_credits" else "segment_skip_intro",
-            mode.coerceIn(SEGMENT_SKIP_OFF, SEGMENT_SKIP_AUTO))
+        val credits = prefs.getInt("segment_skip_credits", SEGMENT_SKIP_MANUAL)
+            .coerceIn(SEGMENT_SKIP_OFF, SEGMENT_SKIP_AUTO)
+        val mode = if (intro == credits) intro else SEGMENT_SKIP_MANUAL
+        if (prefs.contains("segment_skip_intro") || prefs.contains("segment_skip_credits")) {
+            setSegmentSkipMode(mode)
+        }
+        return mode
     }
+
+    fun setSegmentSkipMode(mode: Int) = prefs.edit {
+        putInt("segment_skip_mode", mode.coerceIn(SEGMENT_SKIP_OFF, SEGMENT_SKIP_AUTO))
+        remove("segment_skip_intro")
+        remove("segment_skip_credits")
+    }
+
+    fun isAutoAdvanceEnabled(): Boolean = prefs.getBoolean("auto_advance", true)
+    fun setAutoAdvanceEnabled(enabled: Boolean) = prefs.edit { putBoolean("auto_advance", enabled) }
+
+    fun isEpisodePreloadEnabled(): Boolean = prefs.getBoolean("episode_preload", true)
+    fun setEpisodePreloadEnabled(enabled: Boolean) = prefs.edit { putBoolean("episode_preload", enabled) }
 
     fun getResumeMode(): Int = prefs.getInt("resume_mode", RESUME_ASK)
     fun setResumeMode(mode: Int) = prefs.edit { putInt("resume_mode", mode) }
