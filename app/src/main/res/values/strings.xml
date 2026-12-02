@@ -515,7 +515,7 @@
     <string name="buffer_limit_mb">Buffer memory limit: %d MB</string>
     <string name="pref_down_action">Down button action</string>
     <string name="pref_down_action_desc">Action when the playback controls are closed.</string>
-    <string name="down_action_controls">Show playback controls</string>
+    <string name="down_action_controls">Show controls, then playlist</string>
     <string name="down_action_playlist">Open playlist</string>
     <string name="down_action_menu">Open side menu</string>
     <string name="luna_group_seeking">Seeking</string>
