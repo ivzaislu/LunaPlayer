@@ -1,26 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Legacy section ID for saved navigation state. Buffer controls now live in Playback. -->
 <com.lunaplayer.ui.widget.LunaSettingsPage xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/section_network"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:descendantFocusability="afterDescendants"
-    android:visibility="gone">
-
-    <LinearLayout
-        android:id="@+id/item_buffer_size"
-        style="@style/LunaDashboardChoiceCard">
-        <android.widget.TextView android:duplicateParentState="true"
-            style="@style/LunaDashboardTitle"
-            android:text="@string/pref_buffer_size" />
-        <android.widget.TextView android:duplicateParentState="true"
-            style="@style/LunaDashboardDescription"
-            android:text="@string/pref_buffer_size_desc" />
-        <android.widget.TextView
-            android:id="@+id/text_buffer_size_value"
-            style="@style/LunaDashboardChoiceValue"
-            tools:text="Авто" />
-    </LinearLayout>
-
-</com.lunaplayer.ui.widget.LunaSettingsPage>
+    android:visibility="gone" />
