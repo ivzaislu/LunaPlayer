@@ -55,4 +55,14 @@ class PlayerArtworkTest {
         assertFalse(PlayerArtwork.isWideLogo(100, 100))
         assertFalse(PlayerArtwork.isWideLogo(100, 0))
     }
+
+    @Test
+    fun `episode numbers are kept separately from title and poster`() {
+        val artwork = PlayerArtwork.from(item)
+        assertEquals("Series", artwork.title)
+        assertEquals("Episode 2", artwork.episode)
+        assertEquals(1, artwork.seasonNumber)
+        assertEquals(2, artwork.episodeNumber)
+        assertEquals(uri("thumb.jpg"), artwork.poster)
+    }
 }
