@@ -168,6 +168,43 @@ class GlobalSettingsViewModel(application: Application) : AndroidViewModel(appli
     private val _okButtonAction by refreshable { repository.getOkButtonAction() }
     val okButtonAction: LiveData<Int> get() = _okButtonAction
 
+    private val _downButtonAction by refreshable { repository.getDownButtonAction() }
+    val downButtonAction: LiveData<Int> get() = _downButtonAction
+    fun setDownButtonAction(action: Int) {
+        repository.setDownButtonAction(action)
+        _downButtonAction.value = repository.getDownButtonAction()
+    }
+    private val _seekBackSeconds by refreshable { repository.getSeekBackSeconds() }
+    val seekBackSeconds: LiveData<Int> get() = _seekBackSeconds
+    fun setSeekBackSeconds(seconds: Int) {
+        repository.setSeekBackSeconds(seconds)
+        _seekBackSeconds.value = repository.getSeekBackSeconds()
+    }
+    private val _seekForwardSeconds by refreshable { repository.getSeekForwardSeconds() }
+    val seekForwardSeconds: LiveData<Int> get() = _seekForwardSeconds
+    fun setSeekForwardSeconds(seconds: Int) {
+        repository.setSeekForwardSeconds(seconds)
+        _seekForwardSeconds.value = repository.getSeekForwardSeconds()
+    }
+    private val _adaptiveSeekEnabled by refreshable { repository.isAdaptiveSeekEnabled() }
+    val adaptiveSeekEnabled: LiveData<Boolean> get() = _adaptiveSeekEnabled
+    fun setAdaptiveSeekEnabled(enabled: Boolean) {
+        repository.setAdaptiveSeekEnabled(enabled)
+        _adaptiveSeekEnabled.value = enabled
+    }
+    private val _seekAccelerationEnabled by refreshable { repository.isSeekAccelerationEnabled() }
+    val seekAccelerationEnabled: LiveData<Boolean> get() = _seekAccelerationEnabled
+    fun setSeekAccelerationEnabled(enabled: Boolean) {
+        repository.setSeekAccelerationEnabled(enabled)
+        _seekAccelerationEnabled.value = enabled
+    }
+    private val _seekOnFirstArrowEnabled by refreshable { repository.isSeekOnFirstArrowEnabled() }
+    val seekOnFirstArrowEnabled: LiveData<Boolean> get() = _seekOnFirstArrowEnabled
+    fun setSeekOnFirstArrowEnabled(enabled: Boolean) {
+        repository.setSeekOnFirstArrowEnabled(enabled)
+        _seekOnFirstArrowEnabled.value = enabled
+    }
+
     private val _defaultPlaybackSpeed by refreshable { repository.getDefaultPlaybackSpeed() }
     val defaultPlaybackSpeed: LiveData<Float> get() = _defaultPlaybackSpeed
 
