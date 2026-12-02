@@ -55,8 +55,8 @@ abstract class AppDatabase : RoomDatabase() {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
                     context.applicationContext,
-                    // Имя файла базы сохраняется: переименование без миграции потеряет историю просмотра.
-                    AppDatabase::class.java, "ddd_player_db"
+                    // Собственная база Luna; перенос данных из прежнего файла не предусмотрен.
+                    AppDatabase::class.java, "luna_player_db"
                 )
                     .addMigrations(MIGRATION_1_2, MIGRATION_2_3) // Добавляем миграцию
                     .fallbackToDestructiveMigrationOnDowngrade(true) // На случай отката версий

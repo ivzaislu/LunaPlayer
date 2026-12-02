@@ -65,7 +65,7 @@ HLS (`application/vnd.apple.mpegurl`, `application/x-mpegURL`), `application/das
 
 ## Результат (`return_result = true`)
 
-`PlayerActivity.finish()` вызывает `setResult(RESULT_OK, Intent("top.rootu.dddplayer.intent.result.VIEW"))`:
+`PlayerActivity.finish()` вызывает `setResult(RESULT_OK, Intent("com.justplus.player.luna.intent.result.VIEW"))`:
 
 | Ключ | Тип | Значение |
 |:---|:---|:---|

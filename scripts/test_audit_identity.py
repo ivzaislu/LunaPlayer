@@ -79,14 +79,22 @@ class IdentityAuditTest(unittest.TestCase):
         db = 'app/src/main/java/com/lunaplayer/data/AppDatabase.kt'
         player = 'app/src/main/java/com/lunaplayer/ui/PlayerActivity.kt'
         legal = 'app/src/main/java/com/lunaplayer/logic/OpenSourceLicenses.kt'
-        self.write(db, 'AppDatabase::class.java, "ddd_player_db"')
-        self.write(player, 'val resultIntent = Intent("top.rootu.dddplayer.intent.result.VIEW")')
+        self.write(db, 'AppDatabase::class.java, "luna_player_db"')
+        self.write(player, 'val resultIntent = Intent("com.justplus.player.luna.intent.result.VIEW")')
         self.write(legal, '"Modified from DDD Video Player (usmanec): https://github.com/usmanec/dddplayer.")')
         result = self.run_audit()
         self.assertEqual([], result['errors'])
-        self.assertTrue({db, player, legal, BRIDGE, FACADE, CPP} <=
+        self.assertTrue({legal, BRIDGE, FACADE, CPP} <=
                         {path for path, _ in result['approved_runtime']})
         self.assertEqual([], result['unexpected_runtime'])
+
+    def test_old_database_and_result_action_are_not_allowed(self):
+        db = 'app/src/main/java/com/lunaplayer/data/AppDatabase.kt'
+        player = 'app/src/main/java/com/lunaplayer/ui/PlayerActivity.kt'
+        self.write(db, 'AppDatabase::class.java, "ddd_player_db"')
+        self.write(player, 'val resultIntent = Intent("top.rootu.dddplayer.intent.result.VIEW")')
+        result = self.run_audit()
+        self.assertEqual({db, player}, {path for path, _ in result['unexpected_runtime']})
 
     def test_legacy_branding_in_shipping_code_resources_and_paths_fails(self):
         paths = ('app/src/main/java/com/lunaplayer/Old.kt',

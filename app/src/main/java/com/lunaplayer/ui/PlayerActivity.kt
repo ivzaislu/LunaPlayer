@@ -666,8 +666,8 @@ class PlayerActivity : AppCompatActivity() {
             return
         }
         if (shouldReturnResult) {
-            // Публичный action старого Intent API сохраняется для совместимости вызывающих приложений.
-            val resultIntent = Intent("top.rootu.dddplayer.intent.result.VIEW")
+            // Результат обычного Intent API Luna; контракт Just+ обрабатывается отдельно.
+            val resultIntent = Intent("com.justplus.player.luna.intent.result.VIEW")
 
             // Возвращаем URI текущего видео (полезно, если это был плейлист)
             resultIntent.data = viewModel.player?.currentMediaItem?.localConfiguration?.uri

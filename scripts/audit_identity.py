@@ -26,10 +26,6 @@ RUNTIME_LEGACY = {
     BRIDGE: re.compile(r'^\s*package top\.rootu\.dddplayer\.player\s*$'),
     FACADE: re.compile(r'^\s*import top\.rootu\.dddplayer\.player\.DoviBridge as NativeBridge\s*$'),
     CPP: re.compile(r'^\s*(?:extern "C" JNIEXPORT jint JNICALL )?Java_top_rootu_dddplayer_player_DoviBridge_native(?:ConvertDv7RpuToDv81|IsConversionPathReady|GetBridgeVersion)\('),
-    'app/src/main/java/com/lunaplayer/data/AppDatabase.kt':
-        re.compile(r'^\s*AppDatabase::class\.java, "ddd_player_db"\s*$'),
-    'app/src/main/java/com/lunaplayer/ui/PlayerActivity.kt':
-        re.compile(r'^\s*val resultIntent = Intent\("top\.rootu\.dddplayer\.intent\.result\.VIEW"\)\s*$'),
     'app/src/main/java/com/lunaplayer/logic/OpenSourceLicenses.kt':
         re.compile(r'^\s*"Modified from DDD Video Player \(usmanec\): https://github\.com/usmanec/dddplayer\.'),
 }
@@ -165,7 +161,7 @@ def report(result):
     for error in result['errors']:
         print(f'- {error}')
     for key, title in (('legacy', 'Legacy references (review, not automatic removal)'),
-                       ('approved_runtime', 'Approved shipping references (ABI, storage, API, attribution)'),
+                       ('approved_runtime', 'Approved shipping references (native ABI and attribution)'),
                        ('unexpected_runtime', 'Unexpected shipping references (must review)'),
                        ('graphics', 'Graphics API references (review, not proof of dependency)')):
         print(f'\n## {title}')
