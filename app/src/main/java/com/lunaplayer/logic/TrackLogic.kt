@@ -255,6 +255,15 @@ object TrackLogic {
         return MenuItem(id, title, description = details, isSelected = selected, data = option)
     }
 
+    /** Source track only; audio output is displayed separately in expanded statistics. */
+    fun sourceAudioBadge(option: TrackOption?): String {
+        if (option == null || option.isOff) return ""
+        val format = option.format ?: return ""
+        val language = primaryLanguage(format.language)?.uppercase(java.util.Locale.ROOT).orEmpty()
+        val input = getTechInfo(format, includeBitrate = false)
+        return listOf(language, input).filter { it.isNotBlank() }.joinToString("  ")
+    }
+
     /** Короткая подпись только для OSD; полные названия в других местах не меняются. */
     fun audioBadge(option: TrackOption?, output: String?): String {
         if (option == null || option.isOff) return ""
