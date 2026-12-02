@@ -446,4 +446,17 @@ class SettingsRepositoryTest {
         assertTrue(repo.isStrictSubtitleLanguageEnabled())
         assertEquals(SettingsRepository.SUB_AUTO_DEFAULT, repo.getSubtitleAutoMode())
     }
+
+    @Test
+    fun `manual buffer options fit displayed memory budget and preserve stored size`() {
+        val repo = repo()
+        val manual = repo.getTargetBufferOptions().filter { it > 0 }
+        assertTrue(manual.isNotEmpty())
+        assertTrue(manual.all { it <= repo.getBufferLimitMB() })
+        val chosen = manual.last()
+        repo.setTargetBufferMB(chosen)
+        assertEquals(chosen, repo.getTargetBufferCorrectMB())
+        repo.setTargetBufferMB(SettingsRepository.BUFFER_SIZE_AUTO)
+        assertEquals(SettingsRepository.BUFFER_SIZE_AUTO, repo.getTargetBufferCorrectMB())
+    }
 }
