@@ -17,14 +17,14 @@ Build it with the existing decoder configuration:
 
 This variant uses the debug signing key. Do not uninstall a production-signed
 installation to install it: use a separate test device or an appropriately signed
-test build. The package name is `com.justplus.player.luna`.
+test build. The package name is `com.luna.player`.
 
 On Android 11, with the TV connected to ADB, close the player and force-stop the
 app before each cold launch:
 
 ```sh
-adb shell am force-stop com.justplus.player.luna
-adb shell perfetto -o /data/misc/perfetto-traces/luna-startup.perfetto-trace -t 25s -b 32mb -a com.justplus.player.luna sched freq idle am wm gfx view binder_driver dalvik input
+adb shell am force-stop com.luna.player
+adb shell perfetto -o /data/misc/perfetto-traces/luna-startup.perfetto-trace -t 25s -b 32mb -a com.luna.player sched freq idle am wm gfx view binder_driver dalvik input
 ```
 
 During the 25-second recording, launch from the launcher or from Just+; capture
@@ -64,7 +64,7 @@ does not identify the allocating code. Use a separate diagnostic run of the
 
 ```sh
 adb shell setprop log.tag.LunaResource DEBUG
-adb shell am force-stop com.justplus.player.luna
+adb shell am force-stop com.luna.player
 ```
 
 Open and close the same video several times; include opening/closing the playlist
@@ -72,7 +72,7 @@ and settings if those actions reproduce the warnings. Then collect:
 
 ```sh
 adb logcat -d -s LunaResource StrictMode System LunaStartup
-adb shell dumpsys meminfo com.justplus.player.luna
+adb shell dumpsys meminfo com.luna.player
 ```
 
 Check for `Resource lifetime diagnostics enabled`. The opt-in StrictMode VM policy
@@ -86,7 +86,7 @@ Turn diagnostics off before the next performance measurement:
 
 ```sh
 adb shell setprop log.tag.LunaResource INFO
-adb shell am force-stop com.justplus.player.luna
+adb shell am force-stop com.luna.player
 ```
 
 If the firmware refuses the property change or no diagnostic marker appears,
@@ -97,7 +97,7 @@ the diagnostic run is not enabled. Review logs for sensitive paths before sharin
 First inspect the device's dexopt state using `adb shell dumpsys package dexopt`.
 An optional diagnostic on a dedicated test device is to compare the same installed
 APK before and after full AOT compilation (`adb shell cmd package compile -f -m
-speed com.justplus.player.luna`); record success and compilation state. This is
+speed com.luna.player`); record success and compilation state. This is
 not a Baseline Profile and is not a production fix. Do not reset the compilation
 state of the user's normal installation. A production Baseline Profile must be
 generated and validated against representative journeys; do not infer one from

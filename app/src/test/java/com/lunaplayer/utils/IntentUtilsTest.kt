@@ -24,10 +24,12 @@ class IntentUtilsTest {
 
     @Test
     fun `internal extras use Luna identity and preserve browser history and M3U probing`() {
-        assertEquals("com.justplus.player.luna.history_kind", IntentUtils.EXTRA_HISTORY_KIND)
-        assertEquals("com.justplus.player.luna.history_source", IntentUtils.EXTRA_HISTORY_SOURCE)
-        assertEquals("com.justplus.player.luna.history_name", IntentUtils.EXTRA_HISTORY_NAME)
-        assertEquals("com.justplus.player.luna.force_m3u", IntentUtils.EXTRA_FORCE_M3U)
+        assertEquals("com.luna.player.settings_display_mode", IntentUtils.EXTRA_SETTINGS_DISPLAY_MODE)
+        assertEquals("com.luna.player.settings_opened_at", IntentUtils.EXTRA_SETTINGS_OPENED_AT)
+        assertEquals("com.luna.player.history_kind", IntentUtils.EXTRA_HISTORY_KIND)
+        assertEquals("com.luna.player.history_source", IntentUtils.EXTRA_HISTORY_SOURCE)
+        assertEquals("com.luna.player.history_name", IntentUtils.EXTRA_HISTORY_NAME)
+        assertEquals("com.luna.player.force_m3u", IntentUtils.EXTRA_FORCE_M3U)
 
         val intent = Intent().apply {
             putExtra(IntentUtils.EXTRA_HISTORY_KIND, "playlist")

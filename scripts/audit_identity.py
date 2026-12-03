@@ -8,7 +8,8 @@ from pathlib import Path
 from audit_drawables import BINARY_SUFFIXES, repo_files
 
 ANDROID = '{http://schemas.android.com/apk/res/android}'
-APP_ID = 'com.justplus.player.luna'
+APP_ID = 'com.luna.player'
+OLD_APP_ID = 'com.justplus.player.luna'
 NAMESPACE = 'com.lunaplayer'
 OLD_PACKAGE = 'top.rootu.dddplayer'
 BRIDGE = 'app/src/main/java/com/lunaplayer/player/DoviBridge.kt'
@@ -115,6 +116,8 @@ def audit(root, paths):
 
     # Только пути и номера строк: содержимое конфигурации не попадает в отчёт.
     for path in paths:
+        if OLD_APP_ID in path:
+            errors.append(f'Retired applicationId in path: {path}')
         if LEGACY.search(path):
             legacy_paths.append(path)
             if shipping_path(path):
@@ -136,6 +139,10 @@ def audit(root, paths):
             if DECLARATION.search(content):
                 errors.append(f'Unexpected legacy namespace declaration: {path}')
         for number, line in enumerate(content.splitlines(), 1):
+            # Запрещаем прежний ID Luna, не затрагивая внешний action Just+.
+            if OLD_APP_ID in line and not (path == 'scripts/audit_identity.py' and
+                                           line == f"OLD_APP_ID = '{OLD_APP_ID}'"):
+                errors.append(f'Retired applicationId reference: {path}:{number}')
             if LEGACY.search(line):
                 legacy.append((path, number))
                 if shipping_path(path):

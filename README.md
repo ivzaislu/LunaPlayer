@@ -58,7 +58,7 @@ You can launch Luna Player from external applications using `Intent.ACTION_VIEW`
 ```kotlin
 val intent = Intent(Intent.ACTION_VIEW)
 intent.setDataAndType(Uri.parse("https://example.com/video.mp4"), "video/*")
-intent.setPackage("com.justplus.player.luna") // optional: skip the app chooser
+intent.setPackage("com.luna.player") // optional: skip the app chooser
 intent.putExtra("title", "Big Buck Bunny")
 intent.putExtra("thumbnail", "https://example.com/poster.jpg")
 intent.putExtra("position", 60_000L) // start at 1:00

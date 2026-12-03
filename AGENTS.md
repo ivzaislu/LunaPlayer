@@ -5,7 +5,7 @@
 
 ## Что это за проект
 
-Luna Player (`com.justplus.player.luna`) — видеоплеер для Android TV и телефонов (minSdk 23, targetSdk 34,
+Luna Player (`com.luna.player`) — видеоплеер для Android TV и телефонов (minSdk 23, targetSdk 34,
 compileSdk 36). Происхождение и условия лицензирования указаны в [README](README.md#license). Приоритет — 2D/HDR и совместимость с LAMPA через Just+ Playlist API.
 3D/VR удалены. Поддерживаются Intent, M3U/IPTV, PiP, AFR и микшер аудиодаунмикса. Namespace `com.lunaplayer`.
 

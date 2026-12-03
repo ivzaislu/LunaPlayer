@@ -50,7 +50,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.justplus.player.luna"
+        applicationId = "com.luna.player"
         minSdk = 23
         targetSdk = 34
         versionCode = gitVersionCode

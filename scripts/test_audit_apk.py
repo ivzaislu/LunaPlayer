@@ -4,7 +4,7 @@ import xml.etree.ElementTree as ET
 from audit_apk import audit, ABIS, ARM, DECODERS
 
 
-MANIFEST = '''<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.justplus.player.luna">
+MANIFEST = '''<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.luna.player">
     <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="34"/>
     <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
     <uses-feature android:name="android.software.leanback" android:required="false"/>
@@ -16,14 +16,14 @@ MANIFEST = '''<manifest xmlns:android="http://schemas.android.com/apk/res/androi
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>
     <application android:name="com.lunaplayer.App">
         <activity android:name="com.lunaplayer.ui.PlayerActivity" android:exported="true"
-                  android:taskAffinity="com.justplus.player.luna.player" android:supportsPictureInPicture="true">
+                  android:taskAffinity="com.luna.player.player" android:supportsPictureInPicture="true">
             <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
         </activity>
         <activity android:name="com.lunaplayer.ui.FileBrowserActivity" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LEANBACK_LAUNCHER"/></intent-filter>
         </activity>
-        <provider android:authorities="com.justplus.player.luna.provider" android:exported="false" android:grantUriPermissions="true"/>
+        <provider android:authorities="com.luna.player.provider" android:exported="false" android:grantUriPermissions="true"/>
     </application>
 </manifest>'''
 
@@ -46,7 +46,7 @@ class ApkAuditTest(unittest.TestCase):
         self.assertIn('Missing arm64-v8a/libdovi_bridge.so', errors)
 
     def test_required_touchscreen_and_wrong_id_fail(self):
-        manifest = MANIFEST.replace('package="com.justplus.player.luna"', 'package="old.player"')
+        manifest = MANIFEST.replace('package="com.luna.player"', 'package="old.player"')
         manifest = manifest.replace('android.hardware.touchscreen" android:required="false"',
                                     'android.hardware.touchscreen" android:required="true"')
         errors = audit(ET.fromstring(manifest), self.entries)['errors']

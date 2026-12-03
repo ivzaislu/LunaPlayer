@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from audit_identity import audit, LOCALES, BRIDGE, CPP
+from audit_identity import audit, LOCALES, BRIDGE, CPP, OLD_APP_ID
 
 
 class IdentityAuditTest(unittest.TestCase):
@@ -10,7 +10,7 @@ class IdentityAuditTest(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        self.write('app/build.gradle.kts', 'namespace = "com.lunaplayer"\napplicationId = "com.justplus.player.luna"\n')
+        self.write('app/build.gradle.kts', 'namespace = "com.lunaplayer"\napplicationId = "com.luna.player"\n')
         self.write('settings.gradle.kts', 'rootProject.name = "Luna Player"\n')
         self.write('app/src/main/AndroidManifest.xml', '''
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -69,6 +69,21 @@ class IdentityAuditTest(unittest.TestCase):
         self.assertIn('Unexpected applicationId', errors)
         self.assertIn('Unexpected app name: values-ru', errors)
 
+    def test_retired_application_id_is_rejected_but_justplus_contract_is_allowed(self):
+        old_doc = 'docs/old.md'
+        self.write(old_doc, OLD_APP_ID)
+        old_path = f'docs/{OLD_APP_ID}.md'
+        self.write(old_path, 'Old path')
+        player = 'app/src/main/java/com/lunaplayer/Old.kt'
+        self.write(player, f'val action = "{OLD_APP_ID}.intent.result.VIEW"')
+        external = 'app/src/main/java/com/lunaplayer/External.kt'
+        self.write(external, 'val action = "com.justplus.player.result"')
+        errors = self.run_audit()['errors']
+        self.assertIn(f'Retired applicationId reference: {old_doc}:1', errors)
+        self.assertIn(f'Retired applicationId in path: {old_path}', errors)
+        self.assertIn(f'Retired applicationId reference: {player}:1', errors)
+        self.assertFalse(any(external in error for error in errors))
+
     def test_extra_legacy_import_fails(self):
         path = 'app/src/main/java/com/lunaplayer/Old.kt'
         self.write(path, 'package com.lunaplayer\nimport top.rootu.dddplayer.player.DoviBridge\n')
@@ -79,7 +94,7 @@ class IdentityAuditTest(unittest.TestCase):
         player = 'app/src/main/java/com/lunaplayer/ui/PlayerActivity.kt'
         legal = 'app/src/main/java/com/lunaplayer/logic/OpenSourceLicenses.kt'
         self.write(db, 'AppDatabase::class.java, "luna_player_db"')
-        self.write(player, 'val resultIntent = Intent("com.justplus.player.luna.intent.result.VIEW")')
+        self.write(player, 'val resultIntent = Intent("com.luna.player.intent.result.VIEW")')
         self.write(legal, '"Modified from DDD Video Player (usmanec): https://github.com/usmanec/dddplayer.")')
         result = self.run_audit()
         self.assertEqual([], result['errors'])

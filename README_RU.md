@@ -58,7 +58,7 @@
 ```kotlin
 val intent = Intent(Intent.ACTION_VIEW)
 intent.setDataAndType(Uri.parse("https://example.com/video.mp4"), "video/*")
-intent.setPackage("com.justplus.player.luna") // необязательно: без выбора приложения
+intent.setPackage("com.luna.player") // необязательно: без выбора приложения
 intent.putExtra("title", "Название фильма")
 intent.putExtra("thumbnail", "https://example.com/poster.jpg")
 intent.putExtra("position", 60_000L) // старт с 1:00

@@ -24,15 +24,15 @@ import com.lunaplayer.model.SubtitleItem
 object IntentUtils {
 
     // Внутренний переход из плеера в настройки; не относится к внешнему API Just+.
-    const val EXTRA_SETTINGS_DISPLAY_MODE = "com.justplus.player.luna.settings_display_mode"
-    const val EXTRA_SETTINGS_OPENED_AT = "com.justplus.player.luna.settings_opened_at"
+    const val EXTRA_SETTINGS_DISPLAY_MODE = "com.luna.player.settings_display_mode"
+    const val EXTRA_SETTINGS_OPENED_AT = "com.luna.player.settings_opened_at"
 
     // Внутренние ключи стартового экрана (FileBrowserActivity -> PlayerActivity), внешним приложениям не нужны
-    const val EXTRA_HISTORY_KIND = "com.justplus.player.luna.history_kind"
-    const val EXTRA_HISTORY_SOURCE = "com.justplus.player.luna.history_source"
-    const val EXTRA_HISTORY_NAME = "com.justplus.player.luna.history_name"
+    const val EXTRA_HISTORY_KIND = "com.luna.player.history_kind"
+    const val EXTRA_HISTORY_SOURCE = "com.luna.player.history_source"
+    const val EXTRA_HISTORY_NAME = "com.luna.player.history_name"
     // Ссылка может быть плейлистом без расширения .m3u (например, get.php?...): проверить содержимое
-    const val EXTRA_FORCE_M3U = "com.justplus.player.luna.force_m3u"
+    const val EXTRA_FORCE_M3U = "com.luna.player.force_m3u"
 
     /** Источник для истории "Продолжить просмотр" или null, если видео открыто не со стартового экрана. */
     fun parseHistorySource(intent: Intent): HistorySource? {
