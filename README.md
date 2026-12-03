@@ -50,7 +50,7 @@ Luna Player's own release channel is not configured yet.
 
 ### Intent API (Integration)
 
-Initial input support for the nested Just+ `playlist` Bundle is available in the development branch. Basic session reporting via PendingIntent and activity result is implemented; full compatibility is still in development; see [integration status](docs/LUNA_INTEGRATION.md).
+Initial input support for the nested Just+ `playlist` Bundle is available in the development branch. Basic session reporting via PendingIntent and activity result (`com.luna.player.result`) is implemented; full compatibility is still in development; see [integration status](docs/LUNA_INTEGRATION.md).
 
 You can launch Luna Player from external applications using `Intent.ACTION_VIEW`.
 

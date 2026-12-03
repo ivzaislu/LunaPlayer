@@ -181,7 +181,7 @@ internal class JustPlusReportSession(val playlist: JustPlusPlaylist) {
             if (positionMs < 0 || durationMs <= 0) null
             else (positionMs.coerceAtMost(durationMs).toDouble() / durationMs * 100).toInt().coerceIn(0, 100)
 
-        const val ACTION = "com.justplus.player.result"
+        const val ACTION = "com.luna.player.result"
         private const val MAX_VISITS = 500
         private fun seconds(ms: Long): Int =
             if (ms < 0) -1 else (ms / 1000).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()

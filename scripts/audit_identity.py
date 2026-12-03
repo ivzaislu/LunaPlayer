@@ -10,6 +10,8 @@ from audit_drawables import BINARY_SUFFIXES, repo_files
 ANDROID = '{http://schemas.android.com/apk/res/android}'
 APP_ID = 'com.luna.player'
 OLD_APP_ID = 'com.justplus.player.luna'
+OLD_REPORT_ACTION = 'com.justplus.player.result'
+REPORT_SESSION = 'app/src/main/java/com/lunaplayer/model/JustPlusReportSession.kt'
 NAMESPACE = 'com.lunaplayer'
 OLD_PACKAGE = 'top.rootu.dddplayer'
 BRIDGE = 'app/src/main/java/com/lunaplayer/player/DoviBridge.kt'
@@ -67,6 +69,8 @@ def audit(root, paths):
     build = read('app/build.gradle.kts')
     require(assigned(build, 'namespace', NAMESPACE), 'Unexpected app namespace')
     require(assigned(build, 'applicationId', APP_ID), 'Unexpected applicationId')
+    require(bool(re.search(r'(?m)^\s*const val ACTION\s*=\s*"' + re.escape(APP_ID + '.result') + r'"\s*$',
+                           read(REPORT_SESSION))), 'Unexpected session result action')
     require(assigned(read('settings.gradle.kts'), 'rootProject.name', 'Luna Player'), 'Unexpected project name')
 
     app = xml('app/src/main/AndroidManifest.xml').find('application')
@@ -116,6 +120,8 @@ def audit(root, paths):
 
     # Только пути и номера строк: содержимое конфигурации не попадает в отчёт.
     for path in paths:
+        if OLD_REPORT_ACTION in path:
+            errors.append(f'Retired report action in path: {path}')
         if OLD_APP_ID in path:
             errors.append(f'Retired applicationId in path: {path}')
         if LEGACY.search(path):
@@ -139,7 +145,10 @@ def audit(root, paths):
             if DECLARATION.search(content):
                 errors.append(f'Unexpected legacy namespace declaration: {path}')
         for number, line in enumerate(content.splitlines(), 1):
-            # Запрещаем прежний ID Luna, не затрагивая внешний action Just+.
+            # Запрещаем прежние идентификаторы Luna; формат Just+ сохраняется.
+            if OLD_REPORT_ACTION in line and not (path == 'scripts/audit_identity.py' and
+                                                  line == f"OLD_REPORT_ACTION = '{OLD_REPORT_ACTION}'"):
+                errors.append(f'Retired report action reference: {path}:{number}')
             if OLD_APP_ID in line and not (path == 'scripts/audit_identity.py' and
                                            line == f"OLD_APP_ID = '{OLD_APP_ID}'"):
                 errors.append(f'Retired applicationId reference: {path}:{number}')

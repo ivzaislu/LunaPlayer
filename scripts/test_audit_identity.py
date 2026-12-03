@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from audit_identity import audit, LOCALES, BRIDGE, CPP, OLD_APP_ID
+from audit_identity import audit, LOCALES, BRIDGE, CPP, OLD_APP_ID, OLD_REPORT_ACTION, REPORT_SESSION
 
 
 class IdentityAuditTest(unittest.TestCase):
@@ -12,6 +12,7 @@ class IdentityAuditTest(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.write('app/build.gradle.kts', 'namespace = "com.lunaplayer"\napplicationId = "com.luna.player"\n')
         self.write('settings.gradle.kts', 'rootProject.name = "Luna Player"\n')
+        self.write(REPORT_SESSION, 'const val ACTION = "com.luna.player.result"\n')
         self.write('app/src/main/AndroidManifest.xml', '''
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-feature android:glEsVersion="0x00020000" android:required="true"/>
@@ -69,7 +70,7 @@ class IdentityAuditTest(unittest.TestCase):
         self.assertIn('Unexpected applicationId', errors)
         self.assertIn('Unexpected app name: values-ru', errors)
 
-    def test_retired_application_id_is_rejected_but_justplus_contract_is_allowed(self):
+    def test_retired_application_id_is_rejected_but_luna_report_is_allowed(self):
         old_doc = 'docs/old.md'
         self.write(old_doc, OLD_APP_ID)
         old_path = f'docs/{OLD_APP_ID}.md'
@@ -77,12 +78,18 @@ class IdentityAuditTest(unittest.TestCase):
         player = 'app/src/main/java/com/lunaplayer/Old.kt'
         self.write(player, f'val action = "{OLD_APP_ID}.intent.result.VIEW"')
         external = 'app/src/main/java/com/lunaplayer/External.kt'
-        self.write(external, 'val action = "com.justplus.player.result"')
+        self.write(external, 'val action = "com.luna.player.result"')
         errors = self.run_audit()['errors']
         self.assertIn(f'Retired applicationId reference: {old_doc}:1', errors)
         self.assertIn(f'Retired applicationId in path: {old_path}', errors)
         self.assertIn(f'Retired applicationId reference: {player}:1', errors)
         self.assertFalse(any(external in error for error in errors))
+
+    def test_retired_report_action_is_rejected(self):
+        self.write(REPORT_SESSION, f'const val ACTION = "{OLD_REPORT_ACTION}"')
+        errors = self.run_audit()['errors']
+        self.assertIn('Unexpected session result action', errors)
+        self.assertIn(f'Retired report action reference: {REPORT_SESSION}:1', errors)
 
     def test_extra_legacy_import_fails(self):
         path = 'app/src/main/java/com/lunaplayer/Old.kt'
